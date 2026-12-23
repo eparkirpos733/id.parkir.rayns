@@ -19,11 +19,14 @@ class PosHeaderController(
 
     init {
         val density = rootView.resources.displayMetrics.density
+        val baseTopPadding = rootView.paddingTop
+
         ViewCompat.setOnApplyWindowInsetsListener(rootView) { v, insets ->
             val topInset = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
-            v.updatePadding(top = topInset)
+            v.updatePadding(top = baseTopPadding + topInset)
             insets
         }
+        ViewCompat.requestApplyInsets(rootView)
 
         tvBadge?.background = GradientDrawable().apply {
             cornerRadius = 99 * density
