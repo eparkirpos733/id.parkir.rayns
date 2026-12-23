@@ -5,9 +5,6 @@ import android.graphics.drawable.GradientDrawable
 import android.view.View
 import android.widget.ImageButton
 import android.widget.TextView
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updatePadding
 
 class PosHeaderController(
     private val rootView: View
@@ -19,15 +16,9 @@ class PosHeaderController(
 
     init {
         val density = rootView.resources.displayMetrics.density
-        val baseTopPadding = rootView.paddingTop
 
-        ViewCompat.setOnApplyWindowInsetsListener(rootView) { v, insets ->
-            val topInset = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
-            v.updatePadding(top = baseTopPadding + topInset)
-            insets
-        }
-        ViewCompat.requestApplyInsets(rootView)
-
+        // Inset statusBars ditangani oleh AppBarLayout (fitsSystemWindows="true")
+        // di activity_main.xml agar tidak terjadi double top padding.
         tvBadge?.background = GradientDrawable().apply {
             cornerRadius = 99 * density
             setColor(Color.parseColor("#0C4A6E"))
