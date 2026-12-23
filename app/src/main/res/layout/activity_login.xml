@@ -4,6 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#060B16"
+    android:clipToPadding="false"
     android:fillViewport="true">
 
     <LinearLayout
@@ -107,7 +108,7 @@
                     app:boxCornerRadiusTopEnd="14dp"
                     app:boxCornerRadiusTopStart="14dp"
                     app:boxStrokeColor="#0284C7"
-                    app:startIconDrawable="@android:drawable/ic_menu_my_calendar"
+                    app:startIconDrawable="@android:drawable/ic_menu_cc"
                     app:startIconTint="#38BDF8">
 
                     <com.google.android.material.textfield.TextInputEditText
