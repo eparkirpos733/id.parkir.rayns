@@ -22,7 +22,8 @@ enum class FotoType(val wireValue: String) {
 
 object FotoStorageClient {
 
-    private const val UPLOAD_URL = WorkerApiConfig.UPLOAD_URL
+    private val uploadUrl: String
+        get() = WorkerApiConfig.UPLOAD_URL.trim()
 
     data class UploadResult(
         val ok: Boolean,
@@ -110,40 +111,52 @@ object FotoStorageClient {
         mimeType: String = "image/jpeg",
         baseName: String = fileName.substringBeforeLast('.')
     ): UploadResult {
+        val targetUrl = uploadUrl
+        if (targetUrl.isBlank()) {
+            return UploadResult(false, error = "URL upload belum dikonfigurasi")
+        }
+        if (bytes.isEmpty()) {
+            return UploadResult(false, error = "Data foto kosong")
+        }
+
         val boundary = "----EpBoundary${System.currentTimeMillis()}"
         val lineEnd = "\r\n"
         val twoHyphens = "--"
 
+        val preamble = buildString {
+            append("$twoHyphens$boundary$lineEnd")
+            append("Content-Disposition: form-data; name=\"type\"$lineEnd$lineEnd")
+            append("${type.wireValue}$lineEnd")
+
+            append("$twoHyphens$boundary$lineEnd")
+            append("Content-Disposition: form-data; name=\"filename\"$lineEnd$lineEnd")
+            append("$baseName$lineEnd")
+
+            append("$twoHyphens$boundary$lineEnd")
+            append("Content-Disposition: form-data; name=\"file\"; filename=\"$fileName\"$lineEnd")
+            append("Content-Type: $mimeType$lineEnd$lineEnd")
+        }.toByteArray(Charsets.UTF_8)
+
+        val epilogue = "$lineEnd$twoHyphens$boundary$twoHyphens$lineEnd".toByteArray(Charsets.UTF_8)
+        val totalLength = preamble.size + bytes.size + epilogue.size
+
         var conn: HttpURLConnection? = null
         return try {
-            conn = (URL(UPLOAD_URL).openConnection() as HttpURLConnection).apply {
+            conn = (URL(targetUrl).openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = 15_000
-                readTimeout = 20_000
+                readTimeout = 25_000
                 doOutput = true
                 useCaches = false
+                setFixedLengthStreamingMode(totalLength)
                 setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
                 WorkerApiAuth.applyUploadHeaders(this, source = "android_${type.wireValue}")
             }
 
             DataOutputStream(conn.outputStream).use { out ->
-                out.writeBytes("$twoHyphens$boundary$lineEnd")
-                out.writeBytes("Content-Disposition: form-data; name=\"type\"$lineEnd$lineEnd")
-                out.writeBytes("${type.wireValue}$lineEnd")
-
-                out.writeBytes("$twoHyphens$boundary$lineEnd")
-                out.writeBytes("Content-Disposition: form-data; name=\"filename\"$lineEnd$lineEnd")
-                out.writeBytes("$baseName$lineEnd")
-
-                out.writeBytes("$twoHyphens$boundary$lineEnd")
-                out.writeBytes(
-                    "Content-Disposition: form-data; name=\"file\"; filename=\"$fileName\"$lineEnd"
-                )
-                out.writeBytes("Content-Type: $mimeType$lineEnd$lineEnd")
+                out.write(preamble)
                 out.write(bytes)
-                out.writeBytes(lineEnd)
-
-                out.writeBytes("$twoHyphens$boundary$twoHyphens$lineEnd")
+                out.write(epilogue)
                 out.flush()
             }
 
@@ -164,7 +177,7 @@ object FotoStorageClient {
                 )
             } else {
                 val errMsg = json?.optString("error").orEmpty().ifBlank {
-                    val snippet = body.replace(Regex("\\s+"), " ").trim().take(120)
+                    val snippet = body.replace(Regex("\\s+"), " ").trim().take(160)
                     if (snippet.isNotBlank()) "HTTP $code: $snippet" else "HTTP $code"
                 }
                 UploadResult(ok = false, error = errMsg)
