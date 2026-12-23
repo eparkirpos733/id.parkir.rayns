@@ -5,6 +5,9 @@ import android.graphics.Typeface
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import id.eparkir.rayns.R
 
 class DrawerPosController(
@@ -30,6 +33,26 @@ class DrawerPosController(
         "nav_profil_operator" to R.id.item_nav_profil_operator,
         "nav_logout" to R.id.item_nav_logout
     )
+
+    init {
+        val contentView = drawerRoot.findViewById<View>(R.id.drawer_root_content) ?: drawerRoot
+        val density = contentView.resources.displayMetrics.density
+        val baseTop = contentView.paddingTop
+        val baseBottom = contentView.paddingBottom
+
+        ViewCompat.setOnApplyWindowInsetsListener(drawerRoot) { _, insets ->
+            val statusBars = insets.getInsets(
+                WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            val navBars = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
+            contentView.updatePadding(
+                top = baseTop + statusBars.top,
+                bottom = baseBottom + navBars.bottom + (8 * density).toInt()
+            )
+            insets
+        }
+        ViewCompat.requestApplyInsets(drawerRoot)
+    }
 
     fun bind(activeMenuKey: String = "nav_dashboard") {
         setupCollapsibleGroup(
