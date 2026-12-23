@@ -2,11 +2,10 @@ package id.eparkir.rayns
 
 import android.content.Intent
 import android.os.Bundle
-import androidx.appcompat.app.AppCompatActivity
 import id.eparkir.rayns.auth.ResetPasswordManager
 import id.eparkir.rayns.databinding.ActivityResetPasswordBinding
 
-class ResetPasswordActivity : AppCompatActivity() {
+class ResetPasswordActivity : BaseActivity() {
 
     private lateinit var binding: ActivityResetPasswordBinding
     private lateinit var resetPasswordManager: ResetPasswordManager
@@ -27,6 +26,7 @@ class ResetPasswordActivity : AppCompatActivity() {
                 identitas = identitas,
                 onSukses = { emailTujuan: String ->
                     runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
                         setButtonsEnabled(true)
                         binding.tvResetStatus.text =
                             "Tautan reset password dikirim ke $emailTujuan"
@@ -34,6 +34,7 @@ class ResetPasswordActivity : AppCompatActivity() {
                 },
                 onGagal = { pesan: String ->
                     runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
                         setButtonsEnabled(true)
                         binding.tvResetStatus.text = "Gagal mengirim: $pesan"
                     }
