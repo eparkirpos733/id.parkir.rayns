@@ -126,19 +126,25 @@ class MainActivity : BaseActivity() {
         if (result.resultCode == RESULT_OK) {
             val data = result.data
             val uid = authManager?.uidAktif().orEmpty().trim()
+            val namaBaru = data?.getStringExtra("NAMA_OPERATOR").orEmpty().trim()
+            val emailBaru = data?.getStringExtra("EMAIL_AKUN").orEmpty().trim()
             val fotoBaru = data?.getStringExtra("FOTO_PROFIL_PATH").orEmpty().trim()
             val fotoUrlBaru = data?.getStringExtra("FOTO_PROFIL_URL").orEmpty().trim()
+
             if (uid.isNotBlank()) {
                 val editor = getSharedPreferences("eparkir_operator_prefs", MODE_PRIVATE).edit()
+                if (namaBaru.isNotBlank()) editor.putString("nama_$uid", namaBaru)
+                if (emailBaru.isNotBlank()) editor.putString("email_$uid", emailBaru)
                 if (fotoBaru.isNotBlank()) editor.putString("foto_profil_$uid", fotoBaru)
                 if (fotoUrlBaru.isNotBlank()) editor.putString("foto_profil_url_$uid", fotoUrlBaru)
                 editor.apply()
             }
+
             terapkanIdentitasOperator(
-                data?.getStringExtra("NAMA_OPERATOR")?.takeIf { it.isNotBlank() } ?: namaOperatorAktif,
-                data?.getStringExtra("EMAIL_AKUN")?.takeIf { it.isNotBlank() } ?: emailOperatorAktif,
-                fotoBaru.ifBlank { fotoProfilPathAktif },
-                fotoUrlBaru.ifBlank { fotoProfilUrlAktif }
+                nama = namaBaru.ifBlank { namaOperatorAktif },
+                email = emailBaru.ifBlank { emailOperatorAktif },
+                fotoPath = fotoBaru.ifBlank { fotoProfilPathAktif },
+                fotoUrl = fotoUrlBaru.ifBlank { fotoProfilUrlAktif }
             )
             muatInfoProfilOperator()
         }
@@ -177,6 +183,8 @@ class MainActivity : BaseActivity() {
             renderDaftarKeluar()
             muatInfoProfilOperator()
             muatDataKendaraanDariD1(forceRefresh = true)
+
+            mainHandler.removeCallbacks(pollRunnable)
             mainHandler.postDelayed(pollRunnable, 15_000L)
 
             if (!runCatching { NetworkStatusHelper.isNetworkAvailable(this) }.getOrDefault(true)) {
@@ -426,6 +434,10 @@ class MainActivity : BaseActivity() {
                 daftarD1.forEach { item ->
                     if (item.id.isBlank()) return@forEach
                     val statusUpper = item.status.uppercase(Locale.ROOT).ifBlank { "MASUK" }
+                    val fotoKeluarDariItem = runCatching {
+                        item.javaClass.getMethod("getFotoKeluarUrl").invoke(item) as? String
+                    }.getOrNull().orEmpty().trim()
+
                     val logItem = KendaraanLogItem(
                         id = item.id,
                         platNomor = item.platNomor,
@@ -435,6 +447,7 @@ class MainActivity : BaseActivity() {
                         kodeBarcode = item.kodeBarcode,
                         formatBarcode = item.formatBarcode,
                         fotoKendaraanUrl = item.fotoKendaraanUrl,
+                        fotoKeluarUrl = fotoKeluarDariItem,
                         fotoKendaraanBase64 = item.fotoKendaraanBase64,
                         gate = item.kodeGate,
                         namaLokasi = item.namaLokasi,
