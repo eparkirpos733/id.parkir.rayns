@@ -2,7 +2,8 @@ package id.eparkir.rayns.auth
 
 object WorkerApiConfig {
     const val BASE_URL = "https://db.eparkir.my.id"
-    const val UPLOAD_URL = "https://foto.eparkir.my.id/upload.php"
+    const val UPLOAD_PATH = "/api/upload-foto"
+    const val UPLOAD_URL = "$BASE_URL$UPLOAD_PATH"
 
     fun resolveBaseUrl(overrideUrl: String? = null): String {
         val candidate = overrideUrl?.trim().orEmpty()
