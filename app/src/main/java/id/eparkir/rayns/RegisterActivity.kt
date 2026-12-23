@@ -2,11 +2,10 @@ package id.eparkir.rayns
 
 import android.content.Intent
 import android.os.Bundle
-import androidx.appcompat.app.AppCompatActivity
 import id.eparkir.rayns.auth.RegisterManager
 import id.eparkir.rayns.databinding.ActivityRegisterBinding
 
-class RegisterActivity : AppCompatActivity() {
+class RegisterActivity : BaseActivity() {
 
     private lateinit var binding: ActivityRegisterBinding
     private lateinit var registerManager: RegisterManager
