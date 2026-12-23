@@ -139,11 +139,12 @@ class LaporanPeriodeActivity : AppCompatActivity() {
     }
 
     private fun setupViewPager() {
+        binding.viewPagerLaporan.offscreenPageLimit = 1
         binding.viewPagerLaporan.adapter = object : FragmentStateAdapter(this) {
             override fun getItemCount(): Int = 2
             override fun createFragment(position: Int): Fragment = when (position) {
-                0 -> FilterTabFragment().also { filterFragmentRef = it }
-                else -> RekapTabFragment().also { rekapFragmentRef = it }
+                0 -> FilterTabFragment()
+                else -> RekapTabFragment()
             }
         }
         TabLayoutMediator(binding.tabLayoutLaporan, binding.viewPagerLaporan) { tab, pos ->
@@ -153,21 +154,35 @@ class LaporanPeriodeActivity : AppCompatActivity() {
 
     fun onFilterFragmentReady(fragment: FilterTabFragment) {
         filterFragmentRef = fragment
-        fragment.sinkronkanFilter(
-            periode = periodeAktif,
-            dari = labelDari(),
-            sampai = labelSampai(),
-            ringkas = labelRingkas(),
-            gates = daftarGateTersedia(),
-            gateTerpilih = filterGate,
-            jenisTerpilih = filterJenis,
-            bayarTerpilih = filterBayar
-        )
+        sinkronkanFilterKeFragment()
+    }
+
+    fun onFilterFragmentDetached(fragment: FilterTabFragment) {
+        if (filterFragmentRef === fragment) filterFragmentRef = null
     }
 
     fun onRekapFragmentReady(fragment: RekapTabFragment) {
         rekapFragmentRef = fragment
         renderLaporan()
+    }
+
+    fun onRekapFragmentDetached(fragment: RekapTabFragment) {
+        if (rekapFragmentRef === fragment) rekapFragmentRef = null
+    }
+
+    private fun sinkronkanFilterKeFragment() {
+        val gates = daftarGateTersedia()
+        if (filterGate !in gates) filterGate = "SEMUA"
+        filterFragmentRef?.sinkronkanFilter(
+            periode = periodeAktif,
+            dari = labelDari(),
+            sampai = labelSampai(),
+            ringkas = labelRingkas(),
+            gates = gates,
+            gateTerpilih = filterGate,
+            jenisTerpilih = filterJenis,
+            bayarTerpilih = filterBayar
+        )
     }
 
     fun pilihPeriodeCepat(periode: String) {
@@ -287,13 +302,15 @@ class LaporanPeriodeActivity : AppCompatActivity() {
         networkExecutor.execute {
             val hasil = mutableListOf<ItemLaporanKeluar>()
             var errMsg: String? = null
+            var conn: HttpURLConnection? = null
             try {
-                val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+                conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
                     connectTimeout = 8000
                     readTimeout = 8000
                     requestMethod = "GET"
                 }
-                if (conn.responseCode in 200..299) {
+                val code = conn.responseCode
+                if (code in 200..299) {
                     val body = conn.inputStream.bufferedReader().use { it.readText() }
                     val root = JSONObject(body)
                     val arr = root.optJSONArray("data")
@@ -328,15 +345,16 @@ class LaporanPeriodeActivity : AppCompatActivity() {
                         )
                     }
                 } else {
-                    errMsg = "HTTP ${conn.responseCode}"
+                    errMsg = "HTTP $code"
                 }
-                conn.disconnect()
             } catch (e: Exception) {
                 errMsg = e.message ?: "kesalahan jaringan"
+            } finally {
+                conn?.disconnect()
             }
 
             runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (isFinishing || isDestroyed || networkExecutor.isShutdown) return@runOnUiThread
                 semuaItemKeluar = hasil.sortedByDescending { it.waktuKeluarMillis }
                 renderLaporan()
                 binding.tvStatusLaporan.text = if (errMsg == null) {
@@ -431,19 +449,7 @@ class LaporanPeriodeActivity : AppCompatActivity() {
             inRange && matchGate && matchJenis && matchBayar
         }
 
-        val gates = daftarGateTersedia()
-        if (filterGate !in gates) filterGate = "SEMUA"
-
-        filterFragmentRef?.sinkronkanFilter(
-            periode = periodeAktif,
-            dari = labelDari(),
-            sampai = labelSampai(),
-            ringkas = labelRingkas(),
-            gates = gates,
-            gateTerpilih = filterGate,
-            jenisTerpilih = filterJenis,
-            bayarTerpilih = filterBayar
-        )
+        sinkronkanFilterKeFragment()
 
         val totalUnit = itemTersaring.size
         val totalPendapatan = itemTersaring.sumOf { it.biaya }
@@ -615,7 +621,7 @@ class LaporanPeriodeActivity : AppCompatActivity() {
         override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
             val act = requireActivity() as LaporanPeriodeActivity
             val scroll = NestedScrollView(act).apply {
-                fillViewport = true
+                isFillViewport = true
                 setPadding(act.dp(16), act.dp(14), act.dp(16), act.dp(24))
             }
             val card = MaterialCardView(act).apply {
@@ -702,6 +708,18 @@ class LaporanPeriodeActivity : AppCompatActivity() {
             scroll.addView(card)
             act.onFilterFragmentReady(this)
             return scroll
+        }
+
+        override fun onDestroyView() {
+            (activity as? LaporanPeriodeActivity)?.onFilterFragmentDetached(this)
+            tvRingkas = null
+            tvMulai = null
+            tvSampai = null
+            actvPeriode = null
+            actvGate = null
+            actvJenis = null
+            actvBayar = null
+            super.onDestroyView()
         }
 
         private fun buatKartuTanggal(act: LaporanPeriodeActivity, label: String, isStart: Boolean): Pair<MaterialCardView, TextView> {
@@ -819,12 +837,11 @@ class LaporanPeriodeActivity : AppCompatActivity() {
         override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
             val act = requireActivity() as LaporanPeriodeActivity
             val scroll = NestedScrollView(act).apply {
-                fillViewport = true
+                isFillViewport = true
                 setPadding(act.dp(16), act.dp(14), act.dp(16), act.dp(24))
             }
             val root = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
 
-            // KPI
             val kpiRow = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL }
             val (cardU, uView) = buatKpi(act, "TOTAL UNIT", "0 Unit", "#38BDF8", 1f)
             val (cardO, oView) = buatKpi(act, "TOTAL PENDAPATAN", "Rp 0", "#4ADE80", 1.35f)
@@ -834,7 +851,6 @@ class LaporanPeriodeActivity : AppCompatActivity() {
             kpiRow.addView(cardO.apply { (layoutParams as LinearLayout.LayoutParams).marginStart = act.dp(6) })
             root.addView(kpiRow)
 
-            // Rincian & Aksi
             val cardRincian = MaterialCardView(act).apply {
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                     topMargin = act.dp(12)
@@ -892,7 +908,6 @@ class LaporanPeriodeActivity : AppCompatActivity() {
             cardRincian.addView(boxR)
             root.addView(cardRincian)
 
-            // Daftar Transaksi
             val cardDaftar = MaterialCardView(act).apply {
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                     topMargin = act.dp(12)
@@ -936,6 +951,17 @@ class LaporanPeriodeActivity : AppCompatActivity() {
             scroll.addView(root)
             act.onRekapFragmentReady(this)
             return scroll
+        }
+
+        override fun onDestroyView() {
+            (activity as? LaporanPeriodeActivity)?.onRekapFragmentDetached(this)
+            tvUnit = null
+            tvOmzet = null
+            containerRincian = null
+            tvJudulDaftar = null
+            containerDaftar = null
+            tvKosong = null
+            super.onDestroyView()
         }
 
         private fun buatKpi(act: LaporanPeriodeActivity, label: String, nilai: String, warnaHex: String, weight: Float): Pair<MaterialCardView, TextView> {
