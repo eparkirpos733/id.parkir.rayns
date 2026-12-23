@@ -3,9 +3,6 @@ name: Build Release APK
 on:
   push:
     branches: [ "main" ]
-    paths:
-      - "app/src/**"
-      - "app/build.gradle.kts"
   workflow_dispatch:
     inputs:
       version_name:
@@ -16,10 +13,6 @@ on:
         description: "Version code angka (kosongkan untuk pakai run number)"
         required: false
         default: ""
-      publish_release:
-        description: "Upload APK ke GitHub Releases (true/false)"
-        required: false
-        default: "false"
 
 concurrency:
   group: build-release-apk-${{ github.ref }}
@@ -110,7 +103,6 @@ jobs:
           done
 
       - name: Bersihkan asset lama di release-latest
-        if: github.event_name == 'workflow_dispatch' && inputs.publish_release == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -122,7 +114,6 @@ jobs:
           fi
 
       - name: Upload Release APK ke GitHub Releases
-        if: github.event_name == 'workflow_dispatch' && inputs.publish_release == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: release-latest
