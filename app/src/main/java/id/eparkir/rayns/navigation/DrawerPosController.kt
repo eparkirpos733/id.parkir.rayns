@@ -41,13 +41,13 @@ class DrawerPosController(
         val baseBottom = contentView.paddingBottom
 
         ViewCompat.setOnApplyWindowInsetsListener(drawerRoot) { _, insets ->
-            val statusBars = insets.getInsets(
+            val topInset = insets.getInsets(
                 WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout()
-            )
-            val navBars = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
+            ).top
+            val bottomInset = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
             contentView.updatePadding(
-                top = baseTop + statusBars.top,
-                bottom = baseBottom + navBars.bottom + (8 * density).toInt()
+                top = baseTop + topInset,
+                bottom = baseBottom + bottomInset + (8 * density).toInt()
             )
             insets
         }
