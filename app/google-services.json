@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "1090541230606",
+    "firebase_url": "https://e-parkir-rayns-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "e-parkir-rayns",
+    "storage_bucket": "e-parkir-rayns.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1090541230606:android:a14fc672b06e2836e0ba5f",
+        "android_client_info": {
+          "package_name": "id.eparkir.rayns"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDiPVlH-Dhf_qa6N1ryki4mL4X-c4Q_NIM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

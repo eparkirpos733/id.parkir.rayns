@@ -1,0 +1,203 @@
+package id.eparkir.rayns.storage
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.Base64
+import id.eparkir.rayns.auth.WorkerApiAuth
+import id.eparkir.rayns.auth.WorkerApiConfig
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.io.DataOutputStream
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.UUID
+
+enum class FotoType(val wireValue: String) {
+    MASUK("masuk"),
+    KELUAR("keluar"),
+    QRIS("qris"),
+    PROFIL("profil")
+}
+
+object FotoStorageClient {
+
+    private const val UPLOAD_URL = WorkerApiConfig.UPLOAD_URL
+
+    data class UploadResult(
+        val ok: Boolean,
+        val url: String = "",
+        val fileName: String = "",
+        val error: String = ""
+    )
+
+    fun kompresBitmap(
+        source: Bitmap,
+        maxDimension: Int = 1024,
+        quality: Int = 80
+    ): ByteArray {
+        val ratio = minOf(
+            maxDimension.toFloat() / source.width.coerceAtLeast(1),
+            maxDimension.toFloat() / source.height.coerceAtLeast(1),
+            1f
+        )
+        val targetW = (source.width * ratio).toInt().coerceAtLeast(1)
+        val targetH = (source.height * ratio).toInt().coerceAtLeast(1)
+        val scaled = if (ratio < 1f) {
+            Bitmap.createScaledBitmap(source, targetW, targetH, true)
+        } else {
+            source
+        }
+
+        return try {
+            val out = ByteArrayOutputStream()
+            scaled.compress(Bitmap.CompressFormat.JPEG, quality.coerceIn(30, 95), out)
+            out.toByteArray()
+        } finally {
+            if (scaled !== source && !scaled.isRecycled) {
+                scaled.recycle()
+            }
+        }
+    }
+
+    fun uploadBitmap(
+        bitmap: Bitmap,
+        type: FotoType,
+        namaFileTanpaEkstensi: String = "",
+        maxDimension: Int = 1024,
+        quality: Int = 80
+    ): UploadResult {
+        val bytes = kompresBitmap(bitmap, maxDimension = maxDimension, quality = quality)
+        val baseName = namaFileTanpaEkstensi
+            .replace(Regex("[^A-Za-z0-9_-]"), "_")
+            .trim('_')
+            .ifBlank { "${type.wireValue}_${System.currentTimeMillis()}_${UUID.randomUUID().toString().take(6)}" }
+        return uploadBytes(bytes, type, "$baseName.jpg", "image/jpeg", baseName)
+    }
+
+    fun uploadBase64JikaPerlu(
+        base64OrUrl: String,
+        type: FotoType,
+        namaFileTanpaEkstensi: String = ""
+    ): UploadResult {
+        val bersih = base64OrUrl.trim()
+        if (bersih.isBlank()) return UploadResult(false, error = "Data kosong")
+        if (bersih.startsWith("http://", true) || bersih.startsWith("https://", true)) {
+            return UploadResult(ok = true, url = bersih)
+        }
+        val rawBase64 = if (bersih.startsWith("data:image", true)) {
+            bersih.substringAfter(",", "")
+        } else {
+            bersih
+        }
+        val bytes = runCatching { Base64.decode(rawBase64, Base64.DEFAULT) }.getOrNull()
+            ?: return UploadResult(false, error = "Base64 tidak valid")
+        val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            ?: return UploadResult(false, error = "Gagal decode gambar")
+        return try {
+            uploadBitmap(bmp, type, namaFileTanpaEkstensi)
+        } finally {
+            if (!bmp.isRecycled) {
+                bmp.recycle()
+            }
+        }
+    }
+
+    fun uploadBytes(
+        bytes: ByteArray,
+        type: FotoType,
+        fileName: String,
+        mimeType: String = "image/jpeg",
+        baseName: String = fileName.substringBeforeLast('.')
+    ): UploadResult {
+        val boundary = "----EpBoundary${System.currentTimeMillis()}"
+        val lineEnd = "\r\n"
+        val twoHyphens = "--"
+
+        var conn: HttpURLConnection? = null
+        return try {
+            conn = (URL(UPLOAD_URL).openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = 15_000
+                readTimeout = 20_000
+                doOutput = true
+                useCaches = false
+                setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+                WorkerApiAuth.applyUploadHeaders(this, source = "android_${type.wireValue}")
+            }
+
+            DataOutputStream(conn.outputStream).use { out ->
+                out.writeBytes("$twoHyphens$boundary$lineEnd")
+                out.writeBytes("Content-Disposition: form-data; name=\"type\"$lineEnd$lineEnd")
+                out.writeBytes("${type.wireValue}$lineEnd")
+
+                out.writeBytes("$twoHyphens$boundary$lineEnd")
+                out.writeBytes("Content-Disposition: form-data; name=\"filename\"$lineEnd$lineEnd")
+                out.writeBytes("$baseName$lineEnd")
+
+                out.writeBytes("$twoHyphens$boundary$lineEnd")
+                out.writeBytes(
+                    "Content-Disposition: form-data; name=\"file\"; filename=\"$fileName\"$lineEnd"
+                )
+                out.writeBytes("Content-Type: $mimeType$lineEnd$lineEnd")
+                out.write(bytes)
+                out.writeBytes(lineEnd)
+
+                out.writeBytes("$twoHyphens$boundary$twoHyphens$lineEnd")
+                out.flush()
+            }
+
+            val code = conn.responseCode
+            val body = if (code in 200..299) {
+                conn.inputStream.bufferedReader().use { it.readText() }
+            } else {
+                conn.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            }
+
+            val json = runCatching { JSONObject(body) }.getOrNull()
+            val ok = code in 200..299 && (json?.optBoolean("ok", false) == true)
+            if (ok) {
+                UploadResult(
+                    ok = true,
+                    url = json?.optString("url", "").orEmpty(),
+                    fileName = json?.optString("file", fileName).orEmpty()
+                )
+            } else {
+                val errMsg = json?.optString("error").orEmpty().ifBlank {
+                    val snippet = body.replace(Regex("\\s+"), " ").trim().take(120)
+                    if (snippet.isNotBlank()) "HTTP $code: $snippet" else "HTTP $code"
+                }
+                UploadResult(ok = false, error = errMsg)
+            }
+        } catch (e: Exception) {
+            UploadResult(false, error = e.localizedMessage ?: "Gagal upload")
+        } finally {
+            conn?.disconnect()
+        }
+    }
+
+    fun downloadKeFile(url: String, targetFile: File): Boolean {
+        if (!url.startsWith("http://", true) && !url.startsWith("https://", true)) return false
+        var conn: HttpURLConnection? = null
+        return try {
+            conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 10_000
+                readTimeout = 15_000
+                setRequestProperty("Accept", "image/*,*/*")
+                setRequestProperty("User-Agent", "eparkir-android/1.0")
+            }
+            if (conn.responseCode !in 200..299) {
+                return false
+            }
+            targetFile.parentFile?.mkdirs()
+            conn.inputStream.use { input ->
+                targetFile.outputStream().use { output -> input.copyTo(output) }
+            }
+            targetFile.exists() && targetFile.length() > 0L
+        } catch (_: Exception) {
+            false
+        } finally {
+            conn?.disconnect()
+        }
+    }
+}

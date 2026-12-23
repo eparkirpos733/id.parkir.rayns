@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <cache-path
+        name="foto_plat_keluar"
+        path="foto_plat_keluar/" />
+    <cache-path
+        name="qris_cache"
+        path="qris/" />
+    <external-cache-path
+        name="external_cache"
+        path="." />
+</paths>
