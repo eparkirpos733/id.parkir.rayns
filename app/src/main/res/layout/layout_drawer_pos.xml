@@ -6,6 +6,7 @@
     android:layout_height="match_parent"
     android:layout_gravity="start"
     android:background="#0B1120"
+    android:clipToPadding="false"
     android:fillViewport="true"
     android:overScrollMode="never">
 
