@@ -14,6 +14,7 @@ import id.eparkir.rayns.databinding.ActivityProfilOperatorBinding
 import id.eparkir.rayns.storage.FotoStorageClient
 import id.eparkir.rayns.storage.FotoType
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
@@ -67,9 +68,13 @@ class ProfilOperatorActivity : BaseActivity() {
             ?: authManager.emailAktif()
             ?: "operator@eparkir.id"
 
+        val uidAwal = authManager.uidAktif().trim()
+        val prefs = getSharedPreferences(PREFS_OPERATOR, MODE_PRIVATE)
+
         val namaAwal = intent.getStringExtra("NAMA_OPERATOR")
             ?.trim()
             .orEmpty()
+            .ifBlank { if (uidAwal.isNotBlank()) prefs.getString("nama_$uidAwal", "").orEmpty().trim() else "" }
             .ifBlank { authManager.fullNameAktif().trim() }
         if (namaAwal.isNotBlank()) {
             binding.etProfilNama.setText(namaAwal)
@@ -97,11 +102,9 @@ class ProfilOperatorActivity : BaseActivity() {
         binding.tvProfilEmailInfo.text = emailAkun
         binding.tvProfilNikInfo.text = if (nikLama.isNotBlank()) "NIK: $nikLama" else "NIK: -"
 
-        val uidAwal = authManager.uidAktif().trim()
         val fotoIntent = intent.getStringExtra("FOTO_PROFIL_PATH").orEmpty().trim()
         fotoUrlAktif = intent.getStringExtra("FOTO_PROFIL_URL").orEmpty().trim()
 
-        val prefs = getSharedPreferences(PREFS_OPERATOR, MODE_PRIVATE)
         val fotoPref = if (uidAwal.isNotBlank()) prefs.getString("foto_profil_$uidAwal", "").orEmpty().trim() else ""
         if (fotoUrlAktif.isBlank() && uidAwal.isNotBlank()) {
             fotoUrlAktif = prefs.getString("foto_profil_url_$uidAwal", "").orEmpty().trim()
@@ -143,13 +146,17 @@ class ProfilOperatorActivity : BaseActivity() {
         uid: String,
         path: String,
         url: String = fotoUrlAktif,
-        nik: String = nikLama
+        nik: String = nikLama,
+        nama: String = binding.etProfilNama.text?.toString()?.trim().orEmpty(),
+        email: String = emailAkun
     ) {
         if (uid.isBlank()) return
         val editor = getSharedPreferences(PREFS_OPERATOR, MODE_PRIVATE).edit()
         if (path.isBlank()) editor.remove("foto_profil_$uid") else editor.putString("foto_profil_$uid", path)
         if (url.isBlank()) editor.remove("foto_profil_url_$uid") else editor.putString("foto_profil_url_$uid", url)
         if (nik.isBlank()) editor.remove("nik_$uid") else editor.putString("nik_$uid", nik)
+        if (nama.isNotBlank()) editor.putString("nama_$uid", nama)
+        if (email.isNotBlank()) editor.putString("email_$uid", email)
         editor.apply()
     }
 
@@ -203,8 +210,12 @@ class ProfilOperatorActivity : BaseActivity() {
                 return
             }
 
-            FileOutputStream(fileTujuan).use { out ->
+            val bytesUpload = ByteArrayOutputStream().use { out ->
                 bitmapTerbaca.compress(Bitmap.CompressFormat.JPEG, 85, out)
+                out.toByteArray()
+            }
+            FileOutputStream(fileTujuan).use { out ->
+                out.write(bytesUpload)
             }
 
             fotoPathAktif = fileTujuan.absolutePath
@@ -217,14 +228,16 @@ class ProfilOperatorActivity : BaseActivity() {
             binding.ivFotoProfil.setImageBitmap(bitmapTerbaca)
             isUploadingFoto = true
             perbaruiStatusTombol()
-            binding.tvStatusProfil.text = "Status: Mengunggah foto profil ke aaPanel..."
+            binding.tvStatusProfil.text = "Status: Mengunggah foto profil..."
 
-            val namaFile = "profil_${uid.replace(Regex("[^A-Za-z0-9_-]"), "_")}"
+            val baseName = "profil_${uid.replace(Regex("[^A-Za-z0-9_-]"), "_")}"
             Thread {
-                val hasil = FotoStorageClient.uploadBitmap(
-                    bitmap = bitmapTerbaca,
+                val hasil = FotoStorageClient.uploadBytes(
+                    bytes = bytesUpload,
                     type = FotoType.PROFIL,
-                    namaFileTanpaEkstensi = namaFile
+                    fileName = "$baseName.jpg",
+                    mimeType = "image/jpeg",
+                    baseName = baseName
                 )
                 runOnUiThread {
                     isUploadingFoto = false
@@ -330,7 +343,7 @@ class ProfilOperatorActivity : BaseActivity() {
                     WorkerApiAuth.applyHeaders(this, includeJsonContentType = false, source = "android_profile_get")
                     val token = authManager.tokenAktif().trim()
                     if (token.isNotBlank()) {
-                        setRequestProperty("Authorization", "Bearer $token")
+                        setRequestProperty("X-Session-Token", token)
                     }
                 }
                 val code = conn.responseCode
@@ -403,7 +416,7 @@ class ProfilOperatorActivity : BaseActivity() {
                 if (fotoUrlDb.isNotBlank()) {
                     fotoUrlAktif = fotoUrlDb
                     if (uid.isNotBlank()) {
-                        simpanPrefsProfil(uid, fotoPathAktif, fotoUrlAktif, nikLama)
+                        simpanPrefsProfil(uid, fotoPathAktif, fotoUrlAktif, nikLama, nama = namaDb, email = emailDb)
                     }
                     if (fotoPathAktif.isBlank()) {
                         muatFotoProfilDariUrl(fotoUrlAktif)
@@ -461,7 +474,7 @@ class ProfilOperatorActivity : BaseActivity() {
                         WorkerApiAuth.applyHeaders(this, includeJsonContentType = true, source = "android_profile_save")
                         val token = authManager.tokenAktif().trim()
                         if (token.isNotBlank()) {
-                            setRequestProperty("Authorization", "Bearer $token")
+                            setRequestProperty("X-Session-Token", token)
                         }
                     }
                     conn.outputStream.use { out ->
@@ -501,7 +514,14 @@ class ProfilOperatorActivity : BaseActivity() {
                         nik = nikFinal
                     )
                     if (uid.isNotBlank()) {
-                        simpanPrefsProfil(uid, fotoPathAktif, fotoUrlAktif, nikFinal)
+                        simpanPrefsProfil(
+                            uid = uid,
+                            path = fotoPathAktif,
+                            url = fotoUrlAktif,
+                            nik = nikFinal,
+                            nama = namaBaru,
+                            email = emailAkun
+                        )
                     }
                     binding.tvProfilNikInfo.text = if (nikFinal.isNotBlank()) "NIK: $nikFinal" else "NIK: -"
                     binding.tvStatusProfil.text = "Status: Profil berhasil diperbarui"
