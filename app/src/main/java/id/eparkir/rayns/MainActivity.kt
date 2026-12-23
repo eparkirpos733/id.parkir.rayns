@@ -21,7 +21,6 @@ import android.view.Gravity
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -175,10 +174,10 @@ class MainActivity : BaseActivity() {
             binding = ActivityMainBinding.inflate(layoutInflater)
             setContentView(binding.root)
 
-            setupContentInsets()
             tampilkanLogTerakhirJikaAda()
             binding.tvStatusTransaksi.text = "Status: Memulai dashboard..."
 
+            setupContentInsets()
             setupDrawer()
             setupFilterButtons()
             setupOperatorHeader()
@@ -208,8 +207,7 @@ class MainActivity : BaseActivity() {
     }
 
     private fun setupContentInsets() {
-        val scrollView = binding.root.findViewById<ScrollView>(R.id.tvStatusTransaksi)?.parent?.parent as? ScrollView
-            ?: return
+        val scrollView = binding.scrollDashboard
         val baseBottom = scrollView.paddingBottom
         ViewCompat.setOnApplyWindowInsetsListener(scrollView) { v, insets ->
             val navBars = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
