@@ -25,7 +25,6 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.GravityCompat
 import com.google.android.material.card.MaterialCardView
@@ -66,7 +65,7 @@ data class KendaraanLogItem(
     val status: String = "MASUK"
 )
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : BaseActivity() {
 
     private enum class ModeTampilan { SEMUA, MASUK, KELUAR }
 
@@ -98,6 +97,8 @@ class MainActivity : AppCompatActivity() {
     private val rupiahFormatter = NumberFormat.getNumberInstance(Locale("id", "ID"))
     private val mainHandler = Handler(Looper.getMainLooper())
     private var previousExceptionHandler: Thread.UncaughtExceptionHandler? = null
+
+    override fun applySystemBarInsetsToContent(): Boolean = false
 
     private val pollRunnable = object : Runnable {
         override fun run() {
@@ -778,7 +779,7 @@ class MainActivity : AppCompatActivity() {
     private fun formatRupiah(nominal: Long): String = "Rp ${rupiahFormatter.format(nominal)}"
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
-        override fun onDestroy() {
+    override fun onDestroy() {
         mainHandler.removeCallbacks(pollRunnable)
         mainHandler.removeCallbacksAndMessages(null)
         runCatching {
@@ -786,5 +787,4 @@ class MainActivity : AppCompatActivity() {
         }
         super.onDestroy()
     }
-
 }
