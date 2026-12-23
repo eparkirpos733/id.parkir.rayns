@@ -68,7 +68,7 @@ class AuthManager(
             putString("operator_phone", phone.trim())
             putString("operator_username", username.trim())
             putString("operator_nik", nik.trim())
-            apply()
+            commit()
         }
     }
 
@@ -82,14 +82,14 @@ class AuthManager(
         nik: String = ""
     ) {
         prefs?.edit()?.apply {
-            putString("operator_uid", uid)
-            putString("operator_email", email)
-            putString("operator_username", username)
-            putString("operator_full_name", fullName)
-            putString("operator_phone", phone)
-            putString("operator_nik", nik)
-            putString("auth_token", token)
-            apply()
+            putString("operator_uid", uid.trim())
+            putString("operator_email", email.trim())
+            putString("operator_username", username.trim())
+            putString("operator_full_name", fullName.trim())
+            putString("operator_phone", phone.trim())
+            putString("operator_nik", nik.trim())
+            putString("auth_token", token.trim())
+            commit()
         }
     }
 
@@ -163,8 +163,10 @@ class AuthManager(
                 return@execute
             }
 
+            val dataObj = json.optJSONObject("data")
             val userObj = json.optJSONObject("user")
-                ?: json.optJSONObject("data")
+                ?: dataObj?.optJSONObject("user")
+                ?: dataObj
                 ?: json
 
             val uid = userObj.optString("uid")
@@ -185,6 +187,7 @@ class AuthManager(
                 .trim()
             val nikAkun = userObj.optString("nik").trim()
             val token = json.optString("token")
+                .ifBlank { dataObj?.optString("token").orEmpty() }
                 .ifBlank { userObj.optString("token") }
 
             if (token.isBlank()) {
@@ -250,13 +253,18 @@ class AuthManager(
     fun resetPassword(
         identifier: String,
         newPassword: String,
-        resetToken: String = "",
+        resetToken: String,
         onSukses: (pesan: String) -> Unit,
         onGagal: (pesan: String) -> Unit
     ) {
         val idBersih = identifier.trim()
+        val tokenBersih = resetToken.trim()
         if (idBersih.isEmpty() || newPassword.length < 6) {
             onGagal("Identitas wajib diisi dan password baru minimal 6 karakter")
+            return
+        }
+        if (tokenBersih.isEmpty()) {
+            onGagal("Token reset password wajib diisi")
             return
         }
 
@@ -264,7 +272,7 @@ class AuthManager(
             val payload = JSONObject().apply {
                 put("identifier", idBersih)
                 put("new_password", newPassword)
-                if (resetToken.isNotBlank()) put("reset_token", resetToken.trim())
+                put("reset_token", tokenBersih)
             }
 
             val (ok, rawResponse, httpCode) = postJson("/auth/reset-password", payload)
@@ -282,11 +290,11 @@ class AuthManager(
 
     fun logoutBersih() {
         val token = tokenAktif()
-        prefs?.edit()?.clear()?.apply()
+        prefs?.edit()?.clear()?.commit()
         if (token.isNotBlank()) {
             executor.execute {
                 val payload = JSONObject().apply { put("token", token) }
-                postJson("/auth/logout", payload)
+                postJson("/auth/logout", payload, sessionToken = token)
             }
         }
     }
@@ -301,7 +309,11 @@ class AuthManager(
         }
     }
 
-    private fun postJson(path: String, payload: JSONObject): Triple<Boolean, String, Int> {
+    private fun postJson(
+        path: String,
+        payload: JSONObject,
+        sessionToken: String = ""
+    ): Triple<Boolean, String, Int> {
         val targetBase = targetBaseUrl()
         val cleanPath = if (path.startsWith("/")) path else "/$path"
         val bodyStr = payload.toString()
@@ -315,6 +327,9 @@ class AuthManager(
                 readTimeout = 15_000
                 doOutput = true
                 WorkerApiAuth.applyHeaders(this, includeJsonContentType = true, source = "android-eparkir")
+                if (sessionToken.isNotBlank()) {
+                    setRequestProperty("X-Session-Token", sessionToken)
+                }
             }
 
             OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { writer ->
