@@ -1,0 +1,123 @@
+name: Build Release APK
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "Versi tampil APK (contoh: 1.0.0 atau 2026.12.21)"
+        required: false
+        default: ""
+      version_code:
+        description: "Version code angka (kosongkan untuk pakai run number)"
+        required: false
+        default: ""
+
+concurrency:
+  group: build-release-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'gradle'
+
+      - name: Setup Gradle Wrapper if missing
+        run: |
+          if [ ! -f ./gradlew ]; then
+            mkdir -p gradle/wrapper
+            cat << 'EOF' > gradle/wrapper/gradle-wrapper.properties
+          distributionBase=GRADLE_USER_HOME
+          distributionPath=wrapper/dists
+          distributionUrl=https\://services.gradle.org/distributions/gradle-8.7-bin.zip
+          zipStoreBase=GRADLE_USER_HOME
+          zipStorePath=wrapper/dists
+          EOF
+            GRADLE_ZIP="/tmp/gradle-8.7-bin.zip"
+            curl -fsSL "https://services.gradle.org/distributions/gradle-8.7-bin.zip" -o "$GRADLE_ZIP"
+            unzip -q "$GRADLE_ZIP" -d /tmp/gradle-extract
+            cp /tmp/gradle-extract/gradle-8.7/lib/gradle-launcher-8.7.jar gradle/wrapper/gradle-wrapper.jar
+            /tmp/gradle-extract/gradle-8.7/bin/gradle wrapper --gradle-version 8.7 --distribution-type bin --no-daemon
+            rm -rf "$GRADLE_ZIP" /tmp/gradle-extract
+          fi
+          chmod +x gradlew
+
+      - name: Setup Gradle Cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Decode release keystore
+        run: |
+          mkdir -p app
+          printf '%s' "${{ secrets.KEYSTORE_BASE64 }}" | tr -d '[:space:]' | base64 -d > app/eparkir-release.jks
+          ls -lh app/eparkir-release.jks
+          test -s app/eparkir-release.jks || { echo "ERROR: File keystore kosong atau gagal decode"; exit 1; }
+
+      - name: Resolve release version
+        id: ver
+        run: |
+          VER_CODE="${{ inputs.version_code }}"
+          if [ -z "$VER_CODE" ]; then
+            VER_CODE="${{ github.run_number }}"
+          fi
+
+          VER_NAME="${{ inputs.version_name }}"
+          if [ -z "$VER_NAME" ]; then
+            VER_NAME="1.0.${{ github.run_number }}"
+          fi
+
+          echo "code=$VER_CODE" >> "$GITHUB_OUTPUT"
+          echo "name=$VER_NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Build signed Release APK
+        env:
+          EPARKIR_KEYSTORE_PATH: app/eparkir-release.jks
+          EPARKIR_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          EPARKIR_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          EPARKIR_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          EPARKIR_VERSION_CODE: ${{ steps.ver.outputs.code }}
+          EPARKIR_VERSION_NAME: ${{ steps.ver.outputs.name }}
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Cleanup keystore
+        if: always()
+        run: rm -f app/eparkir-release.jks
+
+      - name: Rename Release APK
+        run: |
+          VER_NAME="${{ steps.ver.outputs.name }}"
+          for apk in app/build/outputs/apk/release/*-release*.apk; do
+            [ -e "$apk" ] || continue
+            mv "$apk" "app/build/outputs/apk/release/E-Parkir-POS-v${VER_NAME}-release.apk"
+          done
+
+      - name: Bersihkan APK lama di release-latest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view release-latest >/dev/null 2>&1; then
+            ASSETS=$(gh release view release-latest --json assets --jq '.assets[].name' | grep '\.apk$' || true)
+            for asset in $ASSETS; do
+              gh release delete-asset release-latest "$asset" --yes || true
+            done
+          fi
+
+      - name: Upload Release APK ke GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: release-latest
+          name: "Release APK v${{ steps.ver.outputs.name }}"
+          files: app/build/outputs/apk/release/*.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
