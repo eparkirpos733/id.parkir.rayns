@@ -7,7 +7,6 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
 import id.eparkir.rayns.auth.AuthManager
 import id.eparkir.rayns.auth.WorkerApiAuth
 import id.eparkir.rayns.auth.WorkerApiConfig
@@ -21,7 +20,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
-class ProfilOperatorActivity : AppCompatActivity() {
+class ProfilOperatorActivity : BaseActivity() {
 
     companion object {
         private const val PREFS_OPERATOR = "eparkir_operator_prefs"
@@ -38,6 +37,8 @@ class ProfilOperatorActivity : AppCompatActivity() {
     private var fotoUrlAktif: String = ""
     private var isUploadingFoto: Boolean = false
     private var isSavingProfil: Boolean = false
+
+    override fun applySystemBarInsetsToContent(): Boolean = false
 
     private val pilihGambarLauncher = registerForActivityResult(
         ActivityResultContracts.GetContent()
