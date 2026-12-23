@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <group android:checkableBehavior="single">
+        <item
+            android:id="@+id/nav_dashboard"
+            android:checked="true"
+            android:icon="@android:drawable/ic_menu_compass"
+            android:title="Dashboard POS" />
+        <item
+            android:id="@+id/nav_gate_masuk"
+            android:icon="@android:drawable/ic_input_add"
+            android:title="Gate Masuk (Check-In)" />
+        <item
+            android:id="@+id/nav_gate_keluar"
+            android:icon="@android:drawable/ic_menu_send"
+            android:title="Gate Keluar (Check-Out)" />
+        <item
+            android:id="@+id/nav_kendaraan_area"
+            android:icon="@android:drawable/ic_menu_mylocation"
+            android:title="Kendaraan di Area (In-House)" />
+    </group>
+
+    <item android:title="Member, Insiden &amp; Pengecualian">
+        <menu>
+            <item
+                android:id="@+id/nav_member_langganan"
+                android:icon="@android:drawable/ic_menu_my_calendar"
+                android:title="Member &amp; Langganan" />
+            <item
+                android:id="@+id/nav_tiket_hilang"
+                android:icon="@android:drawable/ic_dialog_alert"
+                android:title="Tiket Hilang &amp; Denda" />
+            <item
+                android:id="@+id/nav_koreksi_transaksi"
+                android:icon="@android:drawable/ic_menu_revert"
+                android:title="Koreksi / Pembatalan Tiket" />
+        </menu>
+    </item>
+
+    <item android:title="Laporan, Shift &amp; Setoran">
+        <menu>
+            <item
+                android:id="@+id/nav_riwayat_transaksi"
+                android:icon="@android:drawable/ic_menu_recent_history"
+                android:title="Riwayat Transaksi" />
+            <item
+                android:id="@+id/nav_rekap_shift"
+                android:icon="@android:drawable/ic_menu_agenda"
+                android:title="Rekap Shift &amp; Tutup Kasir" />
+            <item
+                android:id="@+id/nav_laporan_periode"
+                android:icon="@android:drawable/ic_menu_sort_by_size"
+                android:title="Laporan Harian / Periode" />
+        </menu>
+    </item>
+
+    <item android:title="Master Tarif, Perangkat &amp; Akun">
+        <menu>
+            <item
+                android:id="@+id/nav_master_tarif"
+                android:icon="@android:drawable/ic_menu_edit"
+                android:title="Master Tarif &amp; Aturan Parkir" />
+            <item
+                android:id="@+id/nav_template_struk"
+                android:icon="@android:drawable/ic_menu_edit"
+                android:title="Template Struk Keluar" />
+            <item
+                android:id="@+id/nav_pengaturan_pembayaran"
+                android:icon="@android:drawable/ic_menu_save"
+                android:title="Metode Pembayaran &amp; QRIS" />
+            <item
+                android:id="@+id/nav_perangkat_printer"
+                android:icon="@android:drawable/ic_menu_preferences"
+                android:title="Perangkat POS &amp; Printer Thermal" />
+            <item
+                android:id="@+id/nav_profil_operator"
+                android:icon="@android:drawable/ic_menu_info_details"
+                android:title="Profil Operator" />
+            <item
+                android:id="@+id/nav_logout"
+                android:icon="@android:drawable/ic_lock_power_off"
+                android:title="Keluar / Ganti Akun" />
+        </menu>
+    </item>
+
+</menu>

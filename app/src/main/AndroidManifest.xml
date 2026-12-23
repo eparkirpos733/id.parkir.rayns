@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.usb.host"
+        android:required="false" />
+
+    <application
+        android:allowBackup="true"
+        android:icon="@drawable/ic_eparkir_app"
+        android:label="E-Parkir POS"
+        android:roundIcon="@drawable/ic_eparkir_app"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Material3.DayNight.NoActionBar">
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+        <activity
+            android:name=".LoginActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ProfilOperatorActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".masuk.MasukParkirActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".masuk.DetailKendaraanMasukActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".keluar.KeluarParkirActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".keluar.DetailKendaraanKeluarActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".pembayaran.DaftarPembayaranActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".pembayaran.PengaturanPembayaranActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".template.DaftarTemplateStrukActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".template.PengaturanTemplateStrukActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".RegisterActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ResetPasswordActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".tarif.MasterTarifActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".perangkat.PerangkatPosPrinterActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />
+            </intent-filter>
+        </activity>
+
+    </application>
+
+</manifest>
