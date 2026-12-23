@@ -13,10 +13,10 @@ import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.URL
 
-class ResetPasswordManager {
+class ResetPasswordManager(
+    private val baseUrl: String = WorkerApiConfig.BASE_URL
+) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-
-    private val resetEndpointUrl = "https://db.eparkir.my.id/auth/reset-password"
 
     fun kirimResetPassword(
         email: String,
@@ -65,21 +65,24 @@ class ResetPasswordManager {
 
     private fun kirimPostKeResetApi(identitas: String): Pair<Boolean, Pair<String, String>> {
         var connection: HttpURLConnection? = null
+        val targetEndpoint = WorkerApiConfig.resolveBaseUrl(baseUrl) + "/auth/reset-password"
         return try {
             val payload = JSONObject()
                 .put("mode", "request_link")
                 .put("identifier", identitas.lowercase())
                 .toString()
 
-            val url = URL(resetEndpointUrl)
+            val url = URL(targetEndpoint)
             connection = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = 15_000
                 readTimeout = 15_000
                 doOutput = true
-                setRequestProperty("Accept", "application/json")
-                setRequestProperty("Content-Type", "application/json; charset=UTF-8")
-                setRequestProperty("X-App-Key", WorkerApiAuth.APP_API_KEY)
+                WorkerApiAuth.applyHeaders(
+                    this,
+                    includeJsonContentType = true,
+                    source = "android-eparkir"
+                )
             }
 
             OutputStreamWriter(connection.outputStream, Charsets.UTF_8).use { writer ->
