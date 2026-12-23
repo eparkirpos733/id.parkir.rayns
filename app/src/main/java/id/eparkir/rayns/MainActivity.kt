@@ -21,12 +21,16 @@ import android.view.Gravity
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import androidx.core.view.GravityCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import com.google.android.material.card.MaterialCardView
 import id.eparkir.rayns.auth.AuthManager
 import id.eparkir.rayns.databinding.ActivityMainBinding
@@ -171,6 +175,7 @@ class MainActivity : BaseActivity() {
             binding = ActivityMainBinding.inflate(layoutInflater)
             setContentView(binding.root)
 
+            setupContentInsets()
             tampilkanLogTerakhirJikaAda()
             binding.tvStatusTransaksi.text = "Status: Memulai dashboard..."
 
@@ -200,6 +205,18 @@ class MainActivity : BaseActivity() {
         } catch (e: Throwable) {
             catatDanTampilkanError("onCreate", e)
         }
+    }
+
+    private fun setupContentInsets() {
+        val scrollView = binding.root.findViewById<ScrollView>(R.id.tvStatusTransaksi)?.parent?.parent as? ScrollView
+            ?: return
+        val baseBottom = scrollView.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(scrollView) { v, insets ->
+            val navBars = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
+            v.updatePadding(bottom = baseBottom + navBars.bottom + dp(12))
+            insets
+        }
+        ViewCompat.requestApplyInsets(scrollView)
     }
 
     override fun onNewIntent(intent: Intent) {
