@@ -3,11 +3,10 @@ package id.eparkir.rayns
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
 import id.eparkir.rayns.auth.AuthManager
 import id.eparkir.rayns.databinding.ActivityLoginBinding
 
-class LoginActivity : AppCompatActivity() {
+class LoginActivity : BaseActivity() {
 
     private lateinit var binding: ActivityLoginBinding
     private lateinit var authManager: AuthManager
