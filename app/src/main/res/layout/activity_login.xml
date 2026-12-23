@@ -108,7 +108,7 @@
                     app:boxCornerRadiusTopEnd="14dp"
                     app:boxCornerRadiusTopStart="14dp"
                     app:boxStrokeColor="#0284C7"
-                    app:startIconDrawable="@android:drawable/ic_menu_cc"
+                    app:startIconDrawable="@android:drawable/ic_menu_my_calendar"
                     app:startIconTint="#38BDF8">
 
                     <com.google.android.material.textfield.TextInputEditText
