@@ -13,22 +13,23 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.UUID
 
-enum class FotoType(val wireValue: String) {
-    MASUK("masuk"),
-    KELUAR("keluar"),
-    QRIS("qris"),
-    PROFIL("profil")
+enum class FotoType(val wireValue: String, val imageKitFolder: String) {
+    MASUK("masuk", "/eparkir/masuk"),
+    KELUAR("keluar", "/eparkir/keluar"),
+    QRIS("qris", "/eparkir/qris"),
+    PROFIL("profil", "/eparkir/profil")
 }
 
 object FotoStorageClient {
 
     private val uploadUrl: String
-        get() = WorkerApiConfig.UPLOAD_URL.trim()
+        get() = WorkerApiConfig.endpoint(WorkerApiConfig.UPLOAD_PATH).trim()
 
     data class UploadResult(
         val ok: Boolean,
         val url: String = "",
         val fileName: String = "",
+        val fileId: String = "",
         val error: String = ""
     )
 
@@ -66,14 +67,21 @@ object FotoStorageClient {
         type: FotoType,
         namaFileTanpaEkstensi: String = "",
         maxDimension: Int = 1024,
-        quality: Int = 80
+        quality: Int = 80,
+        useUniqueFileName: Boolean = false
     ): UploadResult {
         val bytes = kompresBitmap(bitmap, maxDimension = maxDimension, quality = quality)
         val baseName = namaFileTanpaEkstensi
             .replace(Regex("[^A-Za-z0-9_-]"), "_")
             .trim('_')
             .ifBlank { "${type.wireValue}_${System.currentTimeMillis()}_${UUID.randomUUID().toString().take(6)}" }
-        return uploadBytes(bytes, type, "$baseName.jpg", "image/jpeg", baseName)
+        return uploadBytes(
+            bytes = bytes,
+            type = type,
+            fileName = "$baseName.jpg",
+            mimeType = "image/jpeg",
+            useUniqueFileName = useUniqueFileName
+        )
     }
 
     fun uploadBase64JikaPerlu(
@@ -109,7 +117,8 @@ object FotoStorageClient {
         type: FotoType,
         fileName: String,
         mimeType: String = "image/jpeg",
-        baseName: String = fileName.substringBeforeLast('.')
+        baseName: String = fileName.substringBeforeLast('.'),
+        useUniqueFileName: Boolean = false
     ): UploadResult {
         val targetUrl = uploadUrl
         if (targetUrl.isBlank()) {
@@ -119,21 +128,26 @@ object FotoStorageClient {
             return UploadResult(false, error = "Data foto kosong")
         }
 
+        val safeFileName = fileName.ifBlank { "$baseName.jpg" }
         val boundary = "----EpBoundary${System.currentTimeMillis()}"
         val lineEnd = "\r\n"
         val twoHyphens = "--"
 
         val preamble = buildString {
             append("$twoHyphens$boundary$lineEnd")
-            append("Content-Disposition: form-data; name=\"type\"$lineEnd$lineEnd")
-            append("${type.wireValue}$lineEnd")
+            append("Content-Disposition: form-data; name=\"folder\"$lineEnd$lineEnd")
+            append("${type.imageKitFolder}$lineEnd")
 
             append("$twoHyphens$boundary$lineEnd")
-            append("Content-Disposition: form-data; name=\"filename\"$lineEnd$lineEnd")
-            append("$baseName$lineEnd")
+            append("Content-Disposition: form-data; name=\"fileName\"$lineEnd$lineEnd")
+            append("$safeFileName$lineEnd")
 
             append("$twoHyphens$boundary$lineEnd")
-            append("Content-Disposition: form-data; name=\"file\"; filename=\"$fileName\"$lineEnd")
+            append("Content-Disposition: form-data; name=\"useUniqueFileName\"$lineEnd$lineEnd")
+            append("${if (useUniqueFileName) "true" else "false"}$lineEnd")
+
+            append("$twoHyphens$boundary$lineEnd")
+            append("Content-Disposition: form-data; name=\"file\"; filename=\"$safeFileName\"$lineEnd")
             append("Content-Type: $mimeType$lineEnd$lineEnd")
         }.toByteArray(Charsets.UTF_8)
 
@@ -170,10 +184,14 @@ object FotoStorageClient {
             val json = runCatching { JSONObject(body) }.getOrNull()
             val ok = code in 200..299 && (json?.optBoolean("ok", false) == true)
             if (ok) {
+                val returnedName = json?.optString("name", "")
+                    .orEmpty()
+                    .ifBlank { json?.optString("file", safeFileName).orEmpty() }
                 UploadResult(
                     ok = true,
                     url = json?.optString("url", "").orEmpty(),
-                    fileName = json?.optString("file", fileName).orEmpty()
+                    fileName = returnedName,
+                    fileId = json?.optString("fileId", "").orEmpty()
                 )
             } else {
                 val errMsg = json?.optString("error").orEmpty().ifBlank {
