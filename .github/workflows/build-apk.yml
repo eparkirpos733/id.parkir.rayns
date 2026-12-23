@@ -41,15 +41,15 @@ jobs:
             cat << 'EOF' > gradle/wrapper/gradle-wrapper.properties
           distributionBase=GRADLE_USER_HOME
           distributionPath=wrapper/dists
-          distributionUrl=https\://services.gradle.org/distributions/gradle-8.7-bin.zip
+          distributionUrl=https\://services.gradle.org/distributions/gradle-8.11.1-bin.zip
           zipStoreBase=GRADLE_USER_HOME
           zipStorePath=wrapper/dists
           EOF
-            GRADLE_ZIP="/tmp/gradle-8.7-bin.zip"
-            curl -fsSL "https://services.gradle.org/distributions/gradle-8.7-bin.zip" -o "$GRADLE_ZIP"
+            GRADLE_ZIP="/tmp/gradle-8.11.1-bin.zip"
+            curl -fsSL "https://services.gradle.org/distributions/gradle-8.11.1-bin.zip" -o "$GRADLE_ZIP"
             unzip -q "$GRADLE_ZIP" -d /tmp/gradle-extract
-            cp /tmp/gradle-extract/gradle-8.7/lib/gradle-launcher-8.7.jar gradle/wrapper/gradle-wrapper.jar
-            /tmp/gradle-extract/gradle-8.7/bin/gradle wrapper --gradle-version 8.7 --distribution-type bin --no-daemon
+            cp /tmp/gradle-extract/gradle-8.11.1/lib/gradle-launcher-8.11.1.jar gradle/wrapper/gradle-wrapper.jar
+            /tmp/gradle-extract/gradle-8.11.1/bin/gradle wrapper --gradle-version 8.11.1 --distribution-type bin --no-daemon
             rm -rf "$GRADLE_ZIP" /tmp/gradle-extract
           fi
           chmod +x gradlew
