@@ -2,17 +2,16 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("com.google.gms.google-services")
-    id("com.google.firebase.crashlytics")
 }
 
 android {
     namespace = "id.eparkir.rayns"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "id.eparkir.rayns"
         minSdk = 24
-        targetSdk = 34
+        targetSdk = 36
         versionCode = System.getenv("EPARKIR_VERSION_CODE")?.toIntOrNull() ?: 1
         versionName = System.getenv("EPARKIR_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "1.0.0"
 
@@ -88,12 +87,6 @@ dependencies {
 
     // Keamanan Penyimpanan Lokal
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
-
-    // Firebase (Realtime Database, Authentication, & Crashlytics)
-    implementation(platform("com.google.firebase:firebase-bom:33.1.2"))
-    implementation("com.google.firebase:firebase-database-ktx")
-    implementation("com.google.firebase:firebase-auth-ktx")
-    implementation("com.google.firebase:firebase-crashlytics-ktx")
 
     // CameraX (Foto kendaraan, preview kamera, & analisis langsung)
     val cameraxVersion = "1.3.4"
