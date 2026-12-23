@@ -363,7 +363,7 @@ class LaporanPeriodeActivity : AppCompatActivity() {
                 }
                 conn.disconnect()
             } catch (e: Exception) {
-                errMsg = e.message
+                errMsg = e.message ?: "kesalahan jaringan"
             }
 
             runOnUiThread {
@@ -384,6 +384,7 @@ class LaporanPeriodeActivity : AppCompatActivity() {
         val prefsDir = File(applicationInfo.dataDir, "shared_prefs")
         if (!prefsDir.exists()) return ""
         val files = prefsDir.listFiles { f -> f.isFile && f.name.endsWith(".xml") }.orEmpty()
+        var kandidatFallback = ""
         for (file in files) {
             val prefs = try {
                 getSharedPreferences(file.name.removeSuffix(".xml"), MODE_PRIVATE)
@@ -392,13 +393,22 @@ class LaporanPeriodeActivity : AppCompatActivity() {
             }
             for ((k, v) in prefs.all) {
                 val str = (v as? String)?.trim().orEmpty()
-                if (str.startsWith("https://") && (k.contains("worker", true) || k.contains("d1", true) || k.contains("api", true))) {
-                    val clean = str.trimEnd('/')
-                    return if (clean.contains("transaksi", true) || clean.contains("laporan", true)) clean else "$clean/transaksi"
+                if (!str.startsWith("https://")) continue
+                val clean = str.trimEnd('/')
+                val urlSiap = if (
+                    clean.contains("transaksi", true) ||
+                    clean.contains("laporan", true) ||
+                    clean.contains("/api/", true)
+                ) clean else "$clean/transaksi"
+                if (k.contains("d1", true) || k.contains("worker", true)) {
+                    return urlSiap
+                }
+                if (kandidatFallback.isBlank() && k.contains("api", true)) {
+                    kandidatFallback = urlSiap
                 }
             }
         }
-        return ""
+        return kandidatFallback
     }
 
     private fun parseLongAny(raw: Any?): Long = when (raw) {
@@ -436,9 +446,15 @@ class LaporanPeriodeActivity : AppCompatActivity() {
         else -> 0L
     }
 
+    private fun formatTanggalAman(millis: Long): String =
+        if (millis > 0L) dateFmt.format(Date(millis)) else "-"
+
     private fun renderLaporan() {
+        val rentangMin = minOf(startMillis, endMillis)
+        val rentangMax = maxOf(startMillis, endMillis)
+
         itemTersaring = semuaItemKeluar.filter { item ->
-            val inRange = item.waktuKeluarMillis in startMillis..endMillis
+            val inRange = item.waktuKeluarMillis in rentangMin..rentangMax
             val matchGate = filterGate == "SEMUA" || labelGate(item.kodeGate, item.namaLokasi) == filterGate
             val matchJenis = filterJenis == "SEMUA" || item.jenisKendaraan.equals(filterJenis, true)
             val matchBayar = filterBayar == "SEMUA" || item.metodePembayaran.equals(filterBayar, true)
@@ -500,6 +516,7 @@ class LaporanPeriodeActivity : AppCompatActivity() {
                             putExtra("WAKTU_MASUK", item.waktuMasukMillis.toString())
                             putExtra("WAKTU_KELUAR", item.waktuKeluarMillis.toString())
                             putExtra("TARIF_PARKIR", item.biaya)
+                            putExtra("METODE_PEMBAYARAN", item.metodePembayaran)
                             putExtra("KODE_GATE", item.kodeGate)
                             putExtra("NAMA_LOKASI", item.namaLokasi)
                             putExtra("FOTO_KELUAR_URL", item.fotoKeluarUrl)
@@ -520,7 +537,7 @@ class LaporanPeriodeActivity : AppCompatActivity() {
             })
             kiri.addView(TextView(this).apply {
                 val gateInfo = labelGate(item.kodeGate, item.namaLokasi)
-                text = "${dateFmt.format(Date(item.waktuKeluarMillis))} • ${item.metodePembayaran} • $gateInfo"
+                text = "${formatTanggalAman(item.waktuKeluarMillis)} • ${item.metodePembayaran} • $gateInfo"
                 setTextColor(Color.parseColor("#94A3B8"))
                 textSize = 12f
                 setPadding(0, dp(2), 0, 0)
@@ -549,6 +566,7 @@ class LaporanPeriodeActivity : AppCompatActivity() {
         val dir = File(cacheDir, "laporan").apply { mkdirs() }
         val file = File(dir, "laporan_eparkir_${System.currentTimeMillis()}.csv")
         val sb = StringBuilder()
+        sb.append("\uFEFF")
         sb.appendLine("ID,Plat Nomor,Jenis,Lokasi/Gate,Waktu Masuk,Waktu Keluar,Metode,Tarif")
         for (item in itemTersaring) {
             val gate = labelGate(item.kodeGate, item.namaLokasi)
@@ -558,14 +576,14 @@ class LaporanPeriodeActivity : AppCompatActivity() {
                     escapeCsv(item.platNomor),
                     escapeCsv(item.jenisKendaraan),
                     escapeCsv(gate),
-                    escapeCsv(dateFmt.format(Date(item.waktuMasukMillis))),
-                    escapeCsv(dateFmt.format(Date(item.waktuKeluarMillis))),
+                    escapeCsv(formatTanggalAman(item.waktuMasukMillis)),
+                    escapeCsv(formatTanggalAman(item.waktuKeluarMillis)),
                     escapeCsv(item.metodePembayaran),
                     item.biaya.toString()
                 ).joinToString(",")
             )
         }
-        file.writeText(sb.toString())
+        file.writeText(sb.toString(), Charsets.UTF_8)
 
         val uri = FileProvider.getUriForFile(this, "${packageName}.fileprovider", file)
         startActivity(
