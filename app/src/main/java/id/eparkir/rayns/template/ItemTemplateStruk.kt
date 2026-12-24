@@ -30,4 +30,3 @@ data class ItemTemplateStruk(
     val rataAlamat: PerataanTeksStruk = PerataanTeksStruk.LEFT,
     val extra: ExtraTemplateConfig = ExtraTemplateConfig()
 )
-)
