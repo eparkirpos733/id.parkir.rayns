@@ -33,8 +33,7 @@ import id.eparkir.rayns.storage.FotoStorageClient
 import id.eparkir.rayns.storage.FotoType
 import org.json.JSONArray
 import org.json.JSONObject
-import java.text.SimpleDateFormat
-import java.util.Date
+import java.util.Calendar
 import java.util.Locale
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -59,11 +58,27 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
     private lateinit var etSubJudulTemplate: EditText
     private lateinit var etAlamatGedungTemplate: EditText
     private lateinit var etKodeGateTemplate: EditText
+    private lateinit var etGateKeluarTemplate: EditText
+    private lateinit var etPlatNomorSampel: EditText
     private lateinit var etLabelTiketTemplate: EditText
     private lateinit var etPrefixTiketTemplate: EditText
     private lateinit var etFontHeader: EditText
     private lateinit var etFontBody: EditText
     private lateinit var etFooterTemplate: EditText
+
+    private lateinit var etTglMasuk: EditText
+    private lateinit var etBlnMasuk: EditText
+    private lateinit var etThnMasuk: EditText
+    private lateinit var etJamMasuk: EditText
+    private lateinit var etMenitMasuk: EditText
+    private lateinit var etDetikMasuk: EditText
+
+    private lateinit var etTglKeluar: EditText
+    private lateinit var etBlnKeluar: EditText
+    private lateinit var etThnKeluar: EditText
+    private lateinit var etJamKeluar: EditText
+    private lateinit var etMenitKeluar: EditText
+    private lateinit var etDetikKeluar: EditText
 
     private lateinit var actvLebarKertas: AutoCompleteTextView
     private lateinit var etJumlahCopy: EditText
@@ -204,6 +219,10 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             perbaruiPreviewFotoGedung()
         }
 
+        findViewById<View>(R.id.btnSetWaktuSekarangPreview)?.setOnClickListener {
+            isiWaktuPreviewSekarang()
+        }
+
         findViewById<Button>(R.id.btnResetTemplate).setOnClickListener {
             resetFormKeDefaultTemplate()
         }
@@ -246,11 +265,27 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         etSubJudulTemplate = findViewById(R.id.etSubJudulTemplate)
         etAlamatGedungTemplate = findViewById(R.id.etAlamatGedungTemplate)
         etKodeGateTemplate = findViewById(R.id.etKodeGateTemplate)
+        etGateKeluarTemplate = findViewById(R.id.etGateKeluarTemplate)
+        etPlatNomorSampel = findViewById(R.id.etPlatNomorSampel)
         etLabelTiketTemplate = findViewById(R.id.etLabelTiketTemplate)
         etPrefixTiketTemplate = findViewById(R.id.etPrefixTiketTemplate)
         etFontHeader = findViewById(R.id.etFontHeader)
         etFontBody = findViewById(R.id.etFontBody)
         etFooterTemplate = findViewById(R.id.etFooterTemplate)
+
+        etTglMasuk = findViewById(R.id.etTglMasuk)
+        etBlnMasuk = findViewById(R.id.etBlnMasuk)
+        etThnMasuk = findViewById(R.id.etThnMasuk)
+        etJamMasuk = findViewById(R.id.etJamMasuk)
+        etMenitMasuk = findViewById(R.id.etMenitMasuk)
+        etDetikMasuk = findViewById(R.id.etDetikMasuk)
+
+        etTglKeluar = findViewById(R.id.etTglKeluar)
+        etBlnKeluar = findViewById(R.id.etBlnKeluar)
+        etThnKeluar = findViewById(R.id.etThnKeluar)
+        etJamKeluar = findViewById(R.id.etJamKeluar)
+        etMenitKeluar = findViewById(R.id.etMenitKeluar)
+        etDetikKeluar = findViewById(R.id.etDetikKeluar)
 
         actvLebarKertas = findViewById(R.id.actvLebarKertas)
         etJumlahCopy = findViewById(R.id.etJumlahCopy)
@@ -303,6 +338,45 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         ivPreviewFotoGedung = findViewById(R.id.ivPreviewFotoGedung)
         ivPreviewStrukGedung = findViewById(R.id.ivPreviewStrukGedung)
         tvPreviewTemplate = findViewById(R.id.tvPreviewTemplate)
+    }
+
+    private fun isiWaktuPreviewSekarang(cal: Calendar = Calendar.getInstance()) {
+        val prev = sedangMengisiForm
+        sedangMengisiForm = true
+
+        val tgl = String.format(Locale.ROOT, "%02d", cal.get(Calendar.DAY_OF_MONTH))
+        val bln = String.format(Locale.ROOT, "%02d", cal.get(Calendar.MONTH) + 1)
+        val thn = String.format(Locale.ROOT, "%04d", cal.get(Calendar.YEAR))
+        val jam = String.format(Locale.ROOT, "%02d", cal.get(Calendar.HOUR_OF_DAY))
+        val mnt = String.format(Locale.ROOT, "%02d", cal.get(Calendar.MINUTE))
+        val dtk = String.format(Locale.ROOT, "%02d", cal.get(Calendar.SECOND))
+
+        etTglMasuk.setText(tgl); etBlnMasuk.setText(bln); etThnMasuk.setText(thn)
+        etJamMasuk.setText(jam); etMenitMasuk.setText(mnt); etDetikMasuk.setText(dtk)
+
+        etTglKeluar.setText(tgl); etBlnKeluar.setText(bln); etThnKeluar.setText(thn)
+        etJamKeluar.setText(jam); etMenitKeluar.setText(mnt); etDetikKeluar.setText(dtk)
+
+        sedangMengisiForm = prev
+        perbaruiPreview(ambilCustomDariForm())
+    }
+
+    private fun rakitTanggalWaktu(
+        etTgl: EditText,
+        etBln: EditText,
+        etThn: EditText,
+        etJam: EditText,
+        etMenit: EditText,
+        etDetik: EditText,
+        fallbackCal: Calendar
+    ): String {
+        val tgl = (etTgl.text?.toString()?.trim()?.toIntOrNull() ?: fallbackCal.get(Calendar.DAY_OF_MONTH)).coerceIn(1, 31)
+        val bln = (etBln.text?.toString()?.trim()?.toIntOrNull() ?: (fallbackCal.get(Calendar.MONTH) + 1)).coerceIn(1, 12)
+        val thn = (etThn.text?.toString()?.trim()?.toIntOrNull() ?: fallbackCal.get(Calendar.YEAR)).coerceIn(1970, 2999)
+        val jam = (etJam.text?.toString()?.trim()?.toIntOrNull() ?: fallbackCal.get(Calendar.HOUR_OF_DAY)).coerceIn(0, 23)
+        val mnt = (etMenit.text?.toString()?.trim()?.toIntOrNull() ?: fallbackCal.get(Calendar.MINUTE)).coerceIn(0, 59)
+        val dtk = (etDetik.text?.toString()?.trim()?.toIntOrNull() ?: fallbackCal.get(Calendar.SECOND)).coerceIn(0, 59)
+        return String.format(Locale.ROOT, "%02d/%02d/%04d %02d:%02d:%02d", tgl, bln, thn, jam, mnt, dtk)
     }
 
     private fun isiFormExtra(extra: ExtraTemplateConfig) {
@@ -524,6 +598,9 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             ?: intent.getBooleanExtra("TAMPILKAN_GARIS_TEMPLATE", customAwal.tampilkanGaris)
 
         val kodeGateAwal = itemTersimpan?.kodeGate ?: intent.getStringExtra("KODE_GATE_TEMPLATE") ?: customAwal.kodeGate
+        val gateKeluarAwal = extraAktif.gateKeluarDefault.ifBlank {
+            if (kodeGateAwal.equals("GATE-01", ignoreCase = true)) "GATE-02" else "GATE-OUT"
+        }
         val labelTiketAwal = itemTersimpan?.labelTiket ?: intent.getStringExtra("LABEL_TIKET_TEMPLATE") ?: customAwal.labelTiket
         val prefixTiketAwal = templateStore.normalisasiPrefixTiket(
             itemTersimpan?.prefixTiket ?: intent.getStringExtra("PREFIX_TIKET_TEMPLATE") ?: customAwal.prefixTiket,
@@ -547,6 +624,8 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         etSubJudulTemplate.setText(subJudulAwal)
         etAlamatGedungTemplate.setText(alamatGedungEdit)
         etKodeGateTemplate.setText(kodeGateAwal)
+        etGateKeluarTemplate.setText(gateKeluarAwal)
+        etPlatNomorSampel.setText("B 1234 XYZ")
         etLabelTiketTemplate.setText(labelTiketAwal)
         etPrefixTiketTemplate.setText(prefixTiketAwal)
         etFontHeader.setText(templateStore.normalisasiFontSize(fontHeader, 16).toString())
@@ -559,6 +638,19 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         swTampilkanGaris.isChecked = showLine
 
         isiFormExtra(extraAktif)
+
+        val cal = Calendar.getInstance()
+        val tgl = String.format(Locale.ROOT, "%02d", cal.get(Calendar.DAY_OF_MONTH))
+        val bln = String.format(Locale.ROOT, "%02d", cal.get(Calendar.MONTH) + 1)
+        val thn = String.format(Locale.ROOT, "%04d", cal.get(Calendar.YEAR))
+        val jam = String.format(Locale.ROOT, "%02d", cal.get(Calendar.HOUR_OF_DAY))
+        val mnt = String.format(Locale.ROOT, "%02d", cal.get(Calendar.MINUTE))
+        val dtk = String.format(Locale.ROOT, "%02d", cal.get(Calendar.SECOND))
+
+        etTglMasuk.setText(tgl); etBlnMasuk.setText(bln); etThnMasuk.setText(thn)
+        etJamMasuk.setText(jam); etMenitMasuk.setText(mnt); etDetikMasuk.setText(dtk)
+        etTglKeluar.setText(tgl); etBlnKeluar.setText(bln); etThnKeluar.setText(thn)
+        etJamKeluar.setText(jam); etMenitKeluar.setText(mnt); etDetikKeluar.setText(dtk)
 
         sedangMengisiForm = false
     }
@@ -599,7 +691,9 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
                 etSubJudulTemplate.setText(itemOverride?.subJudulDokumen ?: custom.subJudulDokumen)
                 alamatGedungEdit = itemOverride?.alamatGedung ?: custom.alamatGedung
                 etAlamatGedungTemplate.setText(alamatGedungEdit)
-                etKodeGateTemplate.setText(itemOverride?.kodeGate ?: custom.kodeGate)
+                val gateIn = itemOverride?.kodeGate ?: custom.kodeGate
+                etKodeGateTemplate.setText(gateIn)
+                etGateKeluarTemplate.setText(extraAktif.gateKeluarDefault.ifBlank { "GATE-OUT" })
                 etLabelTiketTemplate.setText(itemOverride?.labelTiket ?: custom.labelTiket)
                 etPrefixTiketTemplate.setText(
                     templateStore.normalisasiPrefixTiket(
@@ -705,8 +799,11 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         }
         listOf(
             etNamaTemplate, etJudulTemplate, etSubHeaderTemplate, etLabelLokasiTemplate, etSubJudulTemplate,
-            etKodeGateTemplate, etLabelTiketTemplate, etPrefixTiketTemplate,
+            etKodeGateTemplate, etGateKeluarTemplate, etPlatNomorSampel,
+            etLabelTiketTemplate, etPrefixTiketTemplate,
             etFontHeader, etFontBody, etFooterTemplate,
+            etTglMasuk, etBlnMasuk, etThnMasuk, etJamMasuk, etMenitMasuk, etDetikMasuk,
+            etTglKeluar, etBlnKeluar, etThnKeluar, etJamKeluar, etMenitKeluar, etDetikKeluar,
             etJumlahCopy, etFeedLines, etKarakterGaris, etSpasiFooter, etSpasiBaris,
             etNamaOperator, etLabelMasuk, etLabelKeluar, etLabelGateMasuk, etLabelGateKeluar, etLabelOperator,
             etLabelPlatNomor, etLabelDurasi, etLabelBiayaParkir, etLabelDenda, etCatatanDenda
@@ -771,6 +868,8 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         alamatGedungEdit = ""
         etAlamatGedungTemplate.setText("")
         etKodeGateTemplate.setText(def.kodeGate)
+        etGateKeluarTemplate.setText("GATE-OUT")
+        etPlatNomorSampel.setText("B 1234 XYZ")
         etLabelTiketTemplate.setText(def.labelTiket)
         etPrefixTiketTemplate.setText(def.prefixTiket)
         etFontHeader.setText(def.ukuranFontHeader.toString())
@@ -800,6 +899,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         isiFormExtra(extraAktif)
         sedangMengisiForm = false
 
+        isiWaktuPreviewSekarang()
         terapkanVisibilitasKolom(templateAktif)
         perbaruiPreviewFotoGedung()
         perbaruiPreview(ambilCustomDariForm())
@@ -826,6 +926,9 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         val spasiFooter = (etSpasiFooter.text?.toString()?.toIntOrNull() ?: extraAktif.spasiFooter).coerceIn(1, 5)
         val spasiBaris = (etSpasiBaris.text?.toString()?.toIntOrNull() ?: extraAktif.spasiBaris).coerceIn(1, 3)
 
+        val gateKeluarInput = etGateKeluarTemplate.text?.toString()?.trim()?.uppercase(Locale.ROOT).orEmpty()
+            .ifBlank { "GATE-OUT" }
+
         val extraBaru = extraAktif.copy(
             tampilkanJudul = swTampilkanJudul.isChecked,
             tampilkanSubHeader = swTampilkanSubHeader.isChecked,
@@ -844,6 +947,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             karakterGaris = charGaris,
             tampilkanGate = swTampilkanGateInOut.isChecked,
             tampilkanGateInOut = swTampilkanGateInOut.isChecked,
+            gateKeluarDefault = gateKeluarInput,
             tampilkanOperator = swTampilkanOperator.isChecked,
             tampilkanPlatNomor = swTampilkanPlatNomor.isChecked,
             tampilkanDurasi = swTampilkanDurasi.isChecked,
@@ -957,7 +1061,14 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
     }
 
     private fun perbaruiPreview(custom: CustomTemplateStruk) {
-        val nowStr = SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale("id", "ID")).format(Date())
+        val nowCal = Calendar.getInstance()
+        val waktuMasukStr = rakitTanggalWaktu(
+            etTglMasuk, etBlnMasuk, etThnMasuk, etJamMasuk, etMenitMasuk, etDetikMasuk, nowCal
+        )
+        val waktuKeluarStr = rakitTanggalWaktu(
+            etTglKeluar, etBlnKeluar, etThnKeluar, etJamKeluar, etMenitKeluar, etDetikKeluar, nowCal
+        )
+
         val contohKode = if (custom.modeGenerateTiket == "ANGKA") "${custom.prefixTiket}000123" else "${custom.prefixTiket}A1B2C3"
         val biayaSampel = if (custom.extra.tampilkanBiayaParkir) 3000L else 0L
         val dendaSampel = if (custom.extra.tampilkanDenda) 5000L else 0L
@@ -975,9 +1086,8 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             else -> DetailPembayaranKeluar()
         }
         val gateMasuk = custom.kodeGate.ifBlank { "GATE-01" }.take(12).trim()
-        val gateKeluar = custom.extra.gateKeluarDefault.ifBlank {
-            if (gateMasuk.equals("GATE-01", ignoreCase = true)) "GATE-02" else "GATE-OUT"
-        }.take(12).trim()
+        val gateKeluar = custom.extra.gateKeluarDefault.ifBlank { "GATE-OUT" }.take(12).trim()
+        val platSampel = etPlatNomorSampel.text?.toString()?.trim()?.uppercase(Locale.ROOT).orEmpty().ifBlank { "B 1234 XYZ" }
         val lebarChars = if (custom.extra.lebarKertasMm == 80) 48 else 32
         val sampel = DataStrukKeluar(
             namaLokasi = custom.labelLokasi,
@@ -989,10 +1099,10 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             },
             labelTiket = custom.labelTiket,
             kodeTiket = contohKode,
-            platNomor = if (custom.extra.tampilkanPlatNomor) "B 1234 XYZ" else "",
+            platNomor = if (custom.extra.tampilkanPlatNomor) platSampel else "",
             jenisKendaraan = "MOTOR",
-            waktuMasuk = nowStr,
-            waktuKeluar = nowStr,
+            waktuMasuk = waktuMasukStr,
+            waktuKeluar = waktuKeluarStr,
             durasiTeks = if (custom.extra.tampilkanDurasi) "1 Jam" else "",
             biayaParkir = biayaSampel,
             biayaDenda = dendaSampel,
