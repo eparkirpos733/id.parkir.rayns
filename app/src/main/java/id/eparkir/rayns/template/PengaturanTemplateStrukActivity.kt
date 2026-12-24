@@ -131,6 +131,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
 
         bindViews()
         bacaIntentAwal()
+        terapkanVisibilitasKolom(templateAktif)
         setupDropdowns()
         pasangWatcherPreview()
         perbaruiPreviewFotoGedung()
@@ -208,6 +209,27 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
         ivPreviewFotoGedung = findViewById(R.id.ivPreviewFotoGedung)
         ivPreviewStrukGedung = findViewById(R.id.ivPreviewStrukGedung)
         tvPreviewTemplate = findViewById(R.id.tvPreviewTemplate)
+    }
+
+    private fun terapkanVisibilitasKolom(template: TemplateStrukKeluar) {
+        val isMall = template.name.startsWith("MALL_") || template == TemplateStrukKeluar.MALL_KOMERSIAL
+        val isRuko = template.name.startsWith("RUKO_")
+        val isGedung = template.name.startsWith("GEDUNG_")
+        val isRingkas = template.ringkas || template == TemplateStrukKeluar.PASAR_RAKYAT
+        val isKoreksi = template == TemplateStrukKeluar.KOREKSI_DENDA_TIKET
+
+        findViewById<View>(R.id.groupFieldAlamat)?.visibility =
+            if (isRingkas || isKoreksi) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.groupFieldSubJudul)?.visibility =
+            if (isMall || isGedung || isKoreksi) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.groupFieldGate)?.visibility =
+            if (template == TemplateStrukKeluar.GEDUNG_MODE_1 || isRingkas) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.groupPrefixModeTiket)?.visibility =
+            if (isMall || isRuko || isRingkas) View.VISIBLE else View.GONE
+        swTampilkanGaris.visibility =
+            if (isGedung) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.groupBlokFotoGedung)?.visibility =
+            if (isKoreksi) View.GONE else View.VISIBLE
     }
 
     private fun bacaIntentAwal() {
@@ -307,6 +329,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
                 }
                 ?: templateAktif
             templateAktif = dipilih
+            terapkanVisibilitasKolom(dipilih)
             if (!sedangMengisiForm) {
                 val custom = templateStore.ambilCustomTemplate(dipilih)
                 sedangMengisiForm = true
@@ -465,6 +488,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
         actvModeTiketTemplate.setText(modeTiketAktif, false)
         sedangMengisiForm = false
 
+        terapkanVisibilitasKolom(templateAktif)
         perbaruiPreviewFotoGedung()
         perbaruiPreview(ambilCustomDariForm())
         Toast.makeText(this, "Form direset ke default", Toast.LENGTH_SHORT).show()
@@ -538,6 +562,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
                     ivPreviewStrukGedung.setImageBitmap(cachedBmp)
                     ivPreviewStrukGedung.visibility = View.VISIBLE
                 } else {
+                    ivPreviewStrukGedung.setImageDrawable(null)
                     ivPreviewStrukGedung.visibility = View.GONE
                 }
                 return
@@ -605,7 +630,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
             lebarKarakter = 32,
             pembayaran = pembayaranSampel
         )
-        tvPreviewTemplate.text = formatter.format(custom, sampel)
+        tvPreviewTemplate.text = formatter.format(custom, sampel, samarkanLokasi = true)
         tvPreviewTemplate.textSize = custom.ukuranFontBody.toFloat()
         tvPreviewTemplate.setTypeface(
             Typeface.MONOSPACE,
