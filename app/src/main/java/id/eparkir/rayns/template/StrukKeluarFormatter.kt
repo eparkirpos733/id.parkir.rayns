@@ -17,6 +17,14 @@ class StrukKeluarFormatter {
         return if (parts.size >= 2) parts.last() else trimmed
     }
 
+    private fun samarkanTeksLokasi(teks: String, aktif: Boolean): String {
+        if (!aktif || teks.isBlank()) return teks
+        return teks.trim().split(Regex("\\s+")).joinToString(" ") { kata ->
+            if (kata.length <= 2) kata.first() + "*"
+            else kata.first() + "*".repeat((kata.length - 1).coerceAtMost(6))
+        }
+    }
+
     private fun ratakanBaris(teks: String, lebar: Int, perataan: PerataanTeksStruk): String {
         val bersih = teks.take(lebar)
         val sisaSpasi = (lebar - bersih.length).coerceAtLeast(0)
@@ -88,7 +96,11 @@ class StrukKeluarFormatter {
         }
     }
 
-    fun format(custom: CustomTemplateStruk, data: DataStrukKeluar): String {
+    fun format(
+        custom: CustomTemplateStruk,
+        data: DataStrukKeluar,
+        samarkanLokasi: Boolean = false
+    ): String {
         val template = custom.template
         val lebar = data.lebarKarakter.coerceIn(24, 48)
         val showLine = custom.tampilkanGaris
@@ -96,11 +108,14 @@ class StrukKeluarFormatter {
         val garisTipis = if (showLine) "-".repeat(lebar) else ""
         val garisBintang = if (showLine) "*".repeat(lebar) else ""
 
-        val judulRaw = custom.judul.trim().uppercase(Locale("id", "ID"))
+        val judulSumber = samarkanTeksLokasi(custom.judul.trim(), samarkanLokasi)
+        val judulRaw = judulSumber.uppercase(Locale("id", "ID"))
         val judul = if (judulRaw.isNotBlank()) ratakanBaris(judulRaw, lebar, custom.rataJudul) else ""
 
-        val labelLokasi = custom.labelLokasi.trim()
-        val namaLokasiEfektif = data.namaLokasi.trim().ifBlank { labelLokasi }
+        val labelLokasi = samarkanTeksLokasi(custom.labelLokasi.trim(), samarkanLokasi)
+        val namaLokasiRaw = data.namaLokasi.trim().ifBlank { labelLokasi }
+        val namaLokasiEfektif = samarkanTeksLokasi(namaLokasiRaw, samarkanLokasi)
+
         val alamatRaw = custom.alamatGedung.trim().ifBlank { data.alamatLokasi.trim() }
         val alamat = formatMultilineRataan(alamatRaw, lebar, custom.rataAlamat)
 
@@ -223,19 +238,21 @@ class StrukKeluarFormatter {
     private fun formatMallMode3(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, alamat: String, footer: String, totalAkhir: Long, lebar: Int): String {
         val jenis = data.jenisKendaraan.uppercase(Locale("id", "ID")).ifBlank { "KENDARAAN" }
         val gateMasuk = data.kodeGate.ifBlank { "-" }
-        val gateKeluar = data.gateKeluar.ifBlank { "-" }
+        val gateKeluar = data.gateKeluar.ifBlank { gateMasuk }
         val denda = if (data.biayaDenda > 0L) data.biayaDenda else 0L
+        val maxVal = (lebar - 11).coerceAtLeast(8)
         return buildString {
             appendBlokHeaderLokasiSubJudul(this, custom, data, judul, "", alamat, lebar)
-            appendLine("$jenis : ${data.platNomor.ifBlank { data.kodeTiket }}")
-            appendLine("IN     : $gateMasuk   OUT : $gateKeluar")
-            if (data.waktuMasuk.isNotBlank()) appendLine("MASUK  : ${data.waktuMasuk}")
-            if (data.waktuKeluar.isNotBlank()) appendLine("KELUAR : ${data.waktuKeluar}")
-            if (data.durasiTeks.isNotBlank()) appendLine("LAMA   : ${data.durasiTeks}")
-            appendLine("Sewa Parkir: Rp. ${rupiahFormat.format(data.biayaParkir)}")
-            if (denda > 0L) appendLine("Denda/Pajak: Rp. ${rupiahFormat.format(denda)}")
-            appendLine("Total      :\nRp. ${rupiahFormat.format(totalAkhir)}")
-            if (footer.isNotBlank()) appendLine(footer)
+            appendLine("$jenis : ${data.platNomor.ifBlank { data.kodeTiket }}".take(lebar))
+            appendLine("Gate In  : ${gateMasuk.take(maxVal)}")
+            appendLine("Gate Out : ${gateKeluar.take(maxVal)}")
+            if (data.waktuMasuk.isNotBlank()) appendLine("MASUK    : ${data.waktuMasuk.take(maxVal)}")
+            if (data.waktuKeluar.isNotBlank()) appendLine("KELUAR   : ${formatJamSaja(data.waktuKeluar).take(maxVal)}")
+            if (data.durasiTeks.isNotBlank()) appendLine("LAMA     : ${data.durasiTeks.take(maxVal)}")
+            appendLine("Sewa     : Rp. ${rupiahFormat.format(data.biayaParkir)}")
+            if (denda > 0L) appendLine("Denda    : Rp. ${rupiahFormat.format(denda)}")
+            appendLine("Total    : Rp. ${rupiahFormat.format(totalAkhir)}")
+            if (footer.isNotBlank()) { appendLine(); appendLine(footer) }
         }.trimEnd()
     }
 
