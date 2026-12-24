@@ -17,12 +17,12 @@ import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import com.google.android.material.switchmaterial.SwitchMaterial
 import com.google.android.material.textfield.TextInputLayout
+import id.eparkir.rayns.BaseActivity
 import id.eparkir.rayns.PosHeaderController
 import id.eparkir.rayns.R
 import id.eparkir.rayns.pembayaran.DetailPembayaranKeluar
@@ -40,7 +40,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
-class PengaturanTemplateStrukActivity : AppCompatActivity() {
+class PengaturanTemplateStrukActivity : BaseActivity() {
 
     private data class ProfilKolomTemplate(
         val deskripsiMode: String,
