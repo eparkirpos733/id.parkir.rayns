@@ -63,6 +63,21 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
     private lateinit var etFontBody: EditText
     private lateinit var etFooterTemplate: EditText
 
+    private lateinit var actvLebarKertas: AutoCompleteTextView
+    private lateinit var etJumlahCopy: EditText
+    private lateinit var etFeedLines: EditText
+    private lateinit var etKarakterGaris: EditText
+    private lateinit var swTampilkanDurasi: SwitchMaterial
+    private lateinit var swTampilkanInfoKartu: SwitchMaterial
+    private lateinit var etLabelGateMasuk: EditText
+    private lateinit var etLabelGateKeluar: EditText
+    private lateinit var etLabelOperator: EditText
+    private lateinit var etLabelPlatNomor: EditText
+    private lateinit var etLabelDurasi: EditText
+    private lateinit var etLabelBiayaParkir: EditText
+    private lateinit var etLabelDenda: EditText
+    private lateinit var etCatatanDenda: EditText
+
     private lateinit var swTampilkanLogo: SwitchMaterial
     private lateinit var swTebalHeader: SwitchMaterial
     private lateinit var swTebalBody: SwitchMaterial
@@ -105,6 +120,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
     private val opsiPerataan by lazy { PerataanTeksStruk.entries }
     private val opsiPerataanLabels by lazy { opsiPerataan.map { it.label } }
     private val opsiModeTiket by lazy { listOf("ALFANUMERIK", "ANGKA") }
+    private val opsiLebarKertas by lazy { listOf("58", "80") }
 
     private val pilihFotoLauncher = registerForActivityResult(
         ActivityResultContracts.GetContent()
@@ -212,6 +228,21 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
         etFontBody = findViewById(R.id.etFontBody)
         etFooterTemplate = findViewById(R.id.etFooterTemplate)
 
+        actvLebarKertas = findViewById(R.id.actvLebarKertas)
+        etJumlahCopy = findViewById(R.id.etJumlahCopy)
+        etFeedLines = findViewById(R.id.etFeedLines)
+        etKarakterGaris = findViewById(R.id.etKarakterGaris)
+        swTampilkanDurasi = findViewById(R.id.swTampilkanDurasi)
+        swTampilkanInfoKartu = findViewById(R.id.swTampilkanInfoKartu)
+        etLabelGateMasuk = findViewById(R.id.etLabelGateMasuk)
+        etLabelGateKeluar = findViewById(R.id.etLabelGateKeluar)
+        etLabelOperator = findViewById(R.id.etLabelOperator)
+        etLabelPlatNomor = findViewById(R.id.etLabelPlatNomor)
+        etLabelDurasi = findViewById(R.id.etLabelDurasi)
+        etLabelBiayaParkir = findViewById(R.id.etLabelBiayaParkir)
+        etLabelDenda = findViewById(R.id.etLabelDenda)
+        etCatatanDenda = findViewById(R.id.etCatatanDenda)
+
         swTampilkanLogo = findViewById(R.id.swTampilkanLogo)
         swTebalHeader = findViewById(R.id.swTebalHeader)
         swTebalBody = findViewById(R.id.swTebalBody)
@@ -228,6 +259,23 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
         ivPreviewFotoGedung = findViewById(R.id.ivPreviewFotoGedung)
         ivPreviewStrukGedung = findViewById(R.id.ivPreviewStrukGedung)
         tvPreviewTemplate = findViewById(R.id.tvPreviewTemplate)
+    }
+
+    private fun isiFormExtra(extra: ExtraTemplateConfig) {
+        actvLebarKertas.setText(if (extra.lebarKertasMm == 80) "80" else "58", false)
+        etJumlahCopy.setText(extra.jumlahCopy.coerceIn(1, 5).toString())
+        etFeedLines.setText(extra.feedLines.coerceIn(0, 6).toString())
+        etKarakterGaris.setText(extra.karakterGaris.ifBlank { "-" })
+        swTampilkanDurasi.isChecked = extra.tampilkanDurasi
+        swTampilkanInfoKartu.isChecked = extra.tampilkanInfoKartu
+        etLabelGateMasuk.setText(extra.labelGateMasuk)
+        etLabelGateKeluar.setText(extra.labelGateKeluar)
+        etLabelOperator.setText(extra.labelOperator)
+        etLabelPlatNomor.setText(extra.labelPlatNomor)
+        etLabelDurasi.setText(extra.labelDurasi)
+        etLabelBiayaParkir.setText(extra.labelBiayaParkir)
+        etLabelDenda.setText(extra.labelDenda)
+        etCatatanDenda.setText(extra.catatanDenda)
     }
 
     private fun cetakTestPreview() {
@@ -356,6 +404,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
         swTampilkanGaris.visibility = View.VISIBLE
         findViewById<View>(R.id.groupBlokFotoGedung)?.visibility = View.VISIBLE
         findViewById<View>(R.id.groupFormFooter)?.visibility = View.VISIBLE
+        findViewById<View>(R.id.groupFormExtraTemplate)?.visibility = View.VISIBLE
 
         (etJudulTemplate.parent?.parent as? TextInputLayout)?.hint = profil.hintJudul
         (etKodeGateTemplate.parent?.parent as? TextInputLayout)?.hint = profil.hintGate
@@ -442,6 +491,8 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
         swTebalBody.isChecked = boldBody
         swTampilkanGaris.isChecked = showLine
 
+        isiFormExtra(extraAktif)
+
         sedangMengisiForm = false
     }
 
@@ -506,6 +557,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
                 actvRataSubJudul.setText(rataSubJudul.label, false)
                 actvRataAlamat.setText(rataAlamat.label, false)
                 actvModeTiketTemplate.setText(modeTiketAktif, false)
+                isiFormExtra(extraAktif)
                 sedangMengisiForm = false
 
                 perbaruiPreviewFotoGedung()
@@ -531,6 +583,11 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
         }
         pasangDropdownAutoComplete(actvModeTiketTemplate, opsiModeTiket, modeTiketAktif, 180) { p, t ->
             modeTiketAktif = templateStore.normalisasiModeTiket(opsiModeTiket.getOrElse(p) { t })
+            if (!sedangMengisiForm) perbaruiPreview(ambilCustomDariForm())
+        }
+        pasangDropdownAutoComplete(actvLebarKertas, opsiLebarKertas, extraAktif.lebarKertasMm.toString(), 120) { p, t ->
+            val lebarMm = (opsiLebarKertas.getOrElse(p) { t }).toIntOrNull()?.let { if (it == 80) 80 else 58 } ?: 58
+            extraAktif = extraAktif.copy(lebarKertasMm = lebarMm)
             if (!sedangMengisiForm) perbaruiPreview(ambilCustomDariForm())
         }
     }
@@ -570,7 +627,10 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
         listOf(
             etNamaTemplate, etJudulTemplate, etLabelLokasiTemplate, etSubJudulTemplate,
             etKodeGateTemplate, etLabelTiketTemplate, etPrefixTiketTemplate,
-            etFontHeader, etFontBody, etFooterTemplate
+            etFontHeader, etFontBody, etFooterTemplate,
+            etJumlahCopy, etFeedLines, etKarakterGaris,
+            etLabelGateMasuk, etLabelGateKeluar, etLabelOperator, etLabelPlatNomor,
+            etLabelDurasi, etLabelBiayaParkir, etLabelDenda, etCatatanDenda
         ).forEach { it.addTextChangedListener(watcherUmum) }
 
         etAlamatGedungTemplate.addTextChangedListener(object : TextWatcher {
@@ -588,6 +648,12 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
                     perbaruiPreviewFotoGedung()
                     perbaruiPreview(ambilCustomDariForm())
                 }
+            }
+        }
+
+        listOf(swTampilkanDurasi, swTampilkanInfoKartu).forEach { sw ->
+            sw.setOnCheckedChangeListener { _, _ ->
+                if (!sedangMengisiForm) perbaruiPreview(ambilCustomDariForm())
             }
         }
     }
@@ -636,6 +702,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
         actvRataSubJudul.setText(rataSubJudul.label, false)
         actvRataAlamat.setText(rataAlamat.label, false)
         actvModeTiketTemplate.setText(modeTiketAktif, false)
+        isiFormExtra(extraAktif)
         sedangMengisiForm = false
 
         terapkanVisibilitasKolom(templateAktif)
@@ -655,6 +722,30 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
 
         val fontHeader = templateStore.normalisasiFontSize(etFontHeader.text.toString().toIntOrNull() ?: 16, 16)
         val fontBody = templateStore.normalisasiFontSize(etFontBody.text.toString().toIntOrNull() ?: 12, 12)
+
+        val lebarMm = actvLebarKertas.text?.toString()?.toIntOrNull()?.let { if (it == 80) 80 else 58 }
+            ?: extraAktif.lebarKertasMm
+        val copyCount = (etJumlahCopy.text?.toString()?.toIntOrNull() ?: extraAktif.jumlahCopy).coerceIn(1, 5)
+        val feedCount = (etFeedLines.text?.toString()?.toIntOrNull() ?: extraAktif.feedLines).coerceIn(0, 6)
+        val charGaris = etKarakterGaris.text?.toString()?.trim()?.ifBlank { "-" } ?: "-"
+
+        val extraBaru = extraAktif.copy(
+            lebarKertasMm = lebarMm,
+            jumlahCopy = copyCount,
+            feedLines = feedCount,
+            karakterGaris = charGaris,
+            tampilkanDurasi = swTampilkanDurasi.isChecked,
+            tampilkanInfoKartu = swTampilkanInfoKartu.isChecked,
+            labelGateMasuk = etLabelGateMasuk.text?.toString()?.trim().orEmpty().ifBlank { extraAktif.labelGateMasuk },
+            labelGateKeluar = etLabelGateKeluar.text?.toString()?.trim().orEmpty().ifBlank { extraAktif.labelGateKeluar },
+            labelOperator = etLabelOperator.text?.toString()?.trim().orEmpty().ifBlank { extraAktif.labelOperator },
+            labelPlatNomor = etLabelPlatNomor.text?.toString()?.trim().orEmpty().ifBlank { extraAktif.labelPlatNomor },
+            labelDurasi = etLabelDurasi.text?.toString()?.trim().orEmpty().ifBlank { extraAktif.labelDurasi },
+            labelBiayaParkir = etLabelBiayaParkir.text?.toString()?.trim().orEmpty().ifBlank { extraAktif.labelBiayaParkir },
+            labelDenda = etLabelDenda.text?.toString()?.trim().orEmpty().ifBlank { extraAktif.labelDenda },
+            catatanDenda = etCatatanDenda.text?.toString()?.trim().orEmpty()
+        )
+        extraAktif = extraBaru
 
         return CustomTemplateStruk(
             template = templateAktif,
@@ -681,7 +772,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
             rataLabelLokasi = rataLabelLokasi,
             rataSubJudul = rataSubJudul,
             rataAlamat = rataAlamat,
-            extra = extraAktif
+            extra = extraBaru
         )
     }
 
