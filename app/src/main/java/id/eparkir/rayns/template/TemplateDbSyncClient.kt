@@ -107,10 +107,11 @@ object TemplateDbSyncClient {
     private fun encodeQuery(value: String): String =
         URLEncoder.encode(value, "UTF-8")
 
-    fun fetchTemplatesJson(lokasiKey: String): JSONObject? {
+    fun fetchTemplatesJson(lokasiKey: String, userKey: String = lokasiKey): JSONObject? {
         var conn: HttpURLConnection? = null
         return try {
-            val urlStr = "${WorkerApiConfig.endpoint(PATH_TEMPLATES)}?lokasi_key=${encodeQuery(lokasiKey)}"
+            val urlStr = "${WorkerApiConfig.endpoint(PATH_TEMPLATES)}" +
+                "?lokasi_key=${encodeQuery(lokasiKey)}&user_key=${encodeQuery(userKey)}"
             conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 connectTimeout = 10_000
@@ -131,27 +132,34 @@ object TemplateDbSyncClient {
         }
     }
 
-    fun postItemPayload(lokasiKey: String, payload: JSONObject): Boolean {
-        val urlStr = "${WorkerApiConfig.endpoint(PATH_TEMPLATE_ITEM)}?lokasi_key=${encodeQuery(lokasiKey)}"
+    fun postItemPayload(lokasiKey: String, payload: JSONObject, userKey: String = lokasiKey): Boolean {
+        payload.put("user_key", userKey)
+        val urlStr = "${WorkerApiConfig.endpoint(PATH_TEMPLATE_ITEM)}" +
+            "?lokasi_key=${encodeQuery(lokasiKey)}&user_key=${encodeQuery(userKey)}"
         return postJson(urlStr, payload, source = "android_template_item")
     }
 
-    fun postActivePayload(lokasiKey: String, payload: JSONObject): Boolean {
-        val urlStr = "${WorkerApiConfig.endpoint(PATH_TEMPLATE_ACTIVE)}?lokasi_key=${encodeQuery(lokasiKey)}"
+    fun postActivePayload(lokasiKey: String, payload: JSONObject, userKey: String = lokasiKey): Boolean {
+        payload.put("user_key", userKey)
+        val urlStr = "${WorkerApiConfig.endpoint(PATH_TEMPLATE_ACTIVE)}" +
+            "?lokasi_key=${encodeQuery(lokasiKey)}&user_key=${encodeQuery(userKey)}"
         return postJson(urlStr, payload, source = "android_template_active")
     }
 
-    fun deleteItem(lokasiKey: String, itemId: String): Boolean {
+    fun deleteItem(lokasiKey: String, itemId: String, userKey: String = lokasiKey): Boolean {
         var conn: HttpURLConnection? = null
         return try {
-            val urlStr = "${WorkerApiConfig.endpoint(PATH_TEMPLATE_ITEM)}?lokasi_key=${encodeQuery(lokasiKey)}&id=${encodeQuery(itemId)}"
+            val urlStr = "${WorkerApiConfig.endpoint(PATH_TEMPLATE_ITEM)}" +
+                "?lokasi_key=${encodeQuery(lokasiKey)}&user_key=${encodeQuery(userKey)}&id=${encodeQuery(itemId)}"
             conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
                 requestMethod = "DELETE"
                 connectTimeout = 10_000
                 readTimeout = 15_000
                 WorkerApiAuth.applyHeaders(this, includeJsonContentType = false, source = "android_template_delete")
             }
-            conn.responseCode in 200..299
+            if (conn.responseCode !in 200..299) return false
+            val raw = conn.inputStream.bufferedReader().use { it.readText() }
+            runCatching { JSONObject(raw).optBoolean("ok", false) }.getOrDefault(false)
         } catch (_: Exception) {
             false
         } finally {
@@ -174,7 +182,9 @@ object TemplateDbSyncClient {
                 writer.write(body)
                 writer.flush()
             }
-            conn.responseCode in 200..299
+            if (conn.responseCode !in 200..299) return false
+            val raw = conn.inputStream.bufferedReader().use { it.readText() }
+            runCatching { JSONObject(raw).optBoolean("ok", false) }.getOrDefault(false)
         } catch (_: Exception) {
             false
         } finally {
