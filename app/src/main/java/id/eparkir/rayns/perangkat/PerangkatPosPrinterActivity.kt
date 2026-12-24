@@ -23,6 +23,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import id.eparkir.rayns.PosHeaderController
 import id.eparkir.rayns.databinding.ActivityPerangkatPosPrinterBinding
@@ -135,15 +138,18 @@ class PerangkatPosPrinterActivity : AppCompatActivity() {
         binding = ActivityPerangkatPosPrinterBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        setupContentInsets()
+
         printerStore = PrinterConfigStore(this)
         printerManager = PrinterManager(this)
         konfigurasiAktif = printerStore.muat()
 
+        val badgeAwal = if (konfigurasiAktif.lebarKertasMm > 0) "${konfigurasiAktif.lebarKertasMm} MM" else "58 MM"
         headerController = PosHeaderController(binding.layoutHeaderPos.root).apply {
             bind(
                 title = "Perangkat POS & Printer",
                 subtitle = "Konfigurasi Printer & Terminal",
-                badgeText = if (konfigurasiAktif.lebarKertasMm > 0) "${konfigurasiAktif.lebarKertasMm} MM" else "",
+                badgeText = badgeAwal,
                 isBackNavigation = true,
                 onNavClick = { finish() }
             )
@@ -159,6 +165,18 @@ class PerangkatPosPrinterActivity : AppCompatActivity() {
         } else {
             sinkronkanPerangkatUsb(mintaIzinJikaBelum = true, paksaPilihUsb = false)
         }
+    }
+
+    private fun setupContentInsets() {
+        val scrollView = binding.scrollPerangkatPos
+        val baseBottom = scrollView.paddingBottom
+        val extra = (12 * resources.displayMetrics.density).toInt()
+        ViewCompat.setOnApplyWindowInsetsListener(scrollView) { v, insets ->
+            val navBars = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
+            v.updatePadding(bottom = baseBottom + navBars.bottom + extra)
+            insets
+        }
+        ViewCompat.requestApplyInsets(scrollView)
     }
 
     override fun onStart() {
@@ -542,27 +560,33 @@ class PerangkatPosPrinterActivity : AppCompatActivity() {
     private fun perbaruiDashboard() {
         val density = resources.displayMetrics.density
         val namaPerangkat = posController.namaTerminalPos()
-        val lebarKertasLabel = if (konfigurasiAktif.lebarKertasMm > 0) "${konfigurasiAktif.lebarKertasMm} mm" else ""
+        val statusLabel = konfigurasiAktif.statusKoneksi.ifBlank { "Belum diatur" }
+        val lebarKertasLabel = if (konfigurasiAktif.lebarKertasMm > 0) "${konfigurasiAktif.lebarKertasMm} mm" else "58 mm"
+        val metodeLabel = konfigurasiAktif.metodeKoneksi.ifBlank { "USB" }
+        val namaPrinterLabel = konfigurasiAktif.namaPrinter.ifBlank { "Belum dipilih" }
+        val targetLabel = konfigurasiAktif.alamatPerangkat.ifBlank { "-" }
 
         if (::headerController.isInitialized) {
             headerController.updateSubtitle("Konfigurasi Printer & Terminal")
-            headerController.updateBadge(if (konfigurasiAktif.lebarKertasMm > 0) "${konfigurasiAktif.lebarKertasMm} MM" else "")
+            headerController.updateBadge(
+                if (konfigurasiAktif.lebarKertasMm > 0) "${konfigurasiAktif.lebarKertasMm} MM" else "58 MM"
+            )
         }
 
-        binding.tvRingkasanStatusPrinter.text = konfigurasiAktif.statusKoneksi
+        binding.tvRingkasanStatusPrinter.text = statusLabel
         binding.tvRingkasanKertasGate.text = lebarKertasLabel
 
-        binding.tvBadgeProtokolPrinter.text = konfigurasiAktif.metodeKoneksi
+        binding.tvBadgeProtokolPrinter.text = metodeLabel
         binding.tvBadgeProtokolPrinter.background = GradientDrawable().apply {
             cornerRadius = 99 * density
             setColor(Color.parseColor("#0C4A6E"))
         }
 
-        binding.tvNamaPrinterAktif.text = konfigurasiAktif.namaPrinter
-        binding.tvDetailKoneksiPrinter.text = "${konfigurasiAktif.metodeKoneksi} • ${konfigurasiAktif.alamatPerangkat}"
+        binding.tvNamaPrinterAktif.text = namaPrinterLabel
+        binding.tvDetailKoneksiPrinter.text = "$metodeLabel • $targetLabel"
 
         binding.tvNamaTerminalPos.text = namaPerangkat
-        binding.tvLokasiTerminalPos.text = ""
+        binding.tvLokasiTerminalPos.text = "Mode: Android POS Terminal"
 
         binding.tvPreviewStrukUji.text = posController.buatTeksUjiCetak(
             printer = konfigurasiAktif
