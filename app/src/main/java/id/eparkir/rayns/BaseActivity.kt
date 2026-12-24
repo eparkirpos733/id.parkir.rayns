@@ -1,5 +1,6 @@
 package id.eparkir.rayns
 
+import android.graphics.Rect
 import android.os.Bundle
 import android.view.View
 import androidx.activity.enableEdgeToEdge
@@ -22,29 +23,34 @@ open class BaseActivity : AppCompatActivity() {
 
     override fun setContentView(layoutResID: Int) {
         super.setContentView(layoutResID)
-        attachEdgeToEdgeInsets(findViewById(android.R.id.content))
+        findViewById<View>(android.R.id.content)?.let { attachEdgeToEdgeInsets(it) }
     }
 
     protected open fun applySystemBarInsetsToContent(): Boolean = true
 
+    protected open fun applyTopInsetToContent(): Boolean = false
+
     private fun attachEdgeToEdgeInsets(targetView: View) {
         if (!applySystemBarInsetsToContent()) return
 
-        val baseLeft = targetView.paddingLeft
-        val baseTop = targetView.paddingTop
-        val baseRight = targetView.paddingRight
-        val baseBottom = targetView.paddingBottom
+        val baseRect = (targetView.getTag(R.id.tag_base_padding) as? Rect) ?: Rect(
+            targetView.paddingLeft,
+            targetView.paddingTop,
+            targetView.paddingRight,
+            targetView.paddingBottom
+        ).also { targetView.setTag(R.id.tag_base_padding, it) }
 
         ViewCompat.setOnApplyWindowInsetsListener(targetView) { view, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
             val bottomInset = maxOf(systemBars.bottom, ime.bottom)
+            val topInset = if (applyTopInsetToContent()) systemBars.top else 0
 
             view.updatePadding(
-                left = baseLeft + systemBars.left,
-                top = baseTop + systemBars.top,
-                right = baseRight + systemBars.right,
-                bottom = baseBottom + bottomInset
+                left = baseRect.left + systemBars.left,
+                top = baseRect.top + topInset,
+                right = baseRect.right + systemBars.right,
+                bottom = baseRect.bottom + bottomInset
             )
             insets
         }
