@@ -539,15 +539,15 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
 
     private fun profilUntukTemplate(template: TemplateStrukKeluar): ProfilKolomTemplate = when (template) {
         TemplateStrukKeluar.MALL_MODE_1 -> ProfilKolomTemplate(
-            deskripsiMode = "Semua kolom terbuka • Mall 1: sub-header, label masuk/keluar, gate in/out, saldo e-Money.",
+            deskripsiMode = "Semua kolom terbuka • Mall 1: sub-header, label masuk/keluar, gate in/out, metode pembayaran.",
             hintLabelTiket = "Mis. ID Tiket"
         )
         TemplateStrukKeluar.MALL_MODE_2 -> ProfilKolomTemplate(
-            deskripsiMode = "Semua kolom terbuka • Mall 2: nomor nota, label masuk/keluar, sisa saldo kartu.",
+            deskripsiMode = "Semua kolom terbuka • Mall 2: nomor nota, label masuk/keluar, metode pembayaran.",
             hintLabelTiket = "Mis. No. Nota"
         )
         TemplateStrukKeluar.MALL_MODE_4 -> ProfilKolomTemplate(
-            deskripsiMode = "Semua kolom terbuka • Mall 4: ticket no, pos keluar, kendaraan, dan info kartu.",
+            deskripsiMode = "Semua kolom terbuka • Mall 4: ticket no, pos keluar, kendaraan, dan metode pembayaran.",
             hintLabelTiket = "Mis. Ticket No"
         )
         TemplateStrukKeluar.UNIVERSITAS,
@@ -1147,14 +1147,11 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         val dendaSampel = if (custom.extra.tampilkanDenda) 5000L else 0L
         val totalSampel = biayaSampel + dendaSampel
 
+        val metodeDefaultSync = templateStore.ambilMetodeDefaultTersinkron(userScopeKey)
         val metodeAktif = when {
-            custom.extra.tampilkanMetodeUangElektronik && custom.template in listOf(
-                TemplateStrukKeluar.MALL_MODE_1,
-                TemplateStrukKeluar.MALL_MODE_2,
-                TemplateStrukKeluar.MALL_MODE_4,
-                TemplateStrukKeluar.RUKO_MODE_1,
-                TemplateStrukKeluar.RUKO_MODE_5
-            ) -> MetodePembayaranKeluar.UANG_ELEKTRONIK
+            metodeDefaultSync == MetodePembayaranKeluar.TUNAI && custom.extra.tampilkanMetodeTunai -> MetodePembayaranKeluar.TUNAI
+            metodeDefaultSync == MetodePembayaranKeluar.QRIS && custom.extra.tampilkanMetodeQris -> MetodePembayaranKeluar.QRIS
+            metodeDefaultSync == MetodePembayaranKeluar.UANG_ELEKTRONIK && custom.extra.tampilkanMetodeUangElektronik -> MetodePembayaranKeluar.UANG_ELEKTRONIK
             custom.extra.tampilkanMetodeTunai -> MetodePembayaranKeluar.TUNAI
             custom.extra.tampilkanMetodeQris -> MetodePembayaranKeluar.QRIS
             custom.extra.tampilkanMetodeUangElektronik -> MetodePembayaranKeluar.UANG_ELEKTRONIK
@@ -1162,6 +1159,11 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         }
 
         val saldoAwalSampel = custom.extra.saldoAwalDefault.takeIf { it > 0L } ?: 50000L
+        val merchantQrisSampel = templateStore.ambilMerchantQrisTersinkron(
+            kodeGate = custom.kodeGate,
+            namaLokasi = custom.labelLokasi
+        ).ifBlank { custom.labelLokasi.ifBlank { "E-PARKIR" } }
+
         val pembayaranSampel = when (metodeAktif) {
             MetodePembayaranKeluar.UANG_ELEKTRONIK -> DetailPembayaranKeluar(
                 metode = MetodePembayaranKeluar.UANG_ELEKTRONIK,
@@ -1172,11 +1174,14 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             MetodePembayaranKeluar.QRIS -> DetailPembayaranKeluar(
                 metode = MetodePembayaranKeluar.QRIS,
                 nomorReferensiQris = "QRIS-20261225-001",
-                namaMerchantQris = custom.labelLokasi.ifBlank { "E-PARKIR" }
+                namaMerchantQris = merchantQrisSampel,
+                qrisTersedia = true
             )
             MetodePembayaranKeluar.TUNAI -> DetailPembayaranKeluar(
                 metode = MetodePembayaranKeluar.TUNAI,
-                uangDiterima = if (totalSampel > 0L) ((totalSampel / 5000L) + 1L) * 5000L else 0L
+                tagihanParkir = totalSampel,
+                uangDiterima = if (totalSampel > 0L) ((totalSampel / 5000L) + 1L) * 5000L else 0L,
+                kembalian = if (totalSampel > 0L) (((totalSampel / 5000L) + 1L) * 5000L - totalSampel).coerceAtLeast(0L) else 0L
             )
         }
 
