@@ -13,14 +13,17 @@ import java.util.Locale
 data class ExtraTemplateConfig(
     // Gate & Petugas
     val tampilkanGate: Boolean = true,
+    val tampilkanGateInOut: Boolean = true,
     val labelGateMasuk: String = "Gate In",
     val labelGateKeluar: String = "Gate Out",
     val gateKeluarDefault: String = "",
+    val tampilkanOperator: Boolean = false,
     val labelOperator: String = "Kasir",
     val namaOperatorDefault: String = "",
 
     // Kendaraan & Waktu
     val labelKendaraan: String = "Kendaraan",
+    val tampilkanPlatNomor: Boolean = true,
     val labelPlatNomor: String = "No. Polisi",
     val labelMasuk: String = "Masuk",
     val labelKeluar: String = "Keluar",
@@ -29,7 +32,9 @@ data class ExtraTemplateConfig(
     val formatJamSajaKeluar: Boolean = false,
 
     // Tarif & Pembayaran
+    val tampilkanBiayaParkir: Boolean = true,
     val labelBiayaParkir: String = "Biaya Parkir",
+    val tampilkanDenda: Boolean = false,
     val labelDenda: String = "Denda",
     val catatanDenda: String = "",
     val labelMetodeBayar: String = "Bayar",
@@ -48,19 +53,24 @@ data class ExtraTemplateConfig(
 ) {
     fun toJson(): String = JSONObject().apply {
         put("tampilkanGate", tampilkanGate)
+        put("tampilkanGateInOut", tampilkanGateInOut)
         put("labelGateMasuk", labelGateMasuk)
         put("labelGateKeluar", labelGateKeluar)
         put("gateKeluarDefault", gateKeluarDefault)
+        put("tampilkanOperator", tampilkanOperator)
         put("labelOperator", labelOperator)
         put("namaOperatorDefault", namaOperatorDefault)
         put("labelKendaraan", labelKendaraan)
+        put("tampilkanPlatNomor", tampilkanPlatNomor)
         put("labelPlatNomor", labelPlatNomor)
         put("labelMasuk", labelMasuk)
         put("labelKeluar", labelKeluar)
         put("labelDurasi", labelDurasi)
         put("tampilkanDurasi", tampilkanDurasi)
         put("formatJamSajaKeluar", formatJamSajaKeluar)
+        put("tampilkanBiayaParkir", tampilkanBiayaParkir)
         put("labelBiayaParkir", labelBiayaParkir)
+        put("tampilkanDenda", tampilkanDenda)
         put("labelDenda", labelDenda)
         put("catatanDenda", catatanDenda)
         put("labelMetodeBayar", labelMetodeBayar)
@@ -83,21 +93,27 @@ data class ExtraTemplateConfig(
                 val o = JSONObject(raw)
                 val garisRaw = o.optString("karakterGaris", "-").trim().take(1)
                 val garisAman = if (garisRaw in listOf("-", "=", "*", "#")) garisRaw else "-"
+                val gateDefault = o.optBoolean("tampilkanGate", true)
                 ExtraTemplateConfig(
-                    tampilkanGate = o.optBoolean("tampilkanGate", true),
+                    tampilkanGate = gateDefault,
+                    tampilkanGateInOut = o.optBoolean("tampilkanGateInOut", gateDefault),
                     labelGateMasuk = o.optString("labelGateMasuk", "Gate In"),
                     labelGateKeluar = o.optString("labelGateKeluar", "Gate Out"),
                     gateKeluarDefault = o.optString("gateKeluarDefault", ""),
+                    tampilkanOperator = o.optBoolean("tampilkanOperator", false),
                     labelOperator = o.optString("labelOperator", "Kasir"),
                     namaOperatorDefault = o.optString("namaOperatorDefault", ""),
                     labelKendaraan = o.optString("labelKendaraan", "Kendaraan"),
+                    tampilkanPlatNomor = o.optBoolean("tampilkanPlatNomor", true),
                     labelPlatNomor = o.optString("labelPlatNomor", "No. Polisi"),
                     labelMasuk = o.optString("labelMasuk", "Masuk"),
                     labelKeluar = o.optString("labelKeluar", "Keluar"),
                     labelDurasi = o.optString("labelDurasi", "Durasi"),
                     tampilkanDurasi = o.optBoolean("tampilkanDurasi", true),
                     formatJamSajaKeluar = o.optBoolean("formatJamSajaKeluar", false),
+                    tampilkanBiayaParkir = o.optBoolean("tampilkanBiayaParkir", true),
                     labelBiayaParkir = o.optString("labelBiayaParkir", "Biaya Parkir"),
+                    tampilkanDenda = o.optBoolean("tampilkanDenda", false),
                     labelDenda = o.optString("labelDenda", "Denda"),
                     catatanDenda = o.optString("catatanDenda", ""),
                     labelMetodeBayar = o.optString("labelMetodeBayar", "Bayar"),
