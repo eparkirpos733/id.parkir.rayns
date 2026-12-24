@@ -89,8 +89,8 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:hint="Prefix Kode (Mis. CL-, CP-)"
+                android:layout_weight="0.9"
+                android:hint="Prefix (Mis. CL-)"
                 android:textColorHint="#94A3B8"
                 app:boxBackgroundColor="#0F172A"
                 app:boxStrokeColor="#334155">
@@ -110,8 +110,8 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
-                android:layout_weight="1"
-                android:hint="Generate Tiket"
+                android:layout_weight="1.1"
+                android:hint="Mode Tiket"
                 android:textColorHint="#94A3B8"
                 app:boxBackgroundColor="#0F172A"
                 app:boxStrokeColor="#334155">
@@ -120,7 +120,11 @@
                     android:id="@+id/actvModeTiketTemplate"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:ellipsize="none"
                     android:inputType="none"
+                    android:maxLines="1"
+                    android:paddingEnd="28dp"
+                    android:scrollHorizontally="false"
                     android:textColor="#F8FAFC"
                     android:textSize="13sp" />
             </com.google.android.material.textfield.TextInputLayout>
