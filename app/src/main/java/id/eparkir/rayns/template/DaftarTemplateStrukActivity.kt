@@ -12,18 +12,18 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import com.google.android.material.card.MaterialCardView
+import id.eparkir.rayns.BaseActivity
 import id.eparkir.rayns.PosHeaderController
 import id.eparkir.rayns.R
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.Executors
 
-class DaftarTemplateStrukActivity : AppCompatActivity() {
+class DaftarTemplateStrukActivity : BaseActivity() {
 
     private lateinit var templateStore: TemplateStrukStore
     private lateinit var containerDaftar: LinearLayout
