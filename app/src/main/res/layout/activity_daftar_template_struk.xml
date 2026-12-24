@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/rootDaftarTemplate"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#0F172A">
@@ -10,12 +11,23 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <include layout="@layout/header_pos_bar" />
+        <com.google.android.material.appbar.AppBarLayout
+            android:id="@+id/appBarDaftarTemplate"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#0F172A"
+            android:fitsSystemWindows="true"
+            app:elevation="0dp">
+
+            <include layout="@layout/header_pos_bar" />
+        </com.google.android.material.appbar.AppBarLayout>
 
         <ScrollView
+            android:id="@+id/scrollDaftarTemplate"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
+            android:clipToPadding="false"
             android:fillViewport="true"
             android:overScrollMode="never">
 
