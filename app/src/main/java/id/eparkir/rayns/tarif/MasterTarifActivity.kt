@@ -8,14 +8,14 @@ import android.text.TextWatcher
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
-import androidx.appcompat.app.AppCompatActivity
+import id.eparkir.rayns.BaseActivity
 import id.eparkir.rayns.PosHeaderController
 import id.eparkir.rayns.databinding.ActivityMasterTarifBinding
 import id.eparkir.rayns.tarif.config.TarifFirebaseStore
 import id.eparkir.rayns.tarif.controller.KalkulatorTarifController
 import id.eparkir.rayns.tarif.model.AturanTarifParkir
 
-class MasterTarifActivity : AppCompatActivity() {
+class MasterTarifActivity : BaseActivity() {
 
     private lateinit var binding: ActivityMasterTarifBinding
     private lateinit var headerController: PosHeaderController
