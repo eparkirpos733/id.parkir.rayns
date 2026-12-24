@@ -53,6 +53,18 @@ data class ExtraTemplateConfig(
     val labelSaldoAkhir: String = "Sisa Saldo",
     val tampilkanInfoKartu: Boolean = true,
 
+    // Switch & Kolom Metode Pembayaran (Tunai, QRIS, Uang Elektronik)
+    val tampilkanMetodeTunai: Boolean = true,
+    val labelMetodeTunai: String = "Tunai",
+    val tampilkanMetodeQris: Boolean = true,
+    val labelMetodeQris: String = "QRIS",
+    val tampilkanMetodeUangElektronik: Boolean = true,
+    val labelMetodeUangElektronik: String = "Uang Elektronik",
+    val labelRefQris: String = "Ref. QRIS",
+    val labelNomorKartu: String = "No. Kartu",
+    val nomorKartuDefault: String = "",
+    val saldoAwalDefault: Long = 0L,
+
     // Tata Letak & Cetak
     val spasiSetelahHeader: Int = 1,
     val spasiFooter: Int = 2,
@@ -99,6 +111,16 @@ data class ExtraTemplateConfig(
         put("labelSaldoAwal", labelSaldoAwal)
         put("labelSaldoAkhir", labelSaldoAkhir)
         put("tampilkanInfoKartu", tampilkanInfoKartu)
+        put("tampilkanMetodeTunai", tampilkanMetodeTunai)
+        put("labelMetodeTunai", labelMetodeTunai)
+        put("tampilkanMetodeQris", tampilkanMetodeQris)
+        put("labelMetodeQris", labelMetodeQris)
+        put("tampilkanMetodeUangElektronik", tampilkanMetodeUangElektronik)
+        put("labelMetodeUangElektronik", labelMetodeUangElektronik)
+        put("labelRefQris", labelRefQris)
+        put("labelNomorKartu", labelNomorKartu)
+        put("nomorKartuDefault", nomorKartuDefault)
+        put("saldoAwalDefault", saldoAwalDefault)
         put("spasiSetelahHeader", spasiSetelahHeader)
         put("spasiFooter", spasiFooter)
         put("spasiBaris", spasiBaris)
@@ -155,6 +177,17 @@ data class ExtraTemplateConfig(
                     labelSaldoAwal = o.optString("labelSaldoAwal", "Saldo Awal"),
                     labelSaldoAkhir = o.optString("labelSaldoAkhir", "Sisa Saldo"),
                     tampilkanInfoKartu = o.optBoolean("tampilkanInfoKartu", true),
+                    tampilkanMetodeTunai = o.optBoolean("tampilkanMetodeTunai", true),
+                    labelMetodeTunai = o.optString("labelMetodeTunai", "Tunai").ifBlank { "Tunai" },
+                    tampilkanMetodeQris = o.optBoolean("tampilkanMetodeQris", true),
+                    labelMetodeQris = o.optString("labelMetodeQris", "QRIS").ifBlank { "QRIS" },
+                    tampilkanMetodeUangElektronik = o.optBoolean("tampilkanMetodeUangElektronik", true),
+                    labelMetodeUangElektronik = o.optString("labelMetodeUangElektronik", "Uang Elektronik")
+                        .ifBlank { "Uang Elektronik" },
+                    labelRefQris = o.optString("labelRefQris", "Ref. QRIS").ifBlank { "Ref. QRIS" },
+                    labelNomorKartu = o.optString("labelNomorKartu", "No. Kartu").ifBlank { "No. Kartu" },
+                    nomorKartuDefault = o.optString("nomorKartuDefault", ""),
+                    saldoAwalDefault = o.optLong("saldoAwalDefault", 0L).coerceAtLeast(0L),
                     spasiSetelahHeader = o.optInt("spasiSetelahHeader", 1).coerceIn(0, 4),
                     spasiFooter = o.optInt("spasiFooter", 2).coerceIn(1, 5),
                     spasiBaris = o.optInt("spasiBaris", 1).coerceIn(1, 3),
