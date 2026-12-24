@@ -264,7 +264,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
     private fun isiFormExtra(extra: ExtraTemplateConfig) {
         actvLebarKertas.setText(if (extra.lebarKertasMm == 80) "80" else "58", false)
         etJumlahCopy.setText(extra.jumlahCopy.coerceIn(1, 5).toString())
-        etFeedLines.setText(extra.feedLines.coerceIn(0, 6).toString())
+        etFeedLines.setText(extra.feedLines.coerceIn(0, 10).toString())
         etKarakterGaris.setText(extra.karakterGaris.ifBlank { "-" })
         swTampilkanDurasi.isChecked = extra.tampilkanDurasi
         swTampilkanInfoKartu.isChecked = extra.tampilkanInfoKartu
@@ -726,7 +726,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
         val lebarMm = actvLebarKertas.text?.toString()?.toIntOrNull()?.let { if (it == 80) 80 else 58 }
             ?: extraAktif.lebarKertasMm
         val copyCount = (etJumlahCopy.text?.toString()?.toIntOrNull() ?: extraAktif.jumlahCopy).coerceIn(1, 5)
-        val feedCount = (etFeedLines.text?.toString()?.toIntOrNull() ?: extraAktif.feedLines).coerceIn(0, 6)
+        val feedCount = (etFeedLines.text?.toString()?.toIntOrNull() ?: extraAktif.feedLines).coerceIn(0, 10)
         val charGaris = etKarakterGaris.text?.toString()?.trim()?.ifBlank { "-" } ?: "-"
 
         val extraBaru = extraAktif.copy(
@@ -1073,7 +1073,11 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
                     lokasiKey = userScopeKey
                 )
                 val updated = if (res.ok && res.url.isNotBlank()) {
+                    fotoGedungUrlEdit = res.url
+                    fotoGedungFileIdEdit = res.fileId
+                    fotoGedungBase64Edit = ""
                     customAwal.copy(
+                        fotoGedungBase64 = "",
                         fotoGedungUrl = res.url,
                         fotoGedungFileId = res.fileId
                     )
