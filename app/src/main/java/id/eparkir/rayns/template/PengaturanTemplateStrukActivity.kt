@@ -6,7 +6,10 @@ import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
+import android.text.SpannableStringBuilder
 import android.text.TextWatcher
+import android.text.style.RelativeSizeSpan
+import android.text.style.StyleSpan
 import android.view.Gravity
 import android.view.View
 import android.widget.ArrayAdapter
@@ -33,6 +36,7 @@ import id.eparkir.rayns.storage.FotoStorageClient
 import id.eparkir.rayns.storage.FotoType
 import org.json.JSONArray
 import org.json.JSONObject
+import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 import java.util.concurrent.CountDownLatch
@@ -101,6 +105,15 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
     private lateinit var swTampilkanDenda: SwitchMaterial
     private lateinit var swTampilkanInfoKartu: SwitchMaterial
     private lateinit var swTampilkanFooter: SwitchMaterial
+
+    private lateinit var swTampilkanMetodeTunai: SwitchMaterial
+    private lateinit var swTampilkanMetodeQris: SwitchMaterial
+    private lateinit var swTampilkanMetodeUangElektronik: SwitchMaterial
+    private lateinit var etLabelMetodeTunai: EditText
+    private lateinit var etLabelMetodeQris: EditText
+    private lateinit var etLabelMetodeUangElektronik: EditText
+    private lateinit var etNomorKartuDefault: EditText
+    private lateinit var etSaldoAwalDefault: EditText
 
     private lateinit var etNamaOperator: EditText
     private lateinit var etLabelMasuk: EditText
@@ -310,6 +323,15 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         swTampilkanInfoKartu = findViewById(R.id.swTampilkanInfoKartu)
         swTampilkanFooter = findViewById(R.id.swTampilkanFooter)
 
+        swTampilkanMetodeTunai = findViewById(R.id.swTampilkanMetodeTunai)
+        swTampilkanMetodeQris = findViewById(R.id.swTampilkanMetodeQris)
+        swTampilkanMetodeUangElektronik = findViewById(R.id.swTampilkanMetodeUangElektronik)
+        etLabelMetodeTunai = findViewById(R.id.etLabelMetodeTunai)
+        etLabelMetodeQris = findViewById(R.id.etLabelMetodeQris)
+        etLabelMetodeUangElektronik = findViewById(R.id.etLabelMetodeUangElektronik)
+        etNomorKartuDefault = findViewById(R.id.etNomorKartuDefault)
+        etSaldoAwalDefault = findViewById(R.id.etSaldoAwalDefault)
+
         etNamaOperator = findViewById(R.id.etNamaOperator)
         etLabelMasuk = findViewById(R.id.etLabelMasuk)
         etLabelKeluar = findViewById(R.id.etLabelKeluar)
@@ -406,6 +428,15 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         swTampilkanDenda.isChecked = extra.tampilkanDenda
         swTampilkanInfoKartu.isChecked = extra.tampilkanInfoKartu
         swTampilkanFooter.isChecked = extra.tampilkanFooter
+
+        swTampilkanMetodeTunai.isChecked = extra.tampilkanMetodeTunai
+        swTampilkanMetodeQris.isChecked = extra.tampilkanMetodeQris
+        swTampilkanMetodeUangElektronik.isChecked = extra.tampilkanMetodeUangElektronik
+        etLabelMetodeTunai.setText(extra.labelMetodeTunai)
+        etLabelMetodeQris.setText(extra.labelMetodeQris)
+        etLabelMetodeUangElektronik.setText(extra.labelMetodeUangElektronik)
+        etNomorKartuDefault.setText(extra.nomorKartuDefault)
+        etSaldoAwalDefault.setText(if (extra.saldoAwalDefault > 0L) extra.saldoAwalDefault.toString() else "50000")
 
         etNamaOperator.setText(extra.namaOperatorDefault)
         etLabelMasuk.setText(extra.labelMasuk)
@@ -806,6 +837,8 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             etTglMasuk, etBlnMasuk, etThnMasuk, etJamMasuk, etMenitMasuk, etDetikMasuk,
             etTglKeluar, etBlnKeluar, etThnKeluar, etJamKeluar, etMenitKeluar, etDetikKeluar,
             etJumlahCopy, etFeedLines, etKarakterGaris, etSpasiFooter, etSpasiBaris,
+            etLabelMetodeTunai, etLabelMetodeQris, etLabelMetodeUangElektronik,
+            etNomorKartuDefault, etSaldoAwalDefault,
             etNamaOperator, etLabelMasuk, etLabelKeluar, etLabelGateMasuk, etLabelGateKeluar, etLabelOperator,
             etLabelPlatNomor, etLabelDurasi, etLabelBiayaParkir, etLabelDenda, etCatatanDenda
         ).forEach { it.addTextChangedListener(watcherUmum) }
@@ -842,7 +875,10 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             swTampilkanBiayaParkir,
             swTampilkanDenda,
             swTampilkanInfoKartu,
-            swTampilkanFooter
+            swTampilkanFooter,
+            swTampilkanMetodeTunai,
+            swTampilkanMetodeQris,
+            swTampilkanMetodeUangElektronik
         ).forEach { sw ->
             sw.setOnCheckedChangeListener { _, _ ->
                 if (!sedangMengisiForm) perbaruiPreview(ambilCustomDariForm())
@@ -955,6 +991,14 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             tampilkanBiayaParkir = swTampilkanBiayaParkir.isChecked,
             tampilkanDenda = swTampilkanDenda.isChecked,
             tampilkanInfoKartu = swTampilkanInfoKartu.isChecked,
+            tampilkanMetodeTunai = swTampilkanMetodeTunai.isChecked,
+            labelMetodeTunai = etLabelMetodeTunai.text?.toString()?.trim().orEmpty().ifBlank { "Tunai" },
+            tampilkanMetodeQris = swTampilkanMetodeQris.isChecked,
+            labelMetodeQris = etLabelMetodeQris.text?.toString()?.trim().orEmpty().ifBlank { "QRIS" },
+            tampilkanMetodeUangElektronik = swTampilkanMetodeUangElektronik.isChecked,
+            labelMetodeUangElektronik = etLabelMetodeUangElektronik.text?.toString()?.trim().orEmpty().ifBlank { "Uang Elektronik" },
+            nomorKartuDefault = etNomorKartuDefault.text?.toString()?.trim().orEmpty(),
+            saldoAwalDefault = (etSaldoAwalDefault.text?.toString()?.trim()?.toLongOrNull() ?: 0L).coerceAtLeast(0L),
             namaOperatorDefault = etNamaOperator.text?.toString()?.trim().orEmpty(),
             labelMasuk = etLabelMasuk.text?.toString()?.trim().orEmpty().ifBlank { "Masuk" },
             labelKeluar = etLabelKeluar.text?.toString()?.trim().orEmpty().ifBlank { "Keluar" },
@@ -1061,6 +1105,35 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         ivPreviewStrukGedung.visibility = View.GONE
     }
 
+    private fun hitungDurasiDanBiayaPreview(
+        masukStr: String,
+        keluarStr: String,
+        extra: ExtraTemplateConfig
+    ): Pair<String, Long> {
+        val fmt = SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale("id", "ID"))
+        val masukMs = runCatching { fmt.parse(masukStr)?.time }.getOrNull()
+        val keluarMs = runCatching { fmt.parse(keluarStr)?.time }.getOrNull()
+        val menit = if (masukMs != null && keluarMs != null) {
+            ((keluarMs - masukMs) / 60_000L).coerceAtLeast(0L)
+        } else {
+            60L
+        }
+        val jam = menit / 60L
+        val sisaMenit = menit % 60L
+        val durasiTeks = when {
+            jam > 0L && sisaMenit > 0L -> "$jam Jam $sisaMenit Menit"
+            jam > 0L -> "$jam Jam"
+            else -> "$menit Menit"
+        }
+        val jamTagih = ((menit + 59L) / 60L).coerceAtLeast(1L)
+        val biaya = if (!extra.tampilkanBiayaParkir) {
+            0L
+        } else {
+            3000L + (jamTagih - 1L).coerceAtLeast(0L) * 2000L
+        }
+        return durasiTeks to biaya
+    }
+
     private fun perbaruiPreview(custom: CustomTemplateStruk) {
         val nowCal = Calendar.getInstance()
         val waktuMasukStr = rakitTanggalWaktu(
@@ -1070,22 +1143,44 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             etTglKeluar, etBlnKeluar, etThnKeluar, etJamKeluar, etMenitKeluar, etDetikKeluar, nowCal
         )
 
-        val contohKode = if (custom.modeGenerateTiket == "ANGKA") "${custom.prefixTiket}000123" else "${custom.prefixTiket}A1B2C3"
-        val biayaSampel = if (custom.extra.tampilkanBiayaParkir) 3000L else 0L
+        val (durasiTeks, biayaSampel) = hitungDurasiDanBiayaPreview(waktuMasukStr, waktuKeluarStr, custom.extra)
         val dendaSampel = if (custom.extra.tampilkanDenda) 5000L else 0L
-        val pembayaranSampel = when (custom.template) {
-            TemplateStrukKeluar.MALL_MODE_1,
-            TemplateStrukKeluar.MALL_MODE_2,
-            TemplateStrukKeluar.MALL_MODE_4,
-            TemplateStrukKeluar.RUKO_MODE_1,
-            TemplateStrukKeluar.RUKO_MODE_5 -> DetailPembayaranKeluar(
-                metode = MetodePembayaranKeluar.UANG_ELEKTRONIK,
-                nomorKartu = "603298******1234",
-                saldoAwal = 50000L,
-                saldoTersisa = (50000L - (biayaSampel + dendaSampel)).coerceAtLeast(0L)
-            )
-            else -> DetailPembayaranKeluar()
+        val totalSampel = biayaSampel + dendaSampel
+
+        val metodeAktif = when {
+            custom.extra.tampilkanMetodeUangElektronik && custom.template in listOf(
+                TemplateStrukKeluar.MALL_MODE_1,
+                TemplateStrukKeluar.MALL_MODE_2,
+                TemplateStrukKeluar.MALL_MODE_4,
+                TemplateStrukKeluar.RUKO_MODE_1,
+                TemplateStrukKeluar.RUKO_MODE_5
+            ) -> MetodePembayaranKeluar.UANG_ELEKTRONIK
+            custom.extra.tampilkanMetodeTunai -> MetodePembayaranKeluar.TUNAI
+            custom.extra.tampilkanMetodeQris -> MetodePembayaranKeluar.QRIS
+            custom.extra.tampilkanMetodeUangElektronik -> MetodePembayaranKeluar.UANG_ELEKTRONIK
+            else -> MetodePembayaranKeluar.TUNAI
         }
+
+        val saldoAwalSampel = custom.extra.saldoAwalDefault.takeIf { it > 0L } ?: 50000L
+        val pembayaranSampel = when (metodeAktif) {
+            MetodePembayaranKeluar.UANG_ELEKTRONIK -> DetailPembayaranKeluar(
+                metode = MetodePembayaranKeluar.UANG_ELEKTRONIK,
+                nomorKartu = custom.extra.nomorKartuDefault.ifBlank { "603298******1234" },
+                saldoAwal = saldoAwalSampel,
+                saldoTersisa = (saldoAwalSampel - totalSampel).coerceAtLeast(0L)
+            )
+            MetodePembayaranKeluar.QRIS -> DetailPembayaranKeluar(
+                metode = MetodePembayaranKeluar.QRIS,
+                nomorReferensiQris = "QRIS-20261225-001",
+                namaMerchantQris = custom.labelLokasi.ifBlank { "E-PARKIR" }
+            )
+            MetodePembayaranKeluar.TUNAI -> DetailPembayaranKeluar(
+                metode = MetodePembayaranKeluar.TUNAI,
+                uangDiterima = if (totalSampel > 0L) ((totalSampel / 5000L) + 1L) * 5000L else 0L
+            )
+        }
+
+        val contohKode = if (custom.modeGenerateTiket == "ANGKA") "${custom.prefixTiket}000123" else "${custom.prefixTiket}A1B2C3"
         val gateMasuk = custom.kodeGate.ifBlank { "GATE-01" }.take(12).trim()
         val gateKeluar = custom.extra.gateKeluarDefault.ifBlank { "GATE-OUT" }.take(12).trim()
         val platSampel = etPlatNomorSampel.text?.toString()?.trim()?.uppercase(Locale.ROOT).orEmpty().ifBlank { "B 1234 XYZ" }
@@ -1104,13 +1199,26 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             jenisKendaraan = "MOTOR",
             waktuMasuk = waktuMasukStr,
             waktuKeluar = waktuKeluarStr,
-            durasiTeks = if (custom.extra.tampilkanDurasi) "1 Jam" else "",
+            durasiTeks = if (custom.extra.tampilkanDurasi) durasiTeks else "",
             biayaParkir = biayaSampel,
             biayaDenda = dendaSampel,
             lebarKarakter = lebarChars,
             pembayaran = pembayaranSampel
         )
-        tvPreviewTemplate.text = formatter.format(custom, sampel)
+
+        val teksFormatted = formatter.format(custom, sampel)
+        val spannable = SpannableStringBuilder(teksFormatted)
+        val firstNewline = teksFormatted.indexOf('\n')
+        val headerEnd = if (firstNewline > 0) firstNewline else teksFormatted.length
+        if (headerEnd > 0) {
+            if (custom.tebalHeader) {
+                spannable.setSpan(StyleSpan(Typeface.BOLD), 0, headerEnd, 0)
+            }
+            val ratio = (custom.ukuranFontHeader.toFloat() / custom.ukuranFontBody.toFloat()).coerceIn(0.85f, 1.8f)
+            spannable.setSpan(RelativeSizeSpan(ratio), 0, headerEnd, 0)
+        }
+
+        tvPreviewTemplate.text = spannable
         tvPreviewTemplate.textSize = custom.ukuranFontBody.toFloat()
         tvPreviewTemplate.gravity = Gravity.START
         tvPreviewTemplate.includeFontPadding = false
