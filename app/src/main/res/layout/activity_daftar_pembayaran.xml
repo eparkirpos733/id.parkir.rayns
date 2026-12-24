@@ -10,12 +10,23 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <include layout="@layout/header_pos_bar" />
+        <com.google.android.material.appbar.AppBarLayout
+            android:id="@+id/appBarDaftarBayar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#0F172A"
+            android:fitsSystemWindows="true"
+            app:elevation="0dp">
+
+            <include layout="@layout/header_pos_bar" />
+        </com.google.android.material.appbar.AppBarLayout>
 
         <ScrollView
+            android:id="@+id/scrollDaftarBayar"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
+            android:clipToPadding="false"
             android:fillViewport="true"
             android:overScrollMode="never">
 
@@ -52,7 +63,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="Ketuk salah satu item untuk mengedit atau menghapus, atau tambah konfigurasi pembayaran / QRIS baru."
+                            android:text="Ketuk item untuk menjadikan utama, mengedit, atau menghapus konfigurasi pembayaran / QRIS."
                             android:textColor="#94A3B8"
                             android:textSize="12sp" />
 
