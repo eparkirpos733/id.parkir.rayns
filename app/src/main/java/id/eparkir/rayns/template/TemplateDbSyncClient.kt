@@ -1,8 +1,18 @@
 package id.eparkir.rayns.template
 
+import id.eparkir.rayns.auth.WorkerApiAuth
+import id.eparkir.rayns.auth.WorkerApiConfig
 import org.json.JSONObject
+import java.io.OutputStreamWriter
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
 
 object TemplateDbSyncClient {
+
+    private const val PATH_TEMPLATES = "/api/templates"
+    private const val PATH_TEMPLATE_ITEM = "/api/templates/item"
+    private const val PATH_TEMPLATE_ACTIVE = "/api/templates/active"
 
     data class RemoteTemplateItem(
         val id: String,
@@ -94,6 +104,84 @@ object TemplateDbSyncClient {
         }
     }
 
+    private fun encodeQuery(value: String): String =
+        URLEncoder.encode(value, "UTF-8")
+
+    fun fetchTemplatesJson(lokasiKey: String): JSONObject? {
+        var conn: HttpURLConnection? = null
+        return try {
+            val urlStr = "${WorkerApiConfig.endpoint(PATH_TEMPLATES)}?lokasi_key=${encodeQuery(lokasiKey)}"
+            conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 10_000
+                readTimeout = 15_000
+                WorkerApiAuth.applyHeaders(this, includeJsonContentType = false, source = "android_template_get")
+            }
+            val code = conn.responseCode
+            val raw = if (code in 200..299) {
+                conn.inputStream.bufferedReader().use { it.readText() }
+            } else {
+                ""
+            }
+            if (raw.isBlank()) null else JSONObject(raw)
+        } catch (_: Exception) {
+            null
+        } finally {
+            conn?.disconnect()
+        }
+    }
+
+    fun postItemPayload(lokasiKey: String, payload: JSONObject): Boolean {
+        val urlStr = "${WorkerApiConfig.endpoint(PATH_TEMPLATE_ITEM)}?lokasi_key=${encodeQuery(lokasiKey)}"
+        return postJson(urlStr, payload, source = "android_template_item")
+    }
+
+    fun postActivePayload(lokasiKey: String, payload: JSONObject): Boolean {
+        val urlStr = "${WorkerApiConfig.endpoint(PATH_TEMPLATE_ACTIVE)}?lokasi_key=${encodeQuery(lokasiKey)}"
+        return postJson(urlStr, payload, source = "android_template_active")
+    }
+
+    fun deleteItem(lokasiKey: String, itemId: String): Boolean {
+        var conn: HttpURLConnection? = null
+        return try {
+            val urlStr = "${WorkerApiConfig.endpoint(PATH_TEMPLATE_ITEM)}?lokasi_key=${encodeQuery(lokasiKey)}&id=${encodeQuery(itemId)}"
+            conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                requestMethod = "DELETE"
+                connectTimeout = 10_000
+                readTimeout = 15_000
+                WorkerApiAuth.applyHeaders(this, includeJsonContentType = false, source = "android_template_delete")
+            }
+            conn.responseCode in 200..299
+        } catch (_: Exception) {
+            false
+        } finally {
+            conn?.disconnect()
+        }
+    }
+
+    private fun postJson(urlStr: String, payload: JSONObject, source: String): Boolean {
+        var conn: HttpURLConnection? = null
+        return try {
+            val body = payload.toString()
+            conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                doOutput = true
+                connectTimeout = 10_000
+                readTimeout = 15_000
+                WorkerApiAuth.applyHeaders(this, includeJsonContentType = true, source = source)
+            }
+            OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { writer ->
+                writer.write(body)
+                writer.flush()
+            }
+            conn.responseCode in 200..299
+        } catch (_: Exception) {
+            false
+        } finally {
+            conn?.disconnect()
+        }
+    }
+
     fun buildActivePayload(
         lokasiKey: String,
         namaLokasi: String,
@@ -181,7 +269,14 @@ object TemplateDbSyncClient {
     fun parseTemplatesResponse(jsonRaw: String): RemoteTemplateState? {
         if (jsonRaw.isBlank()) return null
         return try {
-            val root = JSONObject(jsonRaw)
+            parseTemplatesResponse(JSONObject(jsonRaw))
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun parseTemplatesResponse(root: JSONObject): RemoteTemplateState? {
+        return try {
             if (!root.optBoolean("ok", false)) return null
 
             val activeObj = root.optJSONObject("active")
