@@ -1,6 +1,7 @@
 package id.eparkir.rayns.navigation
 
 import android.graphics.Color
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.view.View
 import android.widget.LinearLayout
@@ -37,8 +38,12 @@ class DrawerPosController(
     init {
         val contentView = drawerRoot.findViewById<View>(R.id.drawer_root_content) ?: drawerRoot
         val density = contentView.resources.displayMetrics.density
-        val baseTop = contentView.paddingTop
-        val baseBottom = contentView.paddingBottom
+        val basePadding = Rect(
+            contentView.paddingLeft,
+            contentView.paddingTop,
+            contentView.paddingRight,
+            contentView.paddingBottom
+        )
 
         ViewCompat.setOnApplyWindowInsetsListener(drawerRoot) { _, insets ->
             val topInset = insets.getInsets(
@@ -46,12 +51,14 @@ class DrawerPosController(
             ).top
             val bottomInset = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
             contentView.updatePadding(
-                top = baseTop + topInset,
-                bottom = baseBottom + bottomInset + (8 * density).toInt()
+                left = basePadding.left,
+                top = basePadding.top + topInset,
+                right = basePadding.right,
+                bottom = basePadding.bottom + bottomInset + (8 * density).toInt()
             )
             insets
         }
-        ViewCompat.requestApplyInsets(drawerRoot)
+        drawerRoot.post { ViewCompat.requestApplyInsets(drawerRoot) }
     }
 
     fun bind(activeMenuKey: String = "nav_dashboard") {
