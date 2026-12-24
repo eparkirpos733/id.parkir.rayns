@@ -6,12 +6,16 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
+import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import com.google.android.material.card.MaterialCardView
 import id.eparkir.rayns.PosHeaderController
 import id.eparkir.rayns.R
@@ -31,6 +35,8 @@ class DaftarTemplateStrukActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_daftar_template_struk)
+
+        terapkanInsets()
 
         templateStore = TemplateStrukStore(this)
         userScopeKey = templateStore.getCurrentUserKey()
@@ -52,6 +58,22 @@ class DaftarTemplateStrukActivity : AppCompatActivity() {
         muatDaftarLokal()
         renderDaftar()
         sinkronDariDbApi()
+    }
+
+    private fun terapkanInsets() {
+        val scroll = findViewById<View>(R.id.scrollDaftarTemplate)
+        val baseLeft = scroll.paddingLeft
+        val baseRight = scroll.paddingRight
+        val baseBottom = scroll.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(scroll) { v, insets ->
+            val nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
+            v.updatePadding(
+                left = baseLeft + nav.left,
+                right = baseRight + nav.right,
+                bottom = baseBottom + nav.bottom
+            )
+            insets
+        }
     }
 
     override fun onResume() {
@@ -86,6 +108,14 @@ class DaftarTemplateStrukActivity : AppCompatActivity() {
                 modeGenerateTiket = custom.modeGenerateTiket,
                 catatanTambahan = custom.catatanTambahan,
                 fotoGedungBase64 = custom.fotoGedungBase64,
+                fotoGedungUrl = custom.fotoGedungUrl,
+                fotoGedungFileId = custom.fotoGedungFileId,
+                tampilkanLogo = custom.tampilkanLogo,
+                ukuranFontHeader = custom.ukuranFontHeader,
+                ukuranFontBody = custom.ukuranFontBody,
+                tebalHeader = custom.tebalHeader,
+                tebalBody = custom.tebalBody,
+                tampilkanGaris = custom.tampilkanGaris,
                 footer = custom.footer,
                 isDefaultItem = enumVal.kode == aktifKode,
                 rataJudul = custom.rataJudul,
@@ -120,6 +150,14 @@ class DaftarTemplateStrukActivity : AppCompatActivity() {
                         ),
                         catatanTambahan = obj.optString("catatanTambahan"),
                         fotoGedungBase64 = obj.optString("fotoGedungBase64"),
+                        fotoGedungUrl = obj.optString("fotoGedungUrl"),
+                        fotoGedungFileId = obj.optString("fotoGedungFileId"),
+                        tampilkanLogo = obj.optBoolean("tampilkanLogo", true),
+                        ukuranFontHeader = templateStore.normalisasiFontSize(obj.optInt("ukuranFontHeader", 16), 16),
+                        ukuranFontBody = templateStore.normalisasiFontSize(obj.optInt("ukuranFontBody", 12), 12),
+                        tebalHeader = obj.optBoolean("tebalHeader", true),
+                        tebalBody = obj.optBoolean("tebalBody", false),
+                        tampilkanGaris = obj.optBoolean("tampilkanGaris", CustomTemplateStruk.defaultTampilkanGaris(jenis)),
                         footer = obj.optString("footer"),
                         isDefaultItem = obj.optBoolean("isDefaultItem", false),
                         rataJudul = PerataanTeksStruk.fromKode(obj.optString("rataJudul")),
@@ -153,6 +191,14 @@ class DaftarTemplateStrukActivity : AppCompatActivity() {
                 put("modeGenerateTiket", item.modeGenerateTiket)
                 put("catatanTambahan", item.catatanTambahan)
                 put("fotoGedungBase64", item.fotoGedungBase64)
+                put("fotoGedungUrl", item.fotoGedungUrl)
+                put("fotoGedungFileId", item.fotoGedungFileId)
+                put("tampilkanLogo", item.tampilkanLogo)
+                put("ukuranFontHeader", item.ukuranFontHeader)
+                put("ukuranFontBody", item.ukuranFontBody)
+                put("tebalHeader", item.tebalHeader)
+                put("tebalBody", item.tebalBody)
+                put("tampilkanGaris", item.tampilkanGaris)
                 put("footer", item.footer)
                 put("rataJudul", item.rataJudul.kode)
                 put("rataLabelLokasi", item.rataLabelLokasi.kode)
@@ -189,20 +235,31 @@ class DaftarTemplateStrukActivity : AppCompatActivity() {
                         labelLokasi = obj.optString("label_lokasi"),
                         subJudulDokumen = obj.optString("sub_judul_dokumen"),
                         alamatGedung = obj.optString("alamat_gedung"),
-                        kodeGate = obj.optString("kode_gate").ifBlank { obj.optString("kodeGate") }.ifBlank { jenis.kodeGateDefault },
-                        labelTiket = obj.optString("label_tiket").ifBlank { obj.optString("labelTiket") }.ifBlank { jenis.labelTiketDefault },
-                        prefixTiket = obj.optString("prefix_tiket").ifBlank { obj.optString("prefixTiket") }.ifBlank { jenis.prefixTiketDefault },
+                        kodeGate = obj.optString("kode_gate").ifBlank { jenis.kodeGateDefault },
+                        labelTiket = obj.optString("label_tiket").ifBlank { jenis.labelTiketDefault },
+                        prefixTiket = obj.optString("prefix_tiket").ifBlank { jenis.prefixTiketDefault },
                         modeGenerateTiket = templateStore.normalisasiModeTiket(
-                            obj.optString("mode_generate_tiket").ifBlank { obj.optString("modeGenerateTiket") }.ifBlank { jenis.modeTiketDefault }
+                            obj.optString("mode_generate_tiket").ifBlank { jenis.modeTiketDefault }
                         ),
                         catatanTambahan = obj.optString("catatan_tambahan"),
                         fotoGedungBase64 = obj.optString("foto_gedung_base64"),
+                        fotoGedungUrl = obj.optString("foto_gedung_url"),
+                        fotoGedungFileId = obj.optString("foto_gedung_file_id"),
+                        tampilkanLogo = obj.optInt("tampilkan_logo", 1) == 1,
+                        ukuranFontHeader = templateStore.normalisasiFontSize(obj.optInt("ukuran_font_header", 16), 16),
+                        ukuranFontBody = templateStore.normalisasiFontSize(obj.optInt("ukuran_font_body", 12), 12),
+                        tebalHeader = obj.optInt("tebal_header", 1) == 1,
+                        tebalBody = obj.optInt("tebal_body", 0) == 1,
+                        tampilkanGaris = obj.optInt(
+                            "tampilkan_garis",
+                            if (CustomTemplateStruk.defaultTampilkanGaris(jenis)) 1 else 0
+                        ) == 1,
                         footer = obj.optString("footer"),
                         isDefaultItem = obj.optInt("is_default_item", 0) == 1,
-                        rataJudul = PerataanTeksStruk.fromKode(obj.optString("rata_judul").ifBlank { obj.optString("rataJudul") }),
-                        rataLabelLokasi = PerataanTeksStruk.fromKode(obj.optString("rata_label_lokasi").ifBlank { obj.optString("rataLabelLokasi") }),
-                        rataSubJudul = PerataanTeksStruk.fromKode(obj.optString("rata_sub_judul").ifBlank { PerataanTeksStruk.CENTER.kode }),
-                        rataAlamat = PerataanTeksStruk.fromKode(obj.optString("rata_alamat").ifBlank { obj.optString("rataAlamat") })
+                        rataJudul = PerataanTeksStruk.fromKode(obj.optString("rata_judul")),
+                        rataLabelLokasi = PerataanTeksStruk.fromKode(obj.optString("rata_label_lokasi")),
+                        rataSubJudul = PerataanTeksStruk.fromKode(obj.optString("rata_sub_judul", PerataanTeksStruk.CENTER.kode)),
+                        rataAlamat = PerataanTeksStruk.fromKode(obj.optString("rata_alamat"))
                     )
                 )
             }
@@ -221,19 +278,30 @@ class DaftarTemplateStrukActivity : AppCompatActivity() {
                                 labelLokasi = activeObj.optString("label_lokasi").ifBlank { tpl.labelLokasiDefault },
                                 subJudulDokumen = activeObj.optString("sub_judul_dokumen"),
                                 alamatGedung = activeObj.optString("alamat_gedung"),
-                                kodeGate = activeObj.optString("kode_gate").ifBlank { activeObj.optString("kodeGate") }.ifBlank { tpl.kodeGateDefault },
-                                labelTiket = activeObj.optString("label_tiket").ifBlank { activeObj.optString("labelTiket") }.ifBlank { tpl.labelTiketDefault },
-                                prefixTiket = activeObj.optString("prefix_tiket").ifBlank { activeObj.optString("prefixTiket") }.ifBlank { tpl.prefixTiketDefault },
+                                kodeGate = activeObj.optString("kode_gate").ifBlank { tpl.kodeGateDefault },
+                                labelTiket = activeObj.optString("label_tiket").ifBlank { tpl.labelTiketDefault },
+                                prefixTiket = activeObj.optString("prefix_tiket").ifBlank { tpl.prefixTiketDefault },
                                 modeGenerateTiket = templateStore.normalisasiModeTiket(
-                                    activeObj.optString("mode_generate_tiket").ifBlank { activeObj.optString("modeGenerateTiket") }.ifBlank { tpl.modeTiketDefault }
+                                    activeObj.optString("mode_generate_tiket").ifBlank { tpl.modeTiketDefault }
                                 ),
                                 catatanTambahan = activeObj.optString("catatan_tambahan"),
                                 fotoGedungBase64 = activeObj.optString("foto_gedung_base64"),
+                                fotoGedungUrl = activeObj.optString("foto_gedung_url"),
+                                fotoGedungFileId = activeObj.optString("foto_gedung_file_id"),
+                                tampilkanLogo = activeObj.optInt("tampilkan_logo", 1) == 1,
+                                ukuranFontHeader = templateStore.normalisasiFontSize(activeObj.optInt("ukuran_font_header", 16), 16),
+                                ukuranFontBody = templateStore.normalisasiFontSize(activeObj.optInt("ukuran_font_body", 12), 12),
+                                tebalHeader = activeObj.optInt("tebal_header", 1) == 1,
+                                tebalBody = activeObj.optInt("tebal_body", 0) == 1,
+                                tampilkanGaris = activeObj.optInt(
+                                    "tampilkan_garis",
+                                    if (CustomTemplateStruk.defaultTampilkanGaris(tpl)) 1 else 0
+                                ) == 1,
                                 footer = activeObj.optString("footer").ifBlank { tpl.footerDefault },
-                                rataJudul = PerataanTeksStruk.fromKode(activeObj.optString("rata_judul").ifBlank { activeObj.optString("rataJudul") }),
-                                rataLabelLokasi = PerataanTeksStruk.fromKode(activeObj.optString("rata_label_lokasi").ifBlank { activeObj.optString("rataLabelLokasi") }),
-                                rataSubJudul = PerataanTeksStruk.fromKode(activeObj.optString("rata_sub_judul").ifBlank { PerataanTeksStruk.CENTER.kode }),
-                                rataAlamat = PerataanTeksStruk.fromKode(activeObj.optString("rata_alamat").ifBlank { activeObj.optString("rataAlamat") })
+                                rataJudul = PerataanTeksStruk.fromKode(activeObj.optString("rata_judul")),
+                                rataLabelLokasi = PerataanTeksStruk.fromKode(activeObj.optString("rata_label_lokasi")),
+                                rataSubJudul = PerataanTeksStruk.fromKode(activeObj.optString("rata_sub_judul", PerataanTeksStruk.CENTER.kode)),
+                                rataAlamat = PerataanTeksStruk.fromKode(activeObj.optString("rata_alamat"))
                             )
                         )
                     }
@@ -247,7 +315,6 @@ class DaftarTemplateStrukActivity : AppCompatActivity() {
 
     private fun renderDaftar() {
         containerDaftar.removeAllViews()
-
         if (daftarItem.isEmpty()) {
             val tvKosong = TextView(this).apply {
                 text = "Belum ada template struk tersimpan."
@@ -269,9 +336,7 @@ class DaftarTemplateStrukActivity : AppCompatActivity() {
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    if (index > 0) topMargin = dp(10)
-                }
+                ).apply { if (index > 0) topMargin = dp(10) }
                 setOnClickListener { tampilkanOpsiItem(item) }
             }
 
@@ -294,7 +359,7 @@ class DaftarTemplateStrukActivity : AppCompatActivity() {
             }
 
             val tvJudul = TextView(this).apply {
-                text = "Header: ${item.judul.ifBlank { "-" }}"
+                text = "Header: ${item.judul.ifBlank { "-" }} (H:${item.ukuranFontHeader}sp / B:${item.ukuranFontBody}sp)"
                 setTextColor(Color.parseColor("#CBD5E1"))
                 textSize = 12f
                 setPadding(0, dp(3), 0, 0)
@@ -340,10 +405,9 @@ class DaftarTemplateStrukActivity : AppCompatActivity() {
     }
 
     private fun tampilkanOpsiItem(item: ItemTemplateStruk) {
-        val opsi = arrayOf("Jadikan Aktif", "Edit Template", "Hapus Template")
         AlertDialog.Builder(this)
             .setTitle(item.namaTemplate)
-            .setItems(opsi) { _, which ->
+            .setItems(arrayOf("Jadikan Aktif", "Edit Template", "Hapus Template")) { _, which ->
                 when (which) {
                     0 -> jadikanAktif(item)
                     1 -> bukaHalamanEdit(item)
@@ -367,6 +431,14 @@ class DaftarTemplateStrukActivity : AppCompatActivity() {
             modeGenerateTiket = item.modeGenerateTiket,
             catatanTambahan = item.catatanTambahan,
             fotoGedungBase64 = item.fotoGedungBase64,
+            fotoGedungUrl = item.fotoGedungUrl,
+            fotoGedungFileId = item.fotoGedungFileId,
+            tampilkanLogo = item.tampilkanLogo,
+            ukuranFontHeader = item.ukuranFontHeader,
+            ukuranFontBody = item.ukuranFontBody,
+            tebalHeader = item.tebalHeader,
+            tebalBody = item.tebalBody,
+            tampilkanGaris = item.tampilkanGaris,
             footer = item.footer,
             rataJudul = item.rataJudul,
             rataLabelLokasi = item.rataLabelLokasi,
@@ -396,6 +468,14 @@ class DaftarTemplateStrukActivity : AppCompatActivity() {
             putExtra("MODE_TIKET_TEMPLATE", item.modeGenerateTiket)
             putExtra("CATATAN_TAMBAHAN_TEMPLATE", item.catatanTambahan)
             putExtra("FOTO_GEDUNG_B64_TEMPLATE", item.fotoGedungBase64)
+            putExtra("FOTO_GEDUNG_URL_TEMPLATE", item.fotoGedungUrl)
+            putExtra("FOTO_GEDUNG_FILE_ID_TEMPLATE", item.fotoGedungFileId)
+            putExtra("TAMPILKAN_LOGO_TEMPLATE", item.tampilkanLogo)
+            putExtra("FONT_HEADER_TEMPLATE", item.ukuranFontHeader)
+            putExtra("FONT_BODY_TEMPLATE", item.ukuranFontBody)
+            putExtra("TEBAL_HEADER_TEMPLATE", item.tebalHeader)
+            putExtra("TEBAL_BODY_TEMPLATE", item.tebalBody)
+            putExtra("TAMPILKAN_GARIS_TEMPLATE", item.tampilkanGaris)
             putExtra("FOOTER_TEMPLATE", item.footer)
             putExtra("RATA_JUDUL_TEMPLATE", item.rataJudul.kode)
             putExtra("RATA_LABEL_LOKASI_TEMPLATE", item.rataLabelLokasi.kode)
@@ -423,7 +503,6 @@ class DaftarTemplateStrukActivity : AppCompatActivity() {
             simpanCustomItemsKeLokal(sisaCustom)
             TemplateDbSyncClient.deleteItem(userScopeKey, item.id)
         }
-
         muatDaftarLokal()
         renderDaftar()
         Toast.makeText(this, "Template dihapus", Toast.LENGTH_SHORT).show()
