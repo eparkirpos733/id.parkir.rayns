@@ -4,10 +4,120 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Base64
+import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.security.SecureRandom
 import java.util.Locale
+
+data class ExtraTemplateConfig(
+    // Gate & Petugas
+    val tampilkanGate: Boolean = true,
+    val labelGateMasuk: String = "Gate In",
+    val labelGateKeluar: String = "Gate Out",
+    val gateKeluarDefault: String = "",
+    val labelOperator: String = "Kasir",
+    val namaOperatorDefault: String = "",
+
+    // Kendaraan & Waktu
+    val labelKendaraan: String = "Kendaraan",
+    val labelPlatNomor: String = "No. Polisi",
+    val labelMasuk: String = "Masuk",
+    val labelKeluar: String = "Keluar",
+    val labelDurasi: String = "Durasi",
+    val tampilkanDurasi: Boolean = true,
+    val formatJamSajaKeluar: Boolean = false,
+
+    // Tarif & Pembayaran
+    val labelBiayaParkir: String = "Biaya Parkir",
+    val labelDenda: String = "Denda",
+    val catatanDenda: String = "",
+    val labelMetodeBayar: String = "Bayar",
+    val labelSaldoAwal: String = "Saldo Awal",
+    val labelSaldoAkhir: String = "Sisa Saldo",
+    val tampilkanInfoKartu: Boolean = true,
+
+    // Tata Letak & Cetak
+    val spasiSetelahHeader: Int = 1,
+    val karakterGaris: String = "-",
+    val lebarKertasMm: Int = 58,
+    val jumlahCopy: Int = 1,
+    val feedLines: Int = 3,
+    val tampilkanBarcode: Boolean = false,
+    val tampilkanQr: Boolean = false
+) {
+    fun toJson(): String = JSONObject().apply {
+        put("tampilkanGate", tampilkanGate)
+        put("labelGateMasuk", labelGateMasuk)
+        put("labelGateKeluar", labelGateKeluar)
+        put("gateKeluarDefault", gateKeluarDefault)
+        put("labelOperator", labelOperator)
+        put("namaOperatorDefault", namaOperatorDefault)
+        put("labelKendaraan", labelKendaraan)
+        put("labelPlatNomor", labelPlatNomor)
+        put("labelMasuk", labelMasuk)
+        put("labelKeluar", labelKeluar)
+        put("labelDurasi", labelDurasi)
+        put("tampilkanDurasi", tampilkanDurasi)
+        put("formatJamSajaKeluar", formatJamSajaKeluar)
+        put("labelBiayaParkir", labelBiayaParkir)
+        put("labelDenda", labelDenda)
+        put("catatanDenda", catatanDenda)
+        put("labelMetodeBayar", labelMetodeBayar)
+        put("labelSaldoAwal", labelSaldoAwal)
+        put("labelSaldoAkhir", labelSaldoAkhir)
+        put("tampilkanInfoKartu", tampilkanInfoKartu)
+        put("spasiSetelahHeader", spasiSetelahHeader)
+        put("karakterGaris", karakterGaris)
+        put("lebarKertasMm", lebarKertasMm)
+        put("jumlahCopy", jumlahCopy)
+        put("feedLines", feedLines)
+        put("tampilkanBarcode", tampilkanBarcode)
+        put("tampilkanQr", tampilkanQr)
+    }.toString()
+
+    companion object {
+        fun fromJson(raw: String?): ExtraTemplateConfig {
+            if (raw.isNullOrBlank()) return ExtraTemplateConfig()
+            return try {
+                val o = JSONObject(raw)
+                val garisRaw = o.optString("karakterGaris", "-").trim().take(1)
+                val garisAman = if (garisRaw in listOf("-", "=", "*", "#")) garisRaw else "-"
+                ExtraTemplateConfig(
+                    tampilkanGate = o.optBoolean("tampilkanGate", true),
+                    labelGateMasuk = o.optString("labelGateMasuk", "Gate In"),
+                    labelGateKeluar = o.optString("labelGateKeluar", "Gate Out"),
+                    gateKeluarDefault = o.optString("gateKeluarDefault", ""),
+                    labelOperator = o.optString("labelOperator", "Kasir"),
+                    namaOperatorDefault = o.optString("namaOperatorDefault", ""),
+                    labelKendaraan = o.optString("labelKendaraan", "Kendaraan"),
+                    labelPlatNomor = o.optString("labelPlatNomor", "No. Polisi"),
+                    labelMasuk = o.optString("labelMasuk", "Masuk"),
+                    labelKeluar = o.optString("labelKeluar", "Keluar"),
+                    labelDurasi = o.optString("labelDurasi", "Durasi"),
+                    tampilkanDurasi = o.optBoolean("tampilkanDurasi", true),
+                    formatJamSajaKeluar = o.optBoolean("formatJamSajaKeluar", false),
+                    labelBiayaParkir = o.optString("labelBiayaParkir", "Biaya Parkir"),
+                    labelDenda = o.optString("labelDenda", "Denda"),
+                    catatanDenda = o.optString("catatanDenda", ""),
+                    labelMetodeBayar = o.optString("labelMetodeBayar", "Bayar"),
+                    labelSaldoAwal = o.optString("labelSaldoAwal", "Saldo Awal"),
+                    labelSaldoAkhir = o.optString("labelSaldoAkhir", "Sisa Saldo"),
+                    tampilkanInfoKartu = o.optBoolean("tampilkanInfoKartu", true),
+                    spasiSetelahHeader = o.optInt("spasiSetelahHeader", 1).coerceIn(0, 4),
+                    karakterGaris = garisAman,
+                    lebarKertasMm = if (o.optInt("lebarKertasMm", 58) == 80) 80 else 58,
+                    jumlahCopy = o.optInt("jumlahCopy", 1).coerceIn(1, 5),
+                    feedLines = o.optInt("feedLines", 3).coerceIn(0, 10),
+                    tampilkanBarcode = o.optBoolean("tampilkanBarcode", false),
+                    tampilkanQr = o.optBoolean("tampilkanQr", false)
+                )
+            } catch (_: Exception) {
+                ExtraTemplateConfig()
+            }
+        }
+    }
+}
 
 class TemplateStrukStore(
     context: Context
@@ -47,6 +157,29 @@ class TemplateStrukStore(
     fun ambilTemplateAktif(): TemplateStrukKeluar {
         val kode = prefs().getString("active_template_kode", TemplateStrukKeluar.STANDAR_POS.kode)
         return TemplateStrukKeluar.fromKode(kode)
+    }
+
+    fun simpanIdTemplateAktif(id: String) {
+        prefs().edit().putString("active_template_id", id.trim()).apply()
+    }
+
+    fun ambilIdTemplateAktif(): String =
+        prefs().getString("active_template_id", "").orEmpty()
+
+    fun simpanExtraTemplate(key: String, extra: ExtraTemplateConfig) {
+        val safe = key.trim().ifBlank { ambilTemplateAktif().kode }
+        prefs().edit().putString("extra_$safe", extra.toJson()).apply()
+    }
+
+    fun ambilExtraTemplate(key: String): ExtraTemplateConfig {
+        val safe = key.trim().ifBlank { ambilTemplateAktif().kode }
+        return ExtraTemplateConfig.fromJson(prefs().getString("extra_$safe", null))
+    }
+
+    fun hapusExtraTemplate(key: String) {
+        val safe = key.trim()
+        if (safe.isBlank()) return
+        prefs().edit().remove("extra_$safe").apply()
     }
 
     fun normalisasiModeTiket(modeRaw: String?): String {
@@ -111,6 +244,7 @@ class TemplateStrukStore(
             .putString("rata_label_lokasi_$kode", custom.rataLabelLokasi.kode)
             .putString("rata_sub_judul_$kode", custom.rataSubJudul.kode)
             .putString("rata_alamat_$kode", custom.rataAlamat.kode)
+            .putString("extra_$kode", custom.extra.toJson())
             .apply()
     }
 
@@ -159,6 +293,7 @@ class TemplateStrukStore(
         val rataLabelLokasi = PerataanTeksStruk.fromKode(p.getString("rata_label_lokasi_$kode", null))
         val rataSubJudul = PerataanTeksStruk.fromKode(p.getString("rata_sub_judul_$kode", PerataanTeksStruk.CENTER.kode))
         val rataAlamat = PerataanTeksStruk.fromKode(p.getString("rata_alamat_$kode", null))
+        val extra = ExtraTemplateConfig.fromJson(p.getString("extra_$kode", null))
 
         return CustomTemplateStruk(
             template = template,
@@ -184,7 +319,8 @@ class TemplateStrukStore(
             rataJudul = rataJudul,
             rataLabelLokasi = rataLabelLokasi,
             rataSubJudul = rataSubJudul,
-            rataAlamat = rataAlamat
+            rataAlamat = rataAlamat,
+            extra = extra
         )
     }
 
@@ -215,6 +351,7 @@ class TemplateStrukStore(
             .remove("rata_label_lokasi_$kode")
             .remove("rata_sub_judul_$kode")
             .remove("rata_alamat_$kode")
+            .remove("extra_$kode")
             .apply()
     }
 
