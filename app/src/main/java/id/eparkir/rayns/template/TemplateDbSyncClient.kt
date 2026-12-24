@@ -34,7 +34,38 @@ object TemplateDbSyncClient {
         val rataAlamat: PerataanTeksStruk,
         val extra: ExtraTemplateConfig,
         val updatedAt: Long
-    )
+    ) {
+        fun toCustomTemplateStruk(): CustomTemplateStruk {
+            val jenisEnum = TemplateStrukKeluar.fromKode(jenisKode)
+            return CustomTemplateStruk(
+                template = jenisEnum,
+                judul = judul,
+                labelLokasi = labelLokasi,
+                subJudulDokumen = subJudulDokumen,
+                alamatGedung = alamatGedung,
+                kodeGate = kodeGate,
+                labelTiket = labelTiket,
+                prefixTiket = prefixTiket,
+                modeGenerateTiket = modeGenerateTiket,
+                catatanTambahan = catatanTambahan,
+                fotoGedungBase64 = fotoGedungBase64,
+                fotoGedungUrl = fotoGedungUrl,
+                fotoGedungFileId = fotoGedungFileId,
+                tampilkanLogo = tampilkanLogo,
+                ukuranFontHeader = ukuranFontHeader,
+                ukuranFontBody = ukuranFontBody,
+                tebalHeader = tebalHeader,
+                tebalBody = tebalBody,
+                tampilkanGaris = tampilkanGaris,
+                footer = footer,
+                rataJudul = rataJudul,
+                rataLabelLokasi = rataLabelLokasi,
+                rataSubJudul = rataSubJudul,
+                rataAlamat = rataAlamat,
+                extra = extra
+            )
+        }
+    }
 
     data class RemoteTemplateState(
         val activeTemplateId: String,
@@ -42,6 +73,26 @@ object TemplateDbSyncClient {
         val activeCustom: CustomTemplateStruk?,
         val items: List<RemoteTemplateItem>
     )
+
+    private fun normalisasiFont(nilai: Int, fallback: Int): Int =
+        if (nilai in 8..36) nilai else fallback
+
+    private fun normalisasiModeTiket(raw: String, fallback: String): String =
+        when (raw.trim().uppercase()) {
+            "ANGKA", "NUMERIC", "NUMBER" -> "ANGKA"
+            "ALFANUMERIK", "ALPHANUMERIC", "MIXED" -> "ALFANUMERIK"
+            else -> fallback
+        }
+
+    private fun normalisasiExtraJson(raw: String?): String {
+        val trimmed = raw?.trim().orEmpty()
+        if (trimmed.isBlank()) return "{}"
+        return try {
+            JSONObject(trimmed).toString()
+        } catch (_: Exception) {
+            "{}"
+        }
+    }
 
     fun buildActivePayload(
         lokasiKey: String,
@@ -51,6 +102,7 @@ object TemplateDbSyncClient {
         hapusFotoGedung: Boolean = false,
         activeTemplateId: String = ""
     ): JSONObject = JSONObject().apply {
+        val extraJson = normalisasiExtraJson(custom.extra.toJson())
         put("lokasi_key", lokasiKey)
         put("nama_lokasi", namaLokasi)
         put("active_template_id", activeTemplateId.trim())
@@ -65,13 +117,13 @@ object TemplateDbSyncClient {
         put("prefix_tiket", custom.prefixTiket)
         put("mode_generate_tiket", custom.modeGenerateTiket)
         put("catatan_tambahan", custom.catatanTambahan)
-        put("foto_gedung_base64", custom.fotoGedungBase64)
-        put("foto_gedung_url", custom.fotoGedungUrl)
-        put("foto_gedung_file_id", custom.fotoGedungFileId)
+        put("foto_gedung_base64", if (hapusFotoGedung) "" else custom.fotoGedungBase64)
+        put("foto_gedung_url", if (hapusFotoGedung) "" else custom.fotoGedungUrl)
+        put("foto_gedung_file_id", if (hapusFotoGedung) "" else custom.fotoGedungFileId)
         put("hapus_foto_gedung", if (hapusFotoGedung) 1 else 0)
         put("tampilkan_logo", if (custom.tampilkanLogo) 1 else 0)
-        put("ukuran_font_header", custom.ukuranFontHeader)
-        put("ukuran_font_body", custom.ukuranFontBody)
+        put("ukuran_font_header", normalisasiFont(custom.ukuranFontHeader, 16))
+        put("ukuran_font_body", normalisasiFont(custom.ukuranFontBody, 12))
         put("tebal_header", if (custom.tebalHeader) 1 else 0)
         put("tebal_body", if (custom.tebalBody) 1 else 0)
         put("tampilkan_garis", if (custom.tampilkanGaris) 1 else 0)
@@ -80,7 +132,7 @@ object TemplateDbSyncClient {
         put("rata_label_lokasi", custom.rataLabelLokasi.kode)
         put("rata_sub_judul", custom.rataSubJudul.kode)
         put("rata_alamat", custom.rataAlamat.kode)
-        put("extra_json", custom.extra.toJson())
+        put("extra_json", extraJson)
         put("updated_at", updatedAt)
     }
 
@@ -91,6 +143,7 @@ object TemplateDbSyncClient {
         updatedAt: Long = System.currentTimeMillis(),
         hapusFotoGedung: Boolean = false
     ): JSONObject = JSONObject().apply {
+        val extraJson = normalisasiExtraJson(item.extra.toJson())
         put("id", item.id)
         put("lokasi_key", lokasiKey)
         put("nama_lokasi", namaLokasi)
@@ -105,13 +158,13 @@ object TemplateDbSyncClient {
         put("prefix_tiket", item.prefixTiket)
         put("mode_generate_tiket", item.modeGenerateTiket)
         put("catatan_tambahan", item.catatanTambahan)
-        put("foto_gedung_base64", item.fotoGedungBase64)
-        put("foto_gedung_url", item.fotoGedungUrl)
-        put("foto_gedung_file_id", item.fotoGedungFileId)
+        put("foto_gedung_base64", if (hapusFotoGedung) "" else item.fotoGedungBase64)
+        put("foto_gedung_url", if (hapusFotoGedung) "" else item.fotoGedungUrl)
+        put("foto_gedung_file_id", if (hapusFotoGedung) "" else item.fotoGedungFileId)
         put("hapus_foto_gedung", if (hapusFotoGedung) 1 else 0)
         put("tampilkan_logo", if (item.tampilkanLogo) 1 else 0)
-        put("ukuran_font_header", item.ukuranFontHeader)
-        put("ukuran_font_body", item.ukuranFontBody)
+        put("ukuran_font_header", normalisasiFont(item.ukuranFontHeader, 16))
+        put("ukuran_font_body", normalisasiFont(item.ukuranFontBody, 12))
         put("tebal_header", if (item.tebalHeader) 1 else 0)
         put("tebal_body", if (item.tebalBody) 1 else 0)
         put("tampilkan_garis", if (item.tampilkanGaris) 1 else 0)
@@ -120,7 +173,7 @@ object TemplateDbSyncClient {
         put("rata_label_lokasi", item.rataLabelLokasi.kode)
         put("rata_sub_judul", item.rataSubJudul.kode)
         put("rata_alamat", item.rataAlamat.kode)
-        put("extra_json", item.extra.toJson())
+        put("extra_json", extraJson)
         put("is_default_item", if (item.isDefaultItem) 1 else 0)
         put("updated_at", updatedAt)
     }
@@ -139,6 +192,11 @@ object TemplateDbSyncClient {
             val activeEnum = TemplateStrukKeluar.fromKode(activeKode)
 
             val activeCustom = activeObj?.let { o ->
+                val extraJson = normalisasiExtraJson(o.optString("extra_json", "{}"))
+                val modeTiket = normalisasiModeTiket(
+                    o.optString("mode_generate_tiket", activeEnum.modeTiketDefault),
+                    activeEnum.modeTiketDefault
+                )
                 CustomTemplateStruk(
                     template = activeEnum,
                     judul = o.optString("judul", activeEnum.judulDefault),
@@ -148,14 +206,14 @@ object TemplateDbSyncClient {
                     kodeGate = o.optString("kode_gate", activeEnum.kodeGateDefault),
                     labelTiket = o.optString("label_tiket", activeEnum.labelTiketDefault),
                     prefixTiket = o.optString("prefix_tiket", activeEnum.prefixTiketDefault),
-                    modeGenerateTiket = o.optString("mode_generate_tiket", activeEnum.modeTiketDefault),
+                    modeGenerateTiket = modeTiket,
                     catatanTambahan = o.optString("catatan_tambahan", ""),
                     fotoGedungBase64 = o.optString("foto_gedung_base64", ""),
                     fotoGedungUrl = o.optString("foto_gedung_url", ""),
                     fotoGedungFileId = o.optString("foto_gedung_file_id", ""),
                     tampilkanLogo = o.optInt("tampilkan_logo", 1) != 0,
-                    ukuranFontHeader = o.optInt("ukuran_font_header", 16),
-                    ukuranFontBody = o.optInt("ukuran_font_body", 12),
+                    ukuranFontHeader = normalisasiFont(o.optInt("ukuran_font_header", 16), 16),
+                    ukuranFontBody = normalisasiFont(o.optInt("ukuran_font_body", 12), 12),
                     tebalHeader = o.optInt("tebal_header", 1) != 0,
                     tebalBody = o.optInt("tebal_body", 0) != 0,
                     tampilkanGaris = o.optInt("tampilkan_garis", 1) != 0,
@@ -164,7 +222,7 @@ object TemplateDbSyncClient {
                     rataLabelLokasi = PerataanTeksStruk.fromKode(o.optString("rata_label_lokasi", "LEFT")),
                     rataSubJudul = PerataanTeksStruk.fromKode(o.optString("rata_sub_judul", "CENTER")),
                     rataAlamat = PerataanTeksStruk.fromKode(o.optString("rata_alamat", "LEFT")),
-                    extra = ExtraTemplateConfig.fromJson(o.optString("extra_json", "{}"))
+                    extra = ExtraTemplateConfig.fromJson(extraJson)
                 )
             }
 
@@ -177,6 +235,11 @@ object TemplateDbSyncClient {
                     if (id.isEmpty()) continue
                     val jenisKode = o.optString("jenis_kode", TemplateStrukKeluar.STANDAR_POS.kode)
                     val jenisEnum = TemplateStrukKeluar.fromKode(jenisKode)
+                    val extraJson = normalisasiExtraJson(o.optString("extra_json", "{}"))
+                    val modeTiket = normalisasiModeTiket(
+                        o.optString("mode_generate_tiket", jenisEnum.modeTiketDefault),
+                        jenisEnum.modeTiketDefault
+                    )
                     parsedItems.add(
                         RemoteTemplateItem(
                             id = id,
@@ -189,14 +252,14 @@ object TemplateDbSyncClient {
                             kodeGate = o.optString("kode_gate", jenisEnum.kodeGateDefault),
                             labelTiket = o.optString("label_tiket", jenisEnum.labelTiketDefault),
                             prefixTiket = o.optString("prefix_tiket", jenisEnum.prefixTiketDefault),
-                            modeGenerateTiket = o.optString("mode_generate_tiket", jenisEnum.modeTiketDefault),
+                            modeGenerateTiket = modeTiket,
                             catatanTambahan = o.optString("catatan_tambahan", ""),
                             fotoGedungBase64 = o.optString("foto_gedung_base64", ""),
                             fotoGedungUrl = o.optString("foto_gedung_url", ""),
                             fotoGedungFileId = o.optString("foto_gedung_file_id", ""),
                             tampilkanLogo = o.optInt("tampilkan_logo", 1) != 0,
-                            ukuranFontHeader = o.optInt("ukuran_font_header", 16),
-                            ukuranFontBody = o.optInt("ukuran_font_body", 12),
+                            ukuranFontHeader = normalisasiFont(o.optInt("ukuran_font_header", 16), 16),
+                            ukuranFontBody = normalisasiFont(o.optInt("ukuran_font_body", 12), 12),
                             tebalHeader = o.optInt("tebal_header", 1) != 0,
                             tebalBody = o.optInt("tebal_body", 0) != 0,
                             tampilkanGaris = o.optInt("tampilkan_garis", 1) != 0,
@@ -206,7 +269,7 @@ object TemplateDbSyncClient {
                             rataLabelLokasi = PerataanTeksStruk.fromKode(o.optString("rata_label_lokasi", "LEFT")),
                             rataSubJudul = PerataanTeksStruk.fromKode(o.optString("rata_sub_judul", "CENTER")),
                             rataAlamat = PerataanTeksStruk.fromKode(o.optString("rata_alamat", "LEFT")),
-                            extra = ExtraTemplateConfig.fromJson(o.optString("extra_json", "{}")),
+                            extra = ExtraTemplateConfig.fromJson(extraJson),
                             updatedAt = o.optLong("updated_at", 0L)
                         )
                     )
