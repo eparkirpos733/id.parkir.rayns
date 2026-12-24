@@ -152,6 +152,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
 
     private var sedangMengisiForm: Boolean = false
     private var sedangTestPrint: Boolean = false
+    private var sedangMenyimpan: Boolean = false
     private val formatter = StrukKeluarFormatter()
     private val ioExecutor = Executors.newSingleThreadExecutor()
 
@@ -1213,6 +1214,11 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
     }
 
     private fun simpanPerubahanTemplate() {
+        if (sedangMenyimpan) return
+        sedangMenyimpan = true
+        val btnSimpan = findViewById<Button>(R.id.btnSimpanTemplate)
+        btnSimpan.isEnabled = false
+
         val customAwal = ambilCustomDariForm()
         val namaTemplate = etNamaTemplate.text.toString().trim()
             .ifBlank { customAwal.judul.ifBlank { templateAktif.labelTampilan } }
@@ -1221,12 +1227,12 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         val targetId = if (isBawaan) "override_${templateAktif.kode}" else itemIdEdit!!
         val hapusFlag = hapusFotoGedungFlag
 
-        val simpanLokalDanSync: (CustomTemplateStruk) -> Unit = { finalCustom ->
-            val aktifKode = templateStore.ambilTemplateAktif().kode
-            val aktifId = templateStore.ambilIdTemplateAktif()
-            val isAktifSekarang = (aktifId.isNotBlank() && (aktifId == targetId || aktifId == "bawaan_${templateAktif.kode}")) ||
-                (aktifId.isBlank() && aktifKode == templateAktif.kode)
+        val aktifKode = templateStore.ambilTemplateAktif().kode
+        val aktifId = templateStore.ambilIdTemplateAktif()
+        val isAktifSekarang = (aktifId.isNotBlank() && (aktifId == targetId || aktifId == "bawaan_${templateAktif.kode}")) ||
+            (aktifId.isBlank() && aktifKode == templateAktif.kode)
 
+        val kirimKeD1DanCache: (CustomTemplateStruk) -> Unit = { finalCustom ->
             val itemBaru = ItemTemplateStruk(
                 id = targetId,
                 namaTemplate = namaTemplate,
@@ -1258,15 +1264,6 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
                 extra = finalCustom.extra
             )
 
-            val daftarCustom = muatCustomItemsLokal().toMutableList()
-            val idxExisting = daftarCustom.indexOfFirst { it.id == targetId }
-            if (idxExisting >= 0) daftarCustom[idxExisting] = itemBaru else daftarCustom.add(itemBaru)
-            simpanCustomItemsLokal(daftarCustom)
-
-            templateStore.simpanCustomTemplate(finalCustom)
-            templateStore.simpanExtraTemplate(targetId, finalCustom.extra)
-            prefsList().edit().putBoolean("extra_present_$targetId", true).apply()
-
             val itemPayload = TemplateDbSyncClient.buildItemPayload(
                 lokasiKey = userScopeKey,
                 namaLokasi = finalCustom.labelLokasi.ifBlank { namaTemplate },
@@ -1275,7 +1272,6 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
                 hapusFotoGedung = hapusFlag
             )
             val activePayload = if (isAktifSekarang) {
-                templateStore.simpanIdTemplateAktif(targetId)
                 TemplateDbSyncClient.buildActivePayload(
                     lokasiKey = userScopeKey,
                     namaLokasi = finalCustom.labelLokasi.ifBlank { namaTemplate },
@@ -1287,14 +1283,39 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             } else null
 
             ioExecutor.execute {
-                TemplateDbSyncClient.postItemPayload(userScopeKey, itemPayload)
-                if (activePayload != null) {
-                    TemplateDbSyncClient.postActivePayload(userScopeKey, activePayload)
+                val itemOk = TemplateDbSyncClient.postItemPayload(userScopeKey, itemPayload, userScopeKey)
+                val activeOk = if (activePayload != null) {
+                    TemplateDbSyncClient.postActivePayload(userScopeKey, activePayload, userScopeKey)
+                } else true
+
+                runOnUiThread {
+                    sedangMenyimpan = false
+                    btnSimpan.isEnabled = true
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    if (itemOk && activeOk) {
+                        val daftarCustom = muatCustomItemsLokal().toMutableList()
+                        val idxExisting = daftarCustom.indexOfFirst { it.id == targetId }
+                        if (idxExisting >= 0) daftarCustom[idxExisting] = itemBaru else daftarCustom.add(itemBaru)
+                        simpanCustomItemsLokal(daftarCustom)
+
+                        templateStore.simpanCustomTemplate(finalCustom)
+                        templateStore.simpanExtraTemplate(targetId, finalCustom.extra)
+                        prefsList().edit().putBoolean("extra_present_$targetId", true).apply()
+                        if (isAktifSekarang) {
+                            templateStore.simpanIdTemplateAktif(targetId)
+                        }
+
+                        Toast.makeText(this, "Template tersimpan di D1", Toast.LENGTH_SHORT).show()
+                        finish()
+                    } else {
+                        Toast.makeText(
+                            this,
+                            "Gagal simpan ke D1. Periksa koneksi / API key.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
                 }
             }
-
-            Toast.makeText(this, "Template tersimpan", Toast.LENGTH_SHORT).show()
-            finish()
         }
 
         val bmpToUpload = pendingLogoBitmap
@@ -1323,12 +1344,16 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
                     customAwal
                 }
                 runOnUiThread {
-                    if (isFinishing || isDestroyed) return@runOnUiThread
-                    simpanLokalDanSync(updated)
+                    if (isFinishing || isDestroyed) {
+                        sedangMenyimpan = false
+                        btnSimpan.isEnabled = true
+                        return@runOnUiThread
+                    }
+                    kirimKeD1DanCache(updated)
                 }
             }
         } else {
-            simpanLokalDanSync(customAwal)
+            kirimKeD1DanCache(customAwal)
         }
     }
 }
