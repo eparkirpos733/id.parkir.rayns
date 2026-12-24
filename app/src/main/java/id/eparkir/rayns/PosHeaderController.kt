@@ -16,9 +16,6 @@ class PosHeaderController(
 
     init {
         val density = rootView.resources.displayMetrics.density
-
-        // Top status bar inset ditangani oleh AppBarLayout (fitsSystemWindows="true")
-        // di activity_main.xml agar tidak double padding.
         tvBadge?.background = GradientDrawable().apply {
             cornerRadius = 99 * density
             setColor(Color.parseColor("#0C4A6E"))
