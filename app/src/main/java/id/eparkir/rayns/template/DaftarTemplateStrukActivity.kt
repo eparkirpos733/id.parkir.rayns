@@ -90,12 +90,27 @@ class DaftarTemplateStrukActivity : AppCompatActivity() {
 
     private fun prefsList() = getSharedPreferences("eparkir_template_list_$userScopeKey", MODE_PRIVATE)
 
+    private fun isItemAktif(item: ItemTemplateStruk, aktifId: String, aktifKode: String): Boolean {
+        return if (aktifId.isNotBlank()) {
+            item.id == aktifId
+        } else {
+            item.id == "bawaan_$aktifKode" || (item.isDefaultItem && item.jenisTemplate.kode == aktifKode)
+        }
+    }
+
     private fun muatDaftarLokal() {
         val aktifKode = templateStore.ambilTemplateAktif().kode
+        val aktifId = templateStore.ambilIdTemplateAktif()
+
         val baseItems = TemplateStrukKeluar.entries.map { enumVal ->
+            val itemId = "bawaan_${enumVal.kode}"
             val custom = templateStore.ambilCustomTemplate(enumVal)
+            val extra = templateStore.ambilExtraTemplate(itemId).takeIf {
+                prefsList().contains("extra_present_$itemId") || custom.extra != ExtraTemplateConfig()
+            } ?: custom.extra
+
             ItemTemplateStruk(
-                id = "bawaan_${enumVal.kode}",
+                id = itemId,
                 namaTemplate = enumVal.labelTampilan,
                 jenisTemplate = enumVal,
                 judul = custom.judul,
@@ -117,11 +132,12 @@ class DaftarTemplateStrukActivity : AppCompatActivity() {
                 tebalBody = custom.tebalBody,
                 tampilkanGaris = custom.tampilkanGaris,
                 footer = custom.footer,
-                isDefaultItem = enumVal.kode == aktifKode,
+                isDefaultItem = enumVal.kode == aktifKode && aktifId.isBlank(),
                 rataJudul = custom.rataJudul,
                 rataLabelLokasi = custom.rataLabelLokasi,
                 rataSubJudul = custom.rataSubJudul,
-                rataAlamat = custom.rataAlamat
+                rataAlamat = custom.rataAlamat,
+                extra = extra
             )
         }.toMutableList()
 
@@ -133,6 +149,9 @@ class DaftarTemplateStrukActivity : AppCompatActivity() {
                 val id = obj.optString("id").trim()
                 if (id.isBlank()) continue
                 val jenis = TemplateStrukKeluar.fromKode(obj.optString("jenisKode"))
+                val extra = ExtraTemplateConfig.fromJson(
+                    obj.optString("extraJson").ifBlank { templateStore.ambilExtraTemplate(id).toJson() }
+                )
                 baseItems.add(
                     ItemTemplateStruk(
                         id = id,
@@ -163,20 +182,26 @@ class DaftarTemplateStrukActivity : AppCompatActivity() {
                         rataJudul = PerataanTeksStruk.fromKode(obj.optString("rataJudul")),
                         rataLabelLokasi = PerataanTeksStruk.fromKode(obj.optString("rataLabelLokasi")),
                         rataSubJudul = PerataanTeksStruk.fromKode(obj.optString("rataSubJudul", PerataanTeksStruk.CENTER.kode)),
-                        rataAlamat = PerataanTeksStruk.fromKode(obj.optString("rataAlamat"))
+                        rataAlamat = PerataanTeksStruk.fromKode(obj.optString("rataAlamat")),
+                        extra = extra
                     )
                 )
             }
         } catch (_: Exception) {
         }
 
+        val normalized = baseItems.map { item ->
+            item.copy(isDefaultItem = isItemAktif(item, aktifId, aktifKode))
+        }
+
         daftarItem.clear()
-        daftarItem.addAll(baseItems)
+        daftarItem.addAll(normalized)
     }
 
     private fun simpanCustomItemsKeLokal(customOnly: List<ItemTemplateStruk>) {
         val arr = JSONArray()
         for (item in customOnly) {
+            templateStore.simpanExtraTemplate(item.id, item.extra)
             val obj = JSONObject().apply {
                 put("id", item.id)
                 put("namaTemplate", item.namaTemplate)
@@ -204,6 +229,7 @@ class DaftarTemplateStrukActivity : AppCompatActivity() {
                 put("rataLabelLokasi", item.rataLabelLokasi.kode)
                 put("rataSubJudul", item.rataSubJudul.kode)
                 put("rataAlamat", item.rataAlamat.kode)
+                put("extraJson", item.extra.toJson())
                 put("isDefaultItem", item.isDefaultItem)
             }
             arr.put(obj)
@@ -226,6 +252,7 @@ class DaftarTemplateStrukActivity : AppCompatActivity() {
                 val id = obj.optString("id").trim()
                 if (id.isBlank()) continue
                 val jenis = TemplateStrukKeluar.fromKode(obj.optString("jenis_kode"))
+                val extra = ExtraTemplateConfig.fromJson(obj.optString("extra_json", "{}"))
                 remoteCustom.add(
                     ItemTemplateStruk(
                         id = id,
@@ -259,7 +286,8 @@ class DaftarTemplateStrukActivity : AppCompatActivity() {
                         rataJudul = PerataanTeksStruk.fromKode(obj.optString("rata_judul")),
                         rataLabelLokasi = PerataanTeksStruk.fromKode(obj.optString("rata_label_lokasi")),
                         rataSubJudul = PerataanTeksStruk.fromKode(obj.optString("rata_sub_judul", PerataanTeksStruk.CENTER.kode)),
-                        rataAlamat = PerataanTeksStruk.fromKode(obj.optString("rata_alamat"))
+                        rataAlamat = PerataanTeksStruk.fromKode(obj.optString("rata_alamat")),
+                        extra = extra
                     )
                 )
             }
@@ -267,9 +295,15 @@ class DaftarTemplateStrukActivity : AppCompatActivity() {
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 if (activeObj != null) {
-                    val activeKode = activeObj.optString("active_template_kode").ifBlank { activeObj.optString("template_kode") }
+                    val activeId = activeObj.optString("active_template_id").trim()
+                    val activeKode = activeObj.optString("active_template_kode")
+                        .ifBlank { activeObj.optString("template_kode") }
+                    if (activeId.isNotBlank()) {
+                        templateStore.simpanIdTemplateAktif(activeId)
+                    }
                     if (activeKode.isNotBlank()) {
                         val tpl = TemplateStrukKeluar.fromKode(activeKode)
+                        val activeExtra = ExtraTemplateConfig.fromJson(activeObj.optString("extra_json", "{}"))
                         templateStore.simpanTemplateAktif(tpl)
                         templateStore.simpanCustomTemplate(
                             CustomTemplateStruk(
@@ -301,9 +335,13 @@ class DaftarTemplateStrukActivity : AppCompatActivity() {
                                 rataJudul = PerataanTeksStruk.fromKode(activeObj.optString("rata_judul")),
                                 rataLabelLokasi = PerataanTeksStruk.fromKode(activeObj.optString("rata_label_lokasi")),
                                 rataSubJudul = PerataanTeksStruk.fromKode(activeObj.optString("rata_sub_judul", PerataanTeksStruk.CENTER.kode)),
-                                rataAlamat = PerataanTeksStruk.fromKode(activeObj.optString("rata_alamat"))
+                                rataAlamat = PerataanTeksStruk.fromKode(activeObj.optString("rata_alamat")),
+                                extra = activeExtra
                             )
                         )
+                        if (activeId.isNotBlank()) {
+                            templateStore.simpanExtraTemplate(activeId, activeExtra)
+                        }
                     }
                 }
                 simpanCustomItemsKeLokal(remoteCustom)
@@ -374,6 +412,13 @@ class DaftarTemplateStrukActivity : AppCompatActivity() {
                 setPadding(0, dp(2), 0, 0)
             }
 
+            val tvExtra = TextView(this).apply {
+                text = "Kertas: ${item.extra.lebarKertasMm}mm • Copy: ${item.extra.jumlahCopy} • Garis: ${item.extra.karakterGaris}"
+                setTextColor(Color.parseColor("#64748B"))
+                textSize = 11f
+                setPadding(0, dp(2), 0, 0)
+            }
+
             val tvFooter = TextView(this).apply {
                 text = "Footer: ${item.footer.ifBlank { "-" }}"
                 setTextColor(Color.parseColor("#94A3B8"))
@@ -396,6 +441,7 @@ class DaftarTemplateStrukActivity : AppCompatActivity() {
             colText.addView(tvNama)
             colText.addView(tvJudul)
             colText.addView(tvMeta)
+            colText.addView(tvExtra)
             colText.addView(tvFooter)
             row.addView(colText)
             row.addView(badge)
@@ -443,11 +489,26 @@ class DaftarTemplateStrukActivity : AppCompatActivity() {
             rataJudul = item.rataJudul,
             rataLabelLokasi = item.rataLabelLokasi,
             rataSubJudul = item.rataSubJudul,
-            rataAlamat = item.rataAlamat
+            rataAlamat = item.rataAlamat,
+            extra = item.extra
         )
         templateStore.simpanTemplateAktif(item.jenisTemplate)
+        templateStore.simpanIdTemplateAktif(item.id)
         templateStore.simpanCustomTemplate(custom)
-        TemplateDbSyncClient.upsertActive(userScopeKey, custom.labelLokasi, custom, nowMillis)
+        templateStore.simpanExtraTemplate(item.id, item.extra)
+        prefsList().edit().putBoolean("extra_present_${item.id}", true).apply()
+
+        val payload = TemplateDbSyncClient.buildActivePayload(
+            lokasiKey = userScopeKey,
+            namaLokasi = custom.labelLokasi.ifBlank { item.namaTemplate },
+            custom = custom,
+            updatedAt = nowMillis,
+            activeTemplateId = item.id
+        )
+        syncExecutor.execute {
+            TemplateDbSyncClient.postActivePayload(userScopeKey, payload)
+        }
+
         muatDaftarLokal()
         renderDaftar()
         Toast.makeText(this, "Template ${item.namaTemplate} diaktifkan", Toast.LENGTH_SHORT).show()
@@ -481,6 +542,7 @@ class DaftarTemplateStrukActivity : AppCompatActivity() {
             putExtra("RATA_LABEL_LOKASI_TEMPLATE", item.rataLabelLokasi.kode)
             putExtra("RATA_SUB_JUDUL_TEMPLATE", item.rataSubJudul.kode)
             putExtra("RATA_ALAMAT_TEMPLATE", item.rataAlamat.kode)
+            putExtra("EXTRA_TEMPLATE_JSON", item.extra.toJson())
         }
         startActivity(intentEdit)
     }
@@ -497,10 +559,19 @@ class DaftarTemplateStrukActivity : AppCompatActivity() {
     private fun hapusItem(item: ItemTemplateStruk) {
         if (item.id.startsWith("bawaan_")) {
             templateStore.resetTemplateKeDefault(item.jenisTemplate)
-            TemplateDbSyncClient.deleteActive(userScopeKey)
+            templateStore.hapusExtraTemplate(item.id)
+            prefsList().edit().remove("extra_present_${item.id}").apply()
+            if (templateStore.ambilIdTemplateAktif() == item.id) {
+                templateStore.simpanIdTemplateAktif("")
+            }
         } else {
             val sisaCustom = daftarItem.filter { !it.id.startsWith("bawaan_") && it.id != item.id }
             simpanCustomItemsKeLokal(sisaCustom)
+            templateStore.hapusExtraTemplate(item.id)
+            prefsList().edit().remove("extra_present_${item.id}").apply()
+            if (templateStore.ambilIdTemplateAktif() == item.id) {
+                templateStore.simpanIdTemplateAktif("")
+            }
             TemplateDbSyncClient.deleteItem(userScopeKey, item.id)
         }
         muatDaftarLokal()
