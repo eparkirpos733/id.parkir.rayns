@@ -10,10 +10,14 @@ import android.view.Gravity
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import com.google.android.material.card.MaterialCardView
 import id.eparkir.rayns.PosHeaderController
 import id.eparkir.rayns.R
@@ -54,12 +58,14 @@ class DaftarPembayaranActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_daftar_pembayaran)
 
+        setupInsets()
+
         qrisStore = QrisConfigStore(this)
         perbaruiIdentitasUser()
         namaLokasiAsli = intent.getStringExtra("EXTRA_LOKASI_KEY")
             ?: intent.getStringExtra("NAMA_LOKASI")
             ?: ""
-        lokasiKeyAktif = sanitasiKeyFirebase(namaLokasiAsli)
+        lokasiKeyAktif = sanitasiKey(namaLokasiAsli)
 
         val subtitleHeader = if (namaLokasiAsli.isNotBlank()) {
             "$namaLokasiAsli • Pembayaran & QRIS"
@@ -90,6 +96,18 @@ class DaftarPembayaranActivity : AppCompatActivity() {
         sinkronDariDbApi()
     }
 
+    private fun setupInsets() {
+        val scroll = findViewById<ScrollView>(R.id.scrollDaftarBayar)
+        val baseBottom = scroll.paddingBottom
+        val extra = dp(12)
+        ViewCompat.setOnApplyWindowInsetsListener(scroll) { v, insets ->
+            val nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
+            v.updatePadding(bottom = baseBottom + nav.bottom + extra)
+            insets
+        }
+        ViewCompat.requestApplyInsets(scroll)
+    }
+
     override fun onResume() {
         super.onResume()
         perbaruiIdentitasUser()
@@ -107,10 +125,10 @@ class DaftarPembayaranActivity : AppCompatActivity() {
             operatorEmailAktif.isNotBlank() -> operatorEmailAktif
             else -> "guest"
         }
-        userKeyAktif = sanitasiKeyFirebase(raw)
+        userKeyAktif = sanitasiKey(raw)
     }
 
-    private fun sanitasiKeyFirebase(raw: String): String {
+    private fun sanitasiKey(raw: String): String {
         val cleaned = raw.trim()
             .replace(".", "_")
             .replace("$", "_")
@@ -118,15 +136,13 @@ class DaftarPembayaranActivity : AppCompatActivity() {
             .replace("[", "_")
             .replace("]", "_")
             .replace("/", "_")
+            .replace("@", "_")
         return cleaned.ifBlank { "default" }
     }
 
     private fun kunciQrisPerUser(): String = "${userKeyAktif}_$lokasiKeyAktif"
-
     private fun kunciLokasiScopedUser(): String = "${userKeyAktif}_$lokasiKeyAktif"
-
     private fun prefsList() = getSharedPreferences("eparkir_pembayaran_list_$userKeyAktif", MODE_PRIVATE)
-
     private fun prefsBayar() = getSharedPreferences("eparkir_pembayaran_pref_$userKeyAktif", MODE_PRIVATE)
 
     private fun muatDaftarLokal() {
@@ -268,21 +284,21 @@ class DaftarPembayaranActivity : AppCompatActivity() {
                                 .apply()
                         }
                         val scopedKey = "${targetUserKey}_$targetLokasi"
+                        val merchantRemote = defaultObj.optString("nama_merchant_qris").ifBlank { qrisStore.ambilNamaMerchant(scopedKey) }
+                        val base64Remote = defaultObj.optString("qris_base64").ifBlank { qrisStore.ambilQrisBase64(scopedKey) }
+                        val payloadRemote = defaultObj.optString("qris_payload_statis").ifBlank { qrisStore.ambilPayloadStatis(scopedKey) }
+                        val urlRemote = defaultObj.optString("qris_url").ifBlank { qrisStore.ambilQrisUrl(scopedKey) }
                         qrisStore.simpanQrisLokasi(
                             lokasiKey = scopedKey,
-                            namaMerchant = defaultObj.optString("nama_merchant_qris"),
-                            qrisBase64 = defaultObj.optString("qris_base64"),
-                            qrisPayloadStatis = defaultObj.optString(
-                                "qris_payload_statis",
-                                qrisStore.ambilPayloadStatis(scopedKey)
-                            ),
-                            qrisUrl = defaultObj.optString(
-                                "qris_url",
-                                qrisStore.ambilQrisUrl(scopedKey)
-                            )
+                            namaMerchant = merchantRemote,
+                            qrisBase64 = base64Remote,
+                            qrisPayloadStatis = payloadRemote,
+                            qrisUrl = urlRemote
                         )
                     }
-                    simpanTambahanKeLokal(remoteTambahan)
+                    if (remoteTambahan.isNotEmpty()) {
+                        simpanTambahanKeLokal(remoteTambahan)
+                    }
                     muatDaftarLokal()
                     renderDaftar()
                 }
@@ -305,14 +321,51 @@ class DaftarPembayaranActivity : AppCompatActivity() {
                     writer.write(payload.toString())
                     writer.flush()
                 }
-                val code = conn.responseCode
-                if (code !in 200..299) {
-                    conn.errorStream?.bufferedReader()?.use { it.readText() }
-                }
+                conn.responseCode
                 conn.disconnect()
             } catch (_: Exception) {
             }
         }.start()
+    }
+
+    private fun jadikanUtama(item: ItemPembayaranQris) {
+        val scopedKey = kunciQrisPerUser()
+        prefsBayar()
+            .edit()
+            .putString("metode_default_$lokasiKeyAktif", item.metode.kode)
+            .apply()
+
+        qrisStore.simpanQrisLokasi(
+            lokasiKey = scopedKey,
+            namaMerchant = item.namaMerchantQris,
+            qrisBase64 = item.qrisBase64,
+            qrisPayloadStatis = item.qrisPayloadStatis,
+            qrisUrl = item.qrisUrl
+        )
+
+        val adaQris = item.qrisBase64.isNotBlank() || item.qrisUrl.isNotBlank() || item.qrisPayloadStatis.isNotBlank()
+        kirimPostKeDbApi(
+            "/payments/default/upsert",
+            JSONObject().apply {
+                put("lokasi_key", kunciLokasiScopedUser())
+                put("user_key", userKeyAktif)
+                put("operator_uid", operatorUidAktif)
+                put("operator_email", operatorEmailAktif)
+                put("nama_lokasi", namaLokasiAsli)
+                put("nama_label", item.namaLabel)
+                put("metode_default", item.metode.kode)
+                put("nama_merchant_qris", item.namaMerchantQris)
+                put("qris_base64", item.qrisBase64)
+                put("qris_url", item.qrisUrl)
+                put("qris_payload_statis", item.qrisPayloadStatis)
+                put("qris_tersedia", if (adaQris) 1 else 0)
+                put("updated_at", System.currentTimeMillis())
+            }
+        )
+
+        muatDaftarLokal()
+        renderDaftar()
+        Toast.makeText(this, "\"${item.namaLabel}\" dijadikan utama", Toast.LENGTH_SHORT).show()
     }
 
     private fun renderDaftar() {
@@ -407,7 +460,7 @@ class DaftarPembayaranActivity : AppCompatActivity() {
             }
 
             val badge = TextView(this).apply {
-                text = if (item.isDefault) "UTAMA" else "EDIT / HAPUS"
+                text = if (item.isDefault) "UTAMA" else "PILIH / EDIT"
                 setTextColor(Color.parseColor("#7DD3FC"))
                 textSize = 10f
                 setTypeface(typeface, Typeface.BOLD)
@@ -428,13 +481,25 @@ class DaftarPembayaranActivity : AppCompatActivity() {
     }
 
     private fun tampilkanOpsiItem(item: ItemPembayaranQris) {
-        val opsi = arrayOf("Edit Pembayaran / QRIS", "Hapus Pembayaran / QRIS")
+        val opsi = if (item.isDefault) {
+            arrayOf("Edit Pembayaran / QRIS", "Reset Konfigurasi Utama")
+        } else {
+            arrayOf("Jadikan Pembayaran Utama", "Edit Pembayaran / QRIS", "Hapus Pembayaran / QRIS")
+        }
         AlertDialog.Builder(this)
             .setTitle(item.namaLabel)
             .setItems(opsi) { _, which ->
-                when (which) {
-                    0 -> bukaHalamanEdit(item)
-                    1 -> konfirmasiHapusItem(item)
+                if (item.isDefault) {
+                    when (which) {
+                        0 -> bukaHalamanEdit(item)
+                        1 -> konfirmasiHapusItem(item)
+                    }
+                } else {
+                    when (which) {
+                        0 -> jadikanUtama(item)
+                        1 -> bukaHalamanEdit(item)
+                        2 -> konfirmasiHapusItem(item)
+                    }
                 }
             }
             .show()
