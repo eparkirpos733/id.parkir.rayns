@@ -85,40 +85,144 @@
         </com.google.android.material.textfield.TextInputLayout>
     </LinearLayout>
 
-    <com.google.android.material.textfield.TextInputLayout
-        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:hint="Karakter Garis (mis. -, =, *, #)"
-        android:textColorHint="#94A3B8"
-        app:boxBackgroundColor="#0F172A"
-        app:boxStrokeColor="#334155">
+        android:orientation="horizontal">
 
-        <EditText
-            android:id="@+id/etKarakterGaris"
-            android:layout_width="match_parent"
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:inputType="text"
-            android:maxLength="2"
-            android:textColor="#F8FAFC"
-            android:textSize="13sp" />
-    </com.google.android.material.textfield.TextInputLayout>
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:hint="Karakter Garis (-, =, *, #)"
+            android:textColorHint="#94A3B8"
+            app:boxBackgroundColor="#0F172A"
+            app:boxStrokeColor="#334155">
+
+            <EditText
+                android:id="@+id/etKarakterGaris"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="text"
+                android:maxLength="2"
+                android:textColor="#F8FAFC"
+                android:textSize="13sp" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="3dp"
+            android:layout_weight="1"
+            android:hint="Spasi Footer (1-5)"
+            android:textColorHint="#94A3B8"
+            app:boxBackgroundColor="#0F172A"
+            app:boxStrokeColor="#334155">
+
+            <EditText
+                android:id="@+id/etSpasiFooter"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="number"
+                android:maxLength="1"
+                android:textColor="#F8FAFC"
+                android:textSize="13sp" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:hint="Spasi Baris (1-3)"
+            android:textColorHint="#94A3B8"
+            app:boxBackgroundColor="#0F172A"
+            app:boxStrokeColor="#334155">
+
+            <EditText
+                android:id="@+id/etSpasiBaris"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="number"
+                android:maxLength="1"
+                android:textColor="#F8FAFC"
+                android:textSize="13sp" />
+        </com.google.android.material.textfield.TextInputLayout>
+    </LinearLayout>
 
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
-        android:text="Aktif / Nonaktif Bagian Struk"
+        android:text="Aktif / Nonaktif Semua Kolom Struk"
         android:textColor="#38BDF8"
         android:textSize="12sp"
         android:textStyle="bold" />
 
     <com.google.android.material.switchmaterial.SwitchMaterial
-        android:id="@+id/swTampilkanGateInOut"
+        android:id="@+id/swTampilkanJudul"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
+        android:checked="true"
+        android:text="Tampilkan Judul / Header"
+        android:textColor="#E2E8F0"
+        android:textSize="13sp" />
+
+    <com.google.android.material.switchmaterial.SwitchMaterial
+        android:id="@+id/swTampilkanSubHeader"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:checked="true"
+        android:text="Tampilkan Sub Header"
+        android:textColor="#E2E8F0"
+        android:textSize="13sp" />
+
+    <com.google.android.material.switchmaterial.SwitchMaterial
+        android:id="@+id/swTampilkanLokasi"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:checked="true"
+        android:text="Tampilkan Lokasi / Gedung"
+        android:textColor="#E2E8F0"
+        android:textSize="13sp" />
+
+    <com.google.android.material.switchmaterial.SwitchMaterial
+        android:id="@+id/swTampilkanAlamat"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:checked="true"
+        android:text="Tampilkan Alamat"
+        android:textColor="#E2E8F0"
+        android:textSize="13sp" />
+
+    <com.google.android.material.switchmaterial.SwitchMaterial
+        android:id="@+id/swTampilkanSubJudul"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:checked="true"
+        android:text="Tampilkan Sub-Judul Dokumen"
+        android:textColor="#E2E8F0"
+        android:textSize="13sp" />
+
+    <com.google.android.material.switchmaterial.SwitchMaterial
+        android:id="@+id/swTampilkanTiket"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:checked="true"
+        android:text="Tampilkan Kode / ID Tiket"
+        android:textColor="#E2E8F0"
+        android:textSize="13sp" />
+
+    <com.google.android.material.switchmaterial.SwitchMaterial
+        android:id="@+id/swTampilkanGateInOut"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
         android:checked="true"
         android:text="Tampilkan Gate Masuk / Keluar"
         android:textColor="#E2E8F0"
@@ -138,7 +242,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:checked="true"
-        android:text="Tampilkan Plat Nomor"
+        android:text="Tampilkan Plat Nomor / Kendaraan"
         android:textColor="#E2E8F0"
         android:textSize="13sp" />
 
@@ -175,6 +279,15 @@
         android:layout_height="wrap_content"
         android:checked="true"
         android:text="Tampilkan Info Kartu / Saldo e-Money"
+        android:textColor="#E2E8F0"
+        android:textSize="13sp" />
+
+    <com.google.android.material.switchmaterial.SwitchMaterial
+        android:id="@+id/swTampilkanFooter"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:checked="true"
+        android:text="Tampilkan Footer Struk"
         android:textColor="#E2E8F0"
         android:textSize="13sp" />
 
