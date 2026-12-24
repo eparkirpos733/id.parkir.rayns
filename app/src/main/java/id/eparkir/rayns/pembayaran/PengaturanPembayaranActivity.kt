@@ -26,6 +26,7 @@ import id.eparkir.rayns.auth.WorkerApiAuth
 import id.eparkir.rayns.auth.WorkerApiConfig
 import id.eparkir.rayns.storage.FotoStorageClient
 import id.eparkir.rayns.storage.FotoType
+import id.eparkir.rayns.template.TemplateStrukStore
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -37,6 +38,7 @@ import java.util.UUID
 class PengaturanPembayaranActivity : BaseActivity() {
 
     private lateinit var qrisStore: QrisConfigStore
+    private lateinit var templateStore: TemplateStrukStore
     private var qrisBase64Sementara: String = ""
     private var qrisUrlSementara: String = ""
     private var sedangUploadQris: Boolean = false
@@ -73,6 +75,7 @@ class PengaturanPembayaranActivity : BaseActivity() {
         setupInsets()
 
         qrisStore = QrisConfigStore(this)
+        templateStore = TemplateStrukStore(this)
         perbaruiIdentitasUser()
         namaLokasiAsli = intent.getStringExtra("EXTRA_LOKASI_KEY")
             ?: intent.getStringExtra("NAMA_LOKASI")
@@ -471,6 +474,13 @@ class PengaturanPembayaranActivity : BaseActivity() {
                 simpanItemKeLokalDanCloud(newId, labelFinal, namaMerchant, payloadStatis, nowMillis, false)
             }
         }
+
+        templateStore.simpanSinkronisasiPembayaran(
+            lokasiKey = lokasiKeyAktif.ifBlank { "default" },
+            metodeDefault = metodeDefaultTerpilih,
+            namaMerchantQris = namaMerchant,
+            labelOverride = mapOf(metodeDefaultTerpilih to labelFinal)
+        )
 
         perbaruiPreviewQris(namaMerchant, qrisBase64Sementara, payloadStatis, qrisUrlSementara)
         Toast.makeText(this, "Pengaturan pembayaran tersimpan", Toast.LENGTH_SHORT).show()
