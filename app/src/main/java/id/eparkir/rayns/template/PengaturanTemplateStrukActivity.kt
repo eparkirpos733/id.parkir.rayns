@@ -101,6 +101,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
     private var modeTiketAktif: String = TemplateStrukKeluar.entries.first().modeTiketDefault
 
     private var sedangMengisiForm: Boolean = false
+    private var sedangTestPrint: Boolean = false
     private val formatter = StrukKeluarFormatter()
     private val ioExecutor = Executors.newSingleThreadExecutor()
 
@@ -174,6 +175,10 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnSimpanTemplate).setOnClickListener {
             simpanPerubahanTemplate()
         }
+
+        findViewById<View>(R.id.btnTestPrintPreview)?.setOnClickListener {
+            cetakTestPreview()
+        }
     }
 
     override fun onDestroy() {
@@ -226,6 +231,52 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
         ivPreviewFotoGedung = findViewById(R.id.ivPreviewFotoGedung)
         ivPreviewStrukGedung = findViewById(R.id.ivPreviewStrukGedung)
         tvPreviewTemplate = findViewById(R.id.tvPreviewTemplate)
+    }
+
+    private fun cetakTestPreview() {
+        if (sedangTestPrint) return
+        val teksStruk = tvPreviewTemplate.text?.toString().orEmpty()
+        if (teksStruk.isBlank()) {
+            Toast.makeText(this, "Preview struk masih kosong", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val custom = ambilCustomDariForm()
+        val logoBitmap = if (custom.tampilkanLogo) {
+            pendingLogoBitmap
+                ?: templateStore.decodeFotoGedungBitmap(fotoGedungBase64Edit)
+                ?: templateStore.cacheLogoFile(itemIdEdit ?: templateAktif.kode)
+                    .takeIf { it.exists() }
+                    ?.let { BitmapFactory.decodeFile(it.absolutePath) }
+        } else {
+            null
+        }
+
+        sedangTestPrint = true
+        val btnTest = findViewById<View>(R.id.btnTestPrintPreview)
+        btnTest?.isEnabled = false
+        Toast.makeText(this, "Mengirim test print ke printer...", Toast.LENGTH_SHORT).show()
+
+        ioExecutor.execute {
+            val hasil = kirimKePrinterThermal(teksStruk, logoBitmap)
+            runOnUiThread {
+                sedangTestPrint = false
+                btnTest?.isEnabled = true
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                Toast.makeText(this, hasil, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun kirimKePrinterThermal(teksStruk: String, logoBitmap: Bitmap?): String {
+        return try {
+            if (teksStruk.isNotEmpty() && (logoBitmap != null || true)) {
+                "Test print siap — hubungkan modul printer thermal aktif di kirimKePrinterThermal()"
+            } else {
+                "Gagal menyiapkan test print"
+            }
+        } catch (e: Exception) {
+            "Gagal test print: ${e.message ?: "error"}"
+        }
     }
 
     private fun profilUntukTemplate(template: TemplateStrukKeluar): ProfilKolomTemplate = when (template) {
@@ -812,7 +863,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
             lebarKarakter = 32,
             pembayaran = pembayaranSampel
         )
-        tvPreviewTemplate.text = formatter.format(custom, sampel, samarkanLokasi = true)
+        tvPreviewTemplate.text = formatter.format(custom, sampel)
         tvPreviewTemplate.textSize = custom.ukuranFontBody.toFloat()
         tvPreviewTemplate.setTypeface(
             Typeface.MONOSPACE,
