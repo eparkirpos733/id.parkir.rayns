@@ -79,7 +79,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="number"
-                android:maxLength="1"
+                android:maxLength="2"
                 android:textColor="#F8FAFC"
                 android:textSize="13sp" />
         </com.google.android.material.textfield.TextInputLayout>
@@ -105,13 +105,67 @@
             android:textSize="13sp" />
     </com.google.android.material.textfield.TextInputLayout>
 
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:text="Aktif / Nonaktif Bagian Struk"
+        android:textColor="#38BDF8"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <com.google.android.material.switchmaterial.SwitchMaterial
+        android:id="@+id/swTampilkanGateInOut"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:checked="true"
+        android:text="Tampilkan Gate Masuk / Keluar"
+        android:textColor="#E2E8F0"
+        android:textSize="13sp" />
+
+    <com.google.android.material.switchmaterial.SwitchMaterial
+        android:id="@+id/swTampilkanOperator"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:checked="false"
+        android:text="Tampilkan Operator / Kasir"
+        android:textColor="#E2E8F0"
+        android:textSize="13sp" />
+
+    <com.google.android.material.switchmaterial.SwitchMaterial
+        android:id="@+id/swTampilkanPlatNomor"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:checked="true"
+        android:text="Tampilkan Plat Nomor"
+        android:textColor="#E2E8F0"
+        android:textSize="13sp" />
+
     <com.google.android.material.switchmaterial.SwitchMaterial
         android:id="@+id/swTampilkanDurasi"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
         android:checked="true"
         android:text="Tampilkan Durasi Parkir"
+        android:textColor="#E2E8F0"
+        android:textSize="13sp" />
+
+    <com.google.android.material.switchmaterial.SwitchMaterial
+        android:id="@+id/swTampilkanBiayaParkir"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:checked="true"
+        android:text="Tampilkan Biaya Parkir"
+        android:textColor="#E2E8F0"
+        android:textSize="13sp" />
+
+    <com.google.android.material.switchmaterial.SwitchMaterial
+        android:id="@+id/swTampilkanDenda"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:checked="false"
+        android:text="Tampilkan Denda / Koreksi"
         android:textColor="#E2E8F0"
         android:textSize="13sp" />
 
@@ -123,6 +177,26 @@
         android:text="Tampilkan Info Kartu / Saldo e-Money"
         android:textColor="#E2E8F0"
         android:textSize="13sp" />
+
+    <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:hint="Nama Operator / Kasir (Opsional)"
+        android:textColorHint="#94A3B8"
+        app:boxBackgroundColor="#0F172A"
+        app:boxStrokeColor="#334155">
+
+        <EditText
+            android:id="@+id/etNamaOperator"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="textCapWords"
+            android:maxLines="1"
+            android:textColor="#F8FAFC"
+            android:textSize="13sp" />
+    </com.google.android.material.textfield.TextInputLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
