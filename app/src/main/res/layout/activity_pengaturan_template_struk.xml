@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/rootPengaturanTemplate"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#0F172A">
@@ -11,7 +12,7 @@
         android:orientation="vertical">
 
         <com.google.android.material.appbar.AppBarLayout
-            android:id="@+id/appBarAturTemplate"
+            android:id="@+id/appBarPengaturanTemplate"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="#0F172A"
@@ -22,7 +23,7 @@
         </com.google.android.material.appbar.AppBarLayout>
 
         <ScrollView
-            android:id="@+id/scrollAturTemplate"
+            android:id="@+id/scrollPengaturanTemplate"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
@@ -115,44 +116,6 @@
                                 android:textColor="#F8FAFC"
                                 android:textSize="14sp" />
                         </com.google.android.material.textfield.TextInputLayout>
-
-                        <!-- Gaya Huruf: Tebal & Ukuran Karakter -->
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <com.google.android.material.materialswitch.MaterialSwitch
-                                android:id="@+id/swHurufTebal"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:text="Huruf Tebal (Bold)"
-                                android:textColor="#F8FAFC"
-                                android:textSize="12sp" />
-
-                            <com.google.android.material.textfield.TextInputLayout
-                                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="8dp"
-                                android:layout_weight="1"
-                                android:hint="Ukuran Karakter"
-                                android:textColorHint="#94A3B8"
-                                app:boxBackgroundColor="#0F172A"
-                                app:boxStrokeColor="#334155">
-
-                                <AutoCompleteTextView
-                                    android:id="@+id/actvUkuranKarakter"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:inputType="none"
-                                    android:textColor="#F8FAFC"
-                                    android:textSize="13sp" />
-                            </com.google.android.material.textfield.TextInputLayout>
-                        </LinearLayout>
 
                         <TextView
                             android:layout_width="match_parent"
@@ -346,7 +309,7 @@
                                 android:textSize="13sp" />
                         </com.google.android.material.textfield.TextInputLayout>
 
-                        <!-- GATE & FORMAT TIKET -->
+                        <!-- ================= GATE & FORMAT TIKET ================= -->
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -453,11 +416,108 @@
                             </com.google.android.material.textfield.TextInputLayout>
                         </LinearLayout>
 
+                        <!-- ================= TYPOGRAPHY & GARIS ================= -->
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="14dp"
+                            android:text="Tipografi &amp; Garis Struk"
+                            android:textColor="#CBD5E1"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.textfield.TextInputLayout
+                                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginEnd="6dp"
+                                android:layout_weight="1"
+                                android:hint="Font Header (10-28)"
+                                android:textColorHint="#94A3B8"
+                                app:boxBackgroundColor="#0F172A"
+                                app:boxStrokeColor="#334155">
+
+                                <EditText
+                                    android:id="@+id/etFontHeader"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:inputType="number"
+                                    android:maxLength="2"
+                                    android:textColor="#F8FAFC"
+                                    android:textSize="13sp" />
+                            </com.google.android.material.textfield.TextInputLayout>
+
+                            <com.google.android.material.textfield.TextInputLayout
+                                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="6dp"
+                                android:layout_weight="1"
+                                android:hint="Font Body (10-28)"
+                                android:textColorHint="#94A3B8"
+                                app:boxBackgroundColor="#0F172A"
+                                app:boxStrokeColor="#334155">
+
+                                <EditText
+                                    android:id="@+id/etFontBody"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:inputType="number"
+                                    android:maxLength="2"
+                                    android:textColor="#F8FAFC"
+                                    android:textSize="13sp" />
+                            </com.google.android.material.textfield.TextInputLayout>
+                        </LinearLayout>
+
+                        <com.google.android.material.switchmaterial.SwitchMaterial
+                            android:id="@+id/swTampilkanLogo"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:checked="true"
+                            android:text="Tampilkan Logo / Foto Gedung"
+                            android:textColor="#E2E8F0"
+                            android:textSize="13sp" />
+
+                        <com.google.android.material.switchmaterial.SwitchMaterial
+                            android:id="@+id/swTebalHeader"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:text="Bold Header Struk"
+                            android:textColor="#E2E8F0"
+                            android:textSize="13sp" />
+
+                        <com.google.android.material.switchmaterial.SwitchMaterial
+                            android:id="@+id/swTebalBody"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:checked="false"
+                            android:text="Bold Isi / Body Struk"
+                            android:textColor="#E2E8F0"
+                            android:textSize="13sp" />
+
+                        <com.google.android.material.switchmaterial.SwitchMaterial
+                            android:id="@+id/swTampilkanGaris"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:text="Tampilkan Garis Pemisah"
+                            android:textColor="#E2E8F0"
+                            android:textSize="13sp" />
+
+                        <!-- ================= FOTO GEDUNG / LOGO ================= -->
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
-                            android:text="Foto Gedung / Lokasi (Opsional)"
+                            android:text="Foto Gedung / Logo (Opsional)"
                             android:textColor="#CBD5E1"
                             android:textSize="12sp"
                             android:textStyle="bold" />
@@ -621,7 +681,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:textColor="#E2E8F0"
-                                android:textSize="11sp"
+                                android:textSize="12sp"
                                 android:typeface="monospace" />
                         </LinearLayout>
                     </LinearLayout>
