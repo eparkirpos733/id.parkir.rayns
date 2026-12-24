@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.Gravity
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.AutoCompleteTextView
@@ -87,6 +88,8 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
     private lateinit var swTampilkanFooter: SwitchMaterial
 
     private lateinit var etNamaOperator: EditText
+    private lateinit var etLabelMasuk: EditText
+    private lateinit var etLabelKeluar: EditText
     private lateinit var etLabelGateMasuk: EditText
     private lateinit var etLabelGateKeluar: EditText
     private lateinit var etLabelOperator: EditText
@@ -272,6 +275,8 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
         swTampilkanFooter = findViewById(R.id.swTampilkanFooter)
 
         etNamaOperator = findViewById(R.id.etNamaOperator)
+        etLabelMasuk = findViewById(R.id.etLabelMasuk)
+        etLabelKeluar = findViewById(R.id.etLabelKeluar)
         etLabelGateMasuk = findViewById(R.id.etLabelGateMasuk)
         etLabelGateKeluar = findViewById(R.id.etLabelGateKeluar)
         etLabelOperator = findViewById(R.id.etLabelOperator)
@@ -328,6 +333,8 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
         swTampilkanFooter.isChecked = extra.tampilkanFooter
 
         etNamaOperator.setText(extra.namaOperatorDefault)
+        etLabelMasuk.setText(extra.labelMasuk)
+        etLabelKeluar.setText(extra.labelKeluar)
         etLabelGateMasuk.setText(extra.labelGateMasuk)
         etLabelGateKeluar.setText(extra.labelGateKeluar)
         etLabelOperator.setText(extra.labelOperator)
@@ -426,11 +433,11 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
 
     private fun profilUntukTemplate(template: TemplateStrukKeluar): ProfilKolomTemplate = when (template) {
         TemplateStrukKeluar.MALL_MODE_1 -> ProfilKolomTemplate(
-            deskripsiMode = "Semua kolom terbuka • Mall 1: sub-header, sub-judul, gate in/out, prefix/mode tiket, saldo e-Money.",
+            deskripsiMode = "Semua kolom terbuka • Mall 1: sub-header, label masuk/keluar, gate in/out, saldo e-Money.",
             hintLabelTiket = "Mis. ID Tiket"
         )
         TemplateStrukKeluar.MALL_MODE_2 -> ProfilKolomTemplate(
-            deskripsiMode = "Semua kolom terbuka • Mall 2: nomor nota, garis pemisah, dan sisa saldo kartu.",
+            deskripsiMode = "Semua kolom terbuka • Mall 2: nomor nota, label masuk/keluar, sisa saldo kartu.",
             hintLabelTiket = "Mis. No. Nota"
         )
         TemplateStrukKeluar.MALL_MODE_4 -> ProfilKolomTemplate(
@@ -448,7 +455,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
             hintFooter = "Catatan verifikasi koreksi / denda"
         )
         else -> ProfilKolomTemplate(
-            deskripsiMode = "Semua kolom terbuka • Mode ${template.labelTampilan} aktif (semua switch on/off tersedia)."
+            deskripsiMode = "Semua kolom terbuka • Mode ${template.labelTampilan} aktif (semua switch & label tersedia)."
         )
     }
 
@@ -701,7 +708,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
             etKodeGateTemplate, etLabelTiketTemplate, etPrefixTiketTemplate,
             etFontHeader, etFontBody, etFooterTemplate,
             etJumlahCopy, etFeedLines, etKarakterGaris, etSpasiFooter, etSpasiBaris,
-            etNamaOperator, etLabelGateMasuk, etLabelGateKeluar, etLabelOperator,
+            etNamaOperator, etLabelMasuk, etLabelKeluar, etLabelGateMasuk, etLabelGateKeluar, etLabelOperator,
             etLabelPlatNomor, etLabelDurasi, etLabelBiayaParkir, etLabelDenda, etCatatanDenda
         ).forEach { it.addTextChangedListener(watcherUmum) }
 
@@ -844,6 +851,8 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
             tampilkanDenda = swTampilkanDenda.isChecked,
             tampilkanInfoKartu = swTampilkanInfoKartu.isChecked,
             namaOperatorDefault = etNamaOperator.text?.toString()?.trim().orEmpty(),
+            labelMasuk = etLabelMasuk.text?.toString()?.trim().orEmpty().ifBlank { "Masuk" },
+            labelKeluar = etLabelKeluar.text?.toString()?.trim().orEmpty().ifBlank { "Keluar" },
             labelGateMasuk = etLabelGateMasuk.text?.toString()?.trim().orEmpty().ifBlank { extraAktif.labelGateMasuk },
             labelGateKeluar = etLabelGateKeluar.text?.toString()?.trim().orEmpty().ifBlank { extraAktif.labelGateKeluar },
             labelOperator = etLabelOperator.text?.toString()?.trim().orEmpty().ifBlank { extraAktif.labelOperator },
@@ -951,6 +960,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
         val nowStr = SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale("id", "ID")).format(Date())
         val contohKode = if (custom.modeGenerateTiket == "ANGKA") "${custom.prefixTiket}000123" else "${custom.prefixTiket}A1B2C3"
         val biayaSampel = if (custom.extra.tampilkanBiayaParkir) 3000L else 0L
+        val dendaSampel = if (custom.extra.tampilkanDenda) 5000L else 0L
         val pembayaranSampel = when (custom.template) {
             TemplateStrukKeluar.MALL_MODE_1,
             TemplateStrukKeluar.MALL_MODE_2,
@@ -960,18 +970,20 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
                 metode = MetodePembayaranKeluar.UANG_ELEKTRONIK,
                 nomorKartu = "603298******1234",
                 saldoAwal = 50000L,
-                saldoTersisa = 50000L - biayaSampel
+                saldoTersisa = (50000L - (biayaSampel + dendaSampel)).coerceAtLeast(0L)
             )
             else -> DetailPembayaranKeluar()
         }
-        val gatePendek = custom.kodeGate.ifBlank { "GATE-OUT" }
-            .let { if (it.length > 10) it.take(10).trim() else it }
+        val gateMasuk = custom.kodeGate.ifBlank { "GATE-01" }.take(12).trim()
+        val gateKeluar = custom.extra.gateKeluarDefault.ifBlank {
+            if (gateMasuk.equals("GATE-01", ignoreCase = true)) "GATE-02" else "GATE-OUT"
+        }.take(12).trim()
         val lebarChars = if (custom.extra.lebarKertasMm == 80) 48 else 32
         val sampel = DataStrukKeluar(
             namaLokasi = custom.labelLokasi,
             alamatLokasi = custom.alamatGedung,
-            kodeGate = gatePendek,
-            gateKeluar = gatePendek,
+            kodeGate = gateMasuk,
+            gateKeluar = gateKeluar,
             namaOperator = custom.extra.namaOperatorDefault.ifBlank {
                 if (custom.extra.tampilkanOperator) "Kasir" else ""
             },
@@ -983,12 +995,15 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
             waktuKeluar = nowStr,
             durasiTeks = if (custom.extra.tampilkanDurasi) "1 Jam" else "",
             biayaParkir = biayaSampel,
-            biayaDenda = if (custom.extra.tampilkanDenda) 5000L else 0L,
+            biayaDenda = dendaSampel,
             lebarKarakter = lebarChars,
             pembayaran = pembayaranSampel
         )
         tvPreviewTemplate.text = formatter.format(custom, sampel)
         tvPreviewTemplate.textSize = custom.ukuranFontBody.toFloat()
+        tvPreviewTemplate.gravity = Gravity.START
+        tvPreviewTemplate.includeFontPadding = false
+        tvPreviewTemplate.letterSpacing = 0f
         tvPreviewTemplate.setLineSpacing(4f * resources.displayMetrics.density, 1.2f)
         tvPreviewTemplate.setTypeface(
             Typeface.MONOSPACE,
