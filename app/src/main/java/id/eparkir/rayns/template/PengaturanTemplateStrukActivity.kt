@@ -21,6 +21,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import com.google.android.material.switchmaterial.SwitchMaterial
+import com.google.android.material.textfield.TextInputLayout
 import id.eparkir.rayns.PosHeaderController
 import id.eparkir.rayns.R
 import id.eparkir.rayns.pembayaran.DetailPembayaranKeluar
@@ -35,6 +36,22 @@ import java.util.Locale
 import java.util.concurrent.Executors
 
 class PengaturanTemplateStrukActivity : AppCompatActivity() {
+
+    private data class ProfilKolomTemplate(
+        val deskripsiMode: String,
+        val tampilkanLabelLokasi: Boolean = true,
+        val tampilkanAlamat: Boolean = true,
+        val tampilkanSubJudul: Boolean = false,
+        val tampilkanGate: Boolean = true,
+        val tampilkanPrefixModeTiket: Boolean = true,
+        val tampilkanGaris: Boolean = true,
+        val tampilkanFotoGedung: Boolean = true,
+        val tampilkanFooter: Boolean = true,
+        val hintJudul: String = "Judul bagian atas struk",
+        val hintGate: String = "Mis. GATE-MOTOR / PINTU-MASUK-MOTOR",
+        val hintLabelTiket: String = "Mis. ID Tiket / No. Resi / No. Karcis",
+        val hintFooter: String = "Pesan penutup di bagian bawah struk"
+    )
 
     private lateinit var templateStore: TemplateStrukStore
 
@@ -211,25 +228,166 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
         tvPreviewTemplate = findViewById(R.id.tvPreviewTemplate)
     }
 
-    private fun terapkanVisibilitasKolom(template: TemplateStrukKeluar) {
-        val isMall = template.name.startsWith("MALL_") || template == TemplateStrukKeluar.MALL_KOMERSIAL
-        val isRuko = template.name.startsWith("RUKO_")
-        val isGedung = template.name.startsWith("GEDUNG_")
-        val isRingkas = template.ringkas || template == TemplateStrukKeluar.PASAR_RAKYAT
-        val isKoreksi = template == TemplateStrukKeluar.KOREKSI_DENDA_TIKET
+    private fun profilUntukTemplate(template: TemplateStrukKeluar): ProfilKolomTemplate = when (template) {
+        TemplateStrukKeluar.STANDAR_POS -> ProfilKolomTemplate(
+            deskripsiMode = "Fokus header, gate POS, tiket, dan ringkasan pembayaran standar.",
+            tampilkanAlamat = false,
+            tampilkanSubJudul = false,
+            tampilkanGate = true,
+            tampilkanPrefixModeTiket = false,
+            tampilkanGaris = true,
+            tampilkanFotoGedung = true
+        )
+        TemplateStrukKeluar.MALL_MODE_1 -> ProfilKolomTemplate(
+            deskripsiMode = "Mall 1: sub-judul dokumen, gate in/out, prefix/mode tiket, dan saldo e-Money.",
+            tampilkanAlamat = false,
+            tampilkanSubJudul = true,
+            tampilkanGate = true,
+            tampilkanPrefixModeTiket = true,
+            tampilkanGaris = false,
+            tampilkanFotoGedung = true,
+            hintLabelTiket = "Mis. ID Tiket"
+        )
+        TemplateStrukKeluar.MALL_MODE_2 -> ProfilKolomTemplate(
+            deskripsiMode = "Mall 2: fokus nomor nota, garis tipis, dan sisa saldo kartu.",
+            tampilkanAlamat = true,
+            tampilkanSubJudul = true,
+            tampilkanGate = true,
+            tampilkanPrefixModeTiket = true,
+            tampilkanGaris = true,
+            tampilkanFotoGedung = true,
+            hintLabelTiket = "Mis. No. Nota"
+        )
+        TemplateStrukKeluar.MALL_MODE_3 -> ProfilKolomTemplate(
+            deskripsiMode = "Mall 3: rincian sewa, pajak/denda, dan total per gate.",
+            tampilkanLabelLokasi = false,
+            tampilkanAlamat = true,
+            tampilkanSubJudul = true,
+            tampilkanGate = true,
+            tampilkanPrefixModeTiket = true,
+            tampilkanGaris = false,
+            tampilkanFotoGedung = false
+        )
+        TemplateStrukKeluar.MALL_MODE_4 -> ProfilKolomTemplate(
+            deskripsiMode = "Mall 4: ticket no, pos keluar, kendaraan, dan info kartu.",
+            tampilkanLabelLokasi = false,
+            tampilkanAlamat = false,
+            tampilkanSubJudul = true,
+            tampilkanGate = true,
+            tampilkanPrefixModeTiket = true,
+            tampilkanGaris = false,
+            tampilkanFotoGedung = true,
+            hintLabelTiket = "Mis. Ticket No"
+        )
+        TemplateStrukKeluar.MALL_KOMERSIAL,
+        TemplateStrukKeluar.GEDUNG_PERKANTORAN -> ProfilKolomTemplate(
+            deskripsiMode = "Komersial/Perkantoran: alamat gedung, garis pemisah, dan logo.",
+            tampilkanAlamat = true,
+            tampilkanSubJudul = true,
+            tampilkanGate = true,
+            tampilkanPrefixModeTiket = false,
+            tampilkanGaris = true,
+            tampilkanFotoGedung = true
+        )
+        TemplateStrukKeluar.RUKO_MODE_1,
+        TemplateStrukKeluar.RUKO_MODE_2,
+        TemplateStrukKeluar.RUKO_MODE_3,
+        TemplateStrukKeluar.RUKO_MODE_4,
+        TemplateStrukKeluar.RUKO_MODE_5 -> ProfilKolomTemplate(
+            deskripsiMode = "Ruko: fokus nopol, gerbang masuk/keluar, prefix tiket, dan tarif.",
+            tampilkanLabelLokasi = false,
+            tampilkanAlamat = true,
+            tampilkanSubJudul = false,
+            tampilkanGate = true,
+            tampilkanPrefixModeTiket = true,
+            tampilkanGaris = true,
+            tampilkanFotoGedung = false
+        )
+        TemplateStrukKeluar.GEDUNG_MODE_1,
+        TemplateStrukKeluar.GEDUNG_MODE_2,
+        TemplateStrukKeluar.GEDUNG_MODE_3,
+        TemplateStrukKeluar.GEDUNG_MODE_4 -> ProfilKolomTemplate(
+            deskripsiMode = "Gedung: sub-judul dokumen, alamat gedung, tanpa garis pemisah.",
+            tampilkanLabelLokasi = false,
+            tampilkanAlamat = true,
+            tampilkanSubJudul = true,
+            tampilkanGate = template != TemplateStrukKeluar.GEDUNG_MODE_1,
+            tampilkanPrefixModeTiket = false,
+            tampilkanGaris = false,
+            tampilkanFotoGedung = true
+        )
+        TemplateStrukKeluar.BANK_KCP -> ProfilKolomTemplate(
+            deskripsiMode = "Bank KCP: identitas cabang, alamat, dan garis bingkai penuh.",
+            tampilkanAlamat = true,
+            tampilkanSubJudul = false,
+            tampilkanGate = true,
+            tampilkanPrefixModeTiket = false,
+            tampilkanGaris = true,
+            tampilkanFotoGedung = false
+        )
+        TemplateStrukKeluar.UNIVERSITAS,
+        TemplateStrukKeluar.KAMPUS_SEKOLAH,
+        TemplateStrukKeluar.RUMAH_SAKIT_KLINIK -> ProfilKolomTemplate(
+            deskripsiMode = "Institusi: identitas unit, denda/tarif, tanpa prefix kode tiket.",
+            tampilkanAlamat = true,
+            tampilkanSubJudul = false,
+            tampilkanGate = true,
+            tampilkanPrefixModeTiket = false,
+            tampilkanGaris = true,
+            tampilkanFotoGedung = true,
+            hintFooter = "Pesan imbauan area (mis. Hati-hati di jalan)"
+        )
+        TemplateStrukKeluar.RINGKAS_KASIR,
+        TemplateStrukKeluar.RUMAH_MAKAN,
+        TemplateStrukKeluar.TOKO_MAINAN,
+        TemplateStrukKeluar.PASAR_RAKYAT -> ProfilKolomTemplate(
+            deskripsiMode = "Ringkas: hanya kolom inti kasir agar cetak cepat & hemat kertas.",
+            tampilkanLabelLokasi = false,
+            tampilkanAlamat = false,
+            tampilkanSubJudul = false,
+            tampilkanGate = false,
+            tampilkanPrefixModeTiket = true,
+            tampilkanGaris = true,
+            tampilkanFotoGedung = false
+        )
+        TemplateStrukKeluar.KOREKSI_DENDA_TIKET -> ProfilKolomTemplate(
+            deskripsiMode = "Koreksi/Denda: khusus rekap biaya parkir, denda/koreksi, dan catatan.",
+            tampilkanLabelLokasi = false,
+            tampilkanAlamat = false,
+            tampilkanSubJudul = true,
+            tampilkanGate = true,
+            tampilkanPrefixModeTiket = false,
+            tampilkanGaris = true,
+            tampilkanFotoGedung = false,
+            hintFooter = "Catatan verifikasi koreksi / denda"
+        )
+    }
 
+    private fun terapkanVisibilitasKolom(template: TemplateStrukKeluar) {
+        val profil = profilUntukTemplate(template)
+
+        findViewById<TextView>(R.id.tvDeskripsiModeTemplate)?.text = profil.deskripsiMode
+        findViewById<View>(R.id.groupFieldLabelLokasi)?.visibility =
+            if (profil.tampilkanLabelLokasi) View.VISIBLE else View.GONE
         findViewById<View>(R.id.groupFieldAlamat)?.visibility =
-            if (isRingkas || isKoreksi) View.GONE else View.VISIBLE
+            if (profil.tampilkanAlamat) View.VISIBLE else View.GONE
         findViewById<View>(R.id.groupFieldSubJudul)?.visibility =
-            if (isMall || isGedung || isKoreksi) View.VISIBLE else View.GONE
+            if (profil.tampilkanSubJudul) View.VISIBLE else View.GONE
         findViewById<View>(R.id.groupFieldGate)?.visibility =
-            if (template == TemplateStrukKeluar.GEDUNG_MODE_1 || isRingkas) View.GONE else View.VISIBLE
+            if (profil.tampilkanGate) View.VISIBLE else View.GONE
         findViewById<View>(R.id.groupPrefixModeTiket)?.visibility =
-            if (isMall || isRuko || isRingkas) View.VISIBLE else View.GONE
+            if (profil.tampilkanPrefixModeTiket) View.VISIBLE else View.GONE
         swTampilkanGaris.visibility =
-            if (isGedung) View.GONE else View.VISIBLE
+            if (profil.tampilkanGaris) View.VISIBLE else View.GONE
         findViewById<View>(R.id.groupBlokFotoGedung)?.visibility =
-            if (isKoreksi) View.GONE else View.VISIBLE
+            if (profil.tampilkanFotoGedung) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.groupFormFooter)?.visibility =
+            if (profil.tampilkanFooter) View.VISIBLE else View.GONE
+
+        (etJudulTemplate.parent?.parent as? TextInputLayout)?.hint = profil.hintJudul
+        (etKodeGateTemplate.parent?.parent as? TextInputLayout)?.hint = profil.hintGate
+        (etLabelTiketTemplate.parent?.parent as? TextInputLayout)?.hint = profil.hintLabelTiket
+        (etFooterTemplate.parent?.parent as? TextInputLayout)?.hint = profil.hintFooter
     }
 
     private fun bacaIntentAwal() {
@@ -333,7 +491,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
             if (!sedangMengisiForm) {
                 val custom = templateStore.ambilCustomTemplate(dipilih)
                 sedangMengisiForm = true
-                if (etNamaTemplate.text.isNullOrBlank()) etNamaTemplate.setText(dipilih.labelTampilan)
+                etNamaTemplate.setText(dipilih.labelTampilan)
                 etJudulTemplate.setText(custom.judul)
                 etLabelLokasiTemplate.setText(custom.labelLokasi)
                 etSubJudulTemplate.setText(custom.subJudulDokumen)
@@ -495,12 +653,23 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
     }
 
     private fun ambilCustomDariForm(): CustomTemplateStruk {
-        val prefixNormal = templateStore.normalisasiPrefixTiket(
-            etPrefixTiketTemplate.text?.toString(),
-            templateAktif.prefixTiketDefault
-        )
+        val profil = profilUntukTemplate(templateAktif)
+        val tersimpan = templateStore.ambilCustomTemplate(templateAktif)
+
+        val prefixNormal = if (profil.tampilkanPrefixModeTiket) {
+            templateStore.normalisasiPrefixTiket(
+                etPrefixTiketTemplate.text?.toString(),
+                templateAktif.prefixTiketDefault
+            )
+        } else {
+            tersimpan.prefixTiket
+        }
         val modeRaw = actvModeTiketTemplate.text?.toString().orEmpty().ifBlank { modeTiketAktif }
-        val modeNormal = templateStore.normalisasiModeTiket(modeRaw)
+        val modeNormal = if (profil.tampilkanPrefixModeTiket) {
+            templateStore.normalisasiModeTiket(modeRaw)
+        } else {
+            tersimpan.modeGenerateTiket
+        }
         modeTiketAktif = modeNormal
 
         val fontHeader = templateStore.normalisasiFontSize(etFontHeader.text.toString().toIntOrNull() ?: 16, 16)
@@ -509,24 +678,28 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
         return CustomTemplateStruk(
             template = templateAktif,
             judul = etJudulTemplate.text.toString().trim(),
-            labelLokasi = etLabelLokasiTemplate.text.toString().trim(),
-            subJudulDokumen = etSubJudulTemplate.text.toString().trim(),
-            alamatGedung = alamatGedungEdit.trim(),
-            kodeGate = etKodeGateTemplate.text.toString().trim().uppercase(Locale.ROOT).ifBlank { templateAktif.kodeGateDefault },
+            labelLokasi = if (profil.tampilkanLabelLokasi) etLabelLokasiTemplate.text.toString().trim() else tersimpan.labelLokasi,
+            subJudulDokumen = if (profil.tampilkanSubJudul) etSubJudulTemplate.text.toString().trim() else tersimpan.subJudulDokumen,
+            alamatGedung = if (profil.tampilkanAlamat) alamatGedungEdit.trim() else tersimpan.alamatGedung,
+            kodeGate = if (profil.tampilkanGate) {
+                etKodeGateTemplate.text.toString().trim().uppercase(Locale.ROOT).ifBlank { templateAktif.kodeGateDefault }
+            } else {
+                tersimpan.kodeGate
+            },
             labelTiket = etLabelTiketTemplate.text.toString().trim().ifBlank { templateAktif.labelTiketDefault },
             prefixTiket = prefixNormal,
             modeGenerateTiket = modeNormal,
             catatanTambahan = "",
-            fotoGedungBase64 = fotoGedungBase64Edit,
-            fotoGedungUrl = fotoGedungUrlEdit,
-            fotoGedungFileId = fotoGedungFileIdEdit,
-            tampilkanLogo = swTampilkanLogo.isChecked,
+            fotoGedungBase64 = if (profil.tampilkanFotoGedung) fotoGedungBase64Edit else tersimpan.fotoGedungBase64,
+            fotoGedungUrl = if (profil.tampilkanFotoGedung) fotoGedungUrlEdit else tersimpan.fotoGedungUrl,
+            fotoGedungFileId = if (profil.tampilkanFotoGedung) fotoGedungFileIdEdit else tersimpan.fotoGedungFileId,
+            tampilkanLogo = if (profil.tampilkanFotoGedung) swTampilkanLogo.isChecked else false,
             ukuranFontHeader = fontHeader,
             ukuranFontBody = fontBody,
             tebalHeader = swTebalHeader.isChecked,
             tebalBody = swTebalBody.isChecked,
-            tampilkanGaris = swTampilkanGaris.isChecked,
-            footer = etFooterTemplate.text.toString().trim(),
+            tampilkanGaris = if (profil.tampilkanGaris) swTampilkanGaris.isChecked else tersimpan.tampilkanGaris,
+            footer = if (profil.tampilkanFooter) etFooterTemplate.text.toString().trim() else tersimpan.footer,
             rataJudul = rataJudul,
             rataLabelLokasi = rataLabelLokasi,
             rataSubJudul = rataSubJudul,
@@ -535,6 +708,15 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
     }
 
     private fun perbaruiPreviewFotoGedung() {
+        val profil = profilUntukTemplate(templateAktif)
+        if (!profil.tampilkanFotoGedung) {
+            ivPreviewFotoGedung.setImageDrawable(null)
+            ivPreviewFotoGedung.visibility = View.GONE
+            ivPreviewStrukGedung.setImageDrawable(null)
+            ivPreviewStrukGedung.visibility = View.GONE
+            return
+        }
+
         val showLogo = swTampilkanLogo.isChecked
         val localBmp = pendingLogoBitmap ?: templateStore.decodeFotoGedungBitmap(fotoGedungBase64Edit)
         if (localBmp != null) {
