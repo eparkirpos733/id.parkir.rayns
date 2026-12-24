@@ -53,6 +53,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
 
     private lateinit var etNamaTemplate: EditText
     private lateinit var etJudulTemplate: EditText
+    private lateinit var etSubHeaderTemplate: EditText
     private lateinit var etLabelLokasiTemplate: EditText
     private lateinit var etSubJudulTemplate: EditText
     private lateinit var etAlamatGedungTemplate: EditText
@@ -67,6 +68,15 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
     private lateinit var etJumlahCopy: EditText
     private lateinit var etFeedLines: EditText
     private lateinit var etKarakterGaris: EditText
+    private lateinit var etSpasiFooter: EditText
+    private lateinit var etSpasiBaris: EditText
+
+    private lateinit var swTampilkanJudul: SwitchMaterial
+    private lateinit var swTampilkanSubHeader: SwitchMaterial
+    private lateinit var swTampilkanLokasi: SwitchMaterial
+    private lateinit var swTampilkanAlamat: SwitchMaterial
+    private lateinit var swTampilkanSubJudul: SwitchMaterial
+    private lateinit var swTampilkanTiket: SwitchMaterial
     private lateinit var swTampilkanGateInOut: SwitchMaterial
     private lateinit var swTampilkanOperator: SwitchMaterial
     private lateinit var swTampilkanPlatNomor: SwitchMaterial
@@ -74,6 +84,8 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
     private lateinit var swTampilkanBiayaParkir: SwitchMaterial
     private lateinit var swTampilkanDenda: SwitchMaterial
     private lateinit var swTampilkanInfoKartu: SwitchMaterial
+    private lateinit var swTampilkanFooter: SwitchMaterial
+
     private lateinit var etNamaOperator: EditText
     private lateinit var etLabelGateMasuk: EditText
     private lateinit var etLabelGateKeluar: EditText
@@ -91,6 +103,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
 
     private lateinit var actvPilihTemplate: AutoCompleteTextView
     private lateinit var actvRataJudul: AutoCompleteTextView
+    private lateinit var actvRataSubHeader: AutoCompleteTextView
     private lateinit var actvRataLabelLokasi: AutoCompleteTextView
     private lateinit var actvRataSubJudul: AutoCompleteTextView
     private lateinit var actvRataAlamat: AutoCompleteTextView
@@ -113,6 +126,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
     private var extraAktif: ExtraTemplateConfig = ExtraTemplateConfig()
 
     private var rataJudul: PerataanTeksStruk = PerataanTeksStruk.LEFT
+    private var rataSubHeader: PerataanTeksStruk = PerataanTeksStruk.CENTER
     private var rataLabelLokasi: PerataanTeksStruk = PerataanTeksStruk.LEFT
     private var rataSubJudul: PerataanTeksStruk = PerataanTeksStruk.CENTER
     private var rataAlamat: PerataanTeksStruk = PerataanTeksStruk.LEFT
@@ -224,6 +238,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
     private fun bindViews() {
         etNamaTemplate = findViewById(R.id.etNamaTemplate)
         etJudulTemplate = findViewById(R.id.etJudulTemplate)
+        etSubHeaderTemplate = findViewById(R.id.etSubHeaderTemplate)
         etLabelLokasiTemplate = findViewById(R.id.etLabelLokasiTemplate)
         etSubJudulTemplate = findViewById(R.id.etSubJudulTemplate)
         etAlamatGedungTemplate = findViewById(R.id.etAlamatGedungTemplate)
@@ -238,6 +253,15 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
         etJumlahCopy = findViewById(R.id.etJumlahCopy)
         etFeedLines = findViewById(R.id.etFeedLines)
         etKarakterGaris = findViewById(R.id.etKarakterGaris)
+        etSpasiFooter = findViewById(R.id.etSpasiFooter)
+        etSpasiBaris = findViewById(R.id.etSpasiBaris)
+
+        swTampilkanJudul = findViewById(R.id.swTampilkanJudul)
+        swTampilkanSubHeader = findViewById(R.id.swTampilkanSubHeader)
+        swTampilkanLokasi = findViewById(R.id.swTampilkanLokasi)
+        swTampilkanAlamat = findViewById(R.id.swTampilkanAlamat)
+        swTampilkanSubJudul = findViewById(R.id.swTampilkanSubJudul)
+        swTampilkanTiket = findViewById(R.id.swTampilkanTiket)
         swTampilkanGateInOut = findViewById(R.id.swTampilkanGateInOut)
         swTampilkanOperator = findViewById(R.id.swTampilkanOperator)
         swTampilkanPlatNomor = findViewById(R.id.swTampilkanPlatNomor)
@@ -245,6 +269,8 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
         swTampilkanBiayaParkir = findViewById(R.id.swTampilkanBiayaParkir)
         swTampilkanDenda = findViewById(R.id.swTampilkanDenda)
         swTampilkanInfoKartu = findViewById(R.id.swTampilkanInfoKartu)
+        swTampilkanFooter = findViewById(R.id.swTampilkanFooter)
+
         etNamaOperator = findViewById(R.id.etNamaOperator)
         etLabelGateMasuk = findViewById(R.id.etLabelGateMasuk)
         etLabelGateKeluar = findViewById(R.id.etLabelGateKeluar)
@@ -262,6 +288,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
 
         actvPilihTemplate = findViewById(R.id.actvPilihTemplate)
         actvRataJudul = findViewById(R.id.actvRataJudul)
+        actvRataSubHeader = findViewById(R.id.actvRataSubHeader)
         actvRataLabelLokasi = findViewById(R.id.actvRataLabelLokasi)
         actvRataSubJudul = findViewById(R.id.actvRataSubJudul)
         actvRataAlamat = findViewById(R.id.actvRataAlamat)
@@ -274,10 +301,23 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
     }
 
     private fun isiFormExtra(extra: ExtraTemplateConfig) {
+        etSubHeaderTemplate.setText(extra.subHeader)
+        rataSubHeader = extra.rataSubHeader
+        actvRataSubHeader.setText(rataSubHeader.label, false)
+
         actvLebarKertas.setText(if (extra.lebarKertasMm == 80) "80" else "58", false)
         etJumlahCopy.setText(extra.jumlahCopy.coerceIn(1, 5).toString())
         etFeedLines.setText(extra.feedLines.coerceIn(0, 10).toString())
         etKarakterGaris.setText(extra.karakterGaris.ifBlank { "-" })
+        etSpasiFooter.setText(extra.spasiFooter.coerceIn(1, 5).toString())
+        etSpasiBaris.setText(extra.spasiBaris.coerceIn(1, 3).toString())
+
+        swTampilkanJudul.isChecked = extra.tampilkanJudul
+        swTampilkanSubHeader.isChecked = extra.tampilkanSubHeader
+        swTampilkanLokasi.isChecked = extra.tampilkanLokasi
+        swTampilkanAlamat.isChecked = extra.tampilkanAlamat
+        swTampilkanSubJudul.isChecked = extra.tampilkanSubJudul
+        swTampilkanTiket.isChecked = extra.tampilkanTiket
         swTampilkanGateInOut.isChecked = extra.tampilkanGateInOut
         swTampilkanOperator.isChecked = extra.tampilkanOperator
         swTampilkanPlatNomor.isChecked = extra.tampilkanPlatNomor
@@ -285,6 +325,8 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
         swTampilkanBiayaParkir.isChecked = extra.tampilkanBiayaParkir
         swTampilkanDenda.isChecked = extra.tampilkanDenda
         swTampilkanInfoKartu.isChecked = extra.tampilkanInfoKartu
+        swTampilkanFooter.isChecked = extra.tampilkanFooter
+
         etNamaOperator.setText(extra.namaOperatorDefault)
         etLabelGateMasuk.setText(extra.labelGateMasuk)
         etLabelGateKeluar.setText(extra.labelGateKeluar)
@@ -384,7 +426,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
 
     private fun profilUntukTemplate(template: TemplateStrukKeluar): ProfilKolomTemplate = when (template) {
         TemplateStrukKeluar.MALL_MODE_1 -> ProfilKolomTemplate(
-            deskripsiMode = "Semua kolom terbuka • Mall 1: sub-judul dokumen, gate in/out, prefix/mode tiket, saldo e-Money.",
+            deskripsiMode = "Semua kolom terbuka • Mall 1: sub-header, sub-judul, gate in/out, prefix/mode tiket, saldo e-Money.",
             hintLabelTiket = "Mis. ID Tiket"
         )
         TemplateStrukKeluar.MALL_MODE_2 -> ProfilKolomTemplate(
@@ -406,7 +448,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
             hintFooter = "Catatan verifikasi koreksi / denda"
         )
         else -> ProfilKolomTemplate(
-            deskripsiMode = "Semua kolom terbuka • Mode ${template.labelTampilan} aktif (tidak ada kolom yang disembunyikan)."
+            deskripsiMode = "Semua kolom terbuka • Mode ${template.labelTampilan} aktif (semua switch on/off tersedia)."
         )
     }
 
@@ -595,6 +637,10 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
             rataJudul = opsiPerataan.getOrElse(p) { opsiPerataan.firstOrNull { it.label.equals(t, true) } ?: PerataanTeksStruk.LEFT }
             if (!sedangMengisiForm) perbaruiPreview(ambilCustomDariForm())
         }
+        pasangDropdownAutoComplete(actvRataSubHeader, opsiPerataanLabels, rataSubHeader.label, 160) { p, t ->
+            rataSubHeader = opsiPerataan.getOrElse(p) { opsiPerataan.firstOrNull { it.label.equals(t, true) } ?: PerataanTeksStruk.CENTER }
+            if (!sedangMengisiForm) perbaruiPreview(ambilCustomDariForm())
+        }
         pasangDropdownAutoComplete(actvRataLabelLokasi, opsiPerataanLabels, rataLabelLokasi.label, 160) { p, t ->
             rataLabelLokasi = opsiPerataan.getOrElse(p) { opsiPerataan.firstOrNull { it.label.equals(t, true) } ?: PerataanTeksStruk.LEFT }
             if (!sedangMengisiForm) perbaruiPreview(ambilCustomDariForm())
@@ -651,10 +697,10 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
             override fun afterTextChanged(s: Editable?) = Unit
         }
         listOf(
-            etNamaTemplate, etJudulTemplate, etLabelLokasiTemplate, etSubJudulTemplate,
+            etNamaTemplate, etJudulTemplate, etSubHeaderTemplate, etLabelLokasiTemplate, etSubJudulTemplate,
             etKodeGateTemplate, etLabelTiketTemplate, etPrefixTiketTemplate,
             etFontHeader, etFontBody, etFooterTemplate,
-            etJumlahCopy, etFeedLines, etKarakterGaris,
+            etJumlahCopy, etFeedLines, etKarakterGaris, etSpasiFooter, etSpasiBaris,
             etNamaOperator, etLabelGateMasuk, etLabelGateKeluar, etLabelOperator,
             etLabelPlatNomor, etLabelDurasi, etLabelBiayaParkir, etLabelDenda, etCatatanDenda
         ).forEach { it.addTextChangedListener(watcherUmum) }
@@ -678,13 +724,20 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
         }
 
         listOf(
+            swTampilkanJudul,
+            swTampilkanSubHeader,
+            swTampilkanLokasi,
+            swTampilkanAlamat,
+            swTampilkanSubJudul,
+            swTampilkanTiket,
             swTampilkanGateInOut,
             swTampilkanOperator,
             swTampilkanPlatNomor,
             swTampilkanDurasi,
             swTampilkanBiayaParkir,
             swTampilkanDenda,
-            swTampilkanInfoKartu
+            swTampilkanInfoKartu,
+            swTampilkanFooter
         ).forEach { sw ->
             sw.setOnCheckedChangeListener { _, _ ->
                 if (!sedangMengisiForm) perbaruiPreview(ambilCustomDariForm())
@@ -763,8 +816,21 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
         val copyCount = (etJumlahCopy.text?.toString()?.toIntOrNull() ?: extraAktif.jumlahCopy).coerceIn(1, 5)
         val feedCount = (etFeedLines.text?.toString()?.toIntOrNull() ?: extraAktif.feedLines).coerceIn(0, 10)
         val charGaris = etKarakterGaris.text?.toString()?.trim()?.ifBlank { "-" } ?: "-"
+        val spasiFooter = (etSpasiFooter.text?.toString()?.toIntOrNull() ?: extraAktif.spasiFooter).coerceIn(1, 5)
+        val spasiBaris = (etSpasiBaris.text?.toString()?.toIntOrNull() ?: extraAktif.spasiBaris).coerceIn(1, 3)
 
         val extraBaru = extraAktif.copy(
+            tampilkanJudul = swTampilkanJudul.isChecked,
+            tampilkanSubHeader = swTampilkanSubHeader.isChecked,
+            subHeader = etSubHeaderTemplate.text?.toString()?.trim().orEmpty(),
+            rataSubHeader = rataSubHeader,
+            tampilkanLokasi = swTampilkanLokasi.isChecked,
+            tampilkanAlamat = swTampilkanAlamat.isChecked,
+            tampilkanSubJudul = swTampilkanSubJudul.isChecked,
+            tampilkanTiket = swTampilkanTiket.isChecked,
+            tampilkanFooter = swTampilkanFooter.isChecked,
+            spasiFooter = spasiFooter,
+            spasiBaris = spasiBaris,
             lebarKertasMm = lebarMm,
             jumlahCopy = copyCount,
             feedLines = feedCount,
@@ -923,6 +989,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
         )
         tvPreviewTemplate.text = formatter.format(custom, sampel)
         tvPreviewTemplate.textSize = custom.ukuranFontBody.toFloat()
+        tvPreviewTemplate.setLineSpacing(4f * resources.displayMetrics.density, 1.2f)
         tvPreviewTemplate.setTypeface(
             Typeface.MONOSPACE,
             if (custom.tebalBody) Typeface.BOLD else Typeface.NORMAL
