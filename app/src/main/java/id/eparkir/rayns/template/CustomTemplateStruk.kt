@@ -36,7 +36,8 @@ data class CustomTemplateStruk(
     val rataJudul: PerataanTeksStruk = PerataanTeksStruk.LEFT,
     val rataLabelLokasi: PerataanTeksStruk = PerataanTeksStruk.LEFT,
     val rataSubJudul: PerataanTeksStruk = PerataanTeksStruk.CENTER,
-    val rataAlamat: PerataanTeksStruk = PerataanTeksStruk.LEFT
+    val rataAlamat: PerataanTeksStruk = PerataanTeksStruk.LEFT,
+    val extra: ExtraTemplateConfig = ExtraTemplateConfig()
 ) {
     companion object {
         fun defaultTampilkanGaris(template: TemplateStrukKeluar): Boolean {
@@ -74,7 +75,8 @@ data class CustomTemplateStruk(
                 tebalHeader = true,
                 tebalBody = false,
                 tampilkanGaris = defaultTampilkanGaris(template),
-                footer = template.footerDefault
+                footer = template.footerDefault,
+                extra = ExtraTemplateConfig()
             )
         }
     }
