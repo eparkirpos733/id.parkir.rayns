@@ -12,18 +12,6 @@ enum class PerataanTeksStruk(val kode: String, val label: String) {
     }
 }
 
-enum class UkuranKarakterStruk(val kode: String, val label: String, val previewSp: Float) {
-    KECIL("KECIL", "Kecil", 10f),
-    NORMAL("NORMAL", "Normal", 11f),
-    BESAR("BESAR", "Besar", 13f);
-
-    companion object {
-        fun fromKode(kode: String?): UkuranKarakterStruk {
-            return entries.firstOrNull { it.kode.equals(kode, ignoreCase = true) } ?: NORMAL
-        }
-    }
-}
-
 data class CustomTemplateStruk(
     val template: TemplateStrukKeluar,
     val judul: String = "",
@@ -36,15 +24,40 @@ data class CustomTemplateStruk(
     val modeGenerateTiket: String = "ALFANUMERIK",
     val catatanTambahan: String = "",
     val fotoGedungBase64: String = "",
+    val fotoGedungUrl: String = "",
+    val fotoGedungFileId: String = "",
+    val tampilkanLogo: Boolean = true,
+    val ukuranFontHeader: Int = 16,
+    val ukuranFontBody: Int = 12,
+    val tebalHeader: Boolean = true,
+    val tebalBody: Boolean = false,
+    val tampilkanGaris: Boolean = defaultTampilkanGaris(template),
     val footer: String = "",
     val rataJudul: PerataanTeksStruk = PerataanTeksStruk.LEFT,
     val rataLabelLokasi: PerataanTeksStruk = PerataanTeksStruk.LEFT,
     val rataSubJudul: PerataanTeksStruk = PerataanTeksStruk.CENTER,
-    val rataAlamat: PerataanTeksStruk = PerataanTeksStruk.LEFT,
-    val hurufTebal: Boolean = false,
-    val ukuranKarakter: UkuranKarakterStruk = UkuranKarakterStruk.NORMAL
+    val rataAlamat: PerataanTeksStruk = PerataanTeksStruk.LEFT
 ) {
     companion object {
+        fun defaultTampilkanGaris(template: TemplateStrukKeluar): Boolean {
+            return when (template) {
+                TemplateStrukKeluar.MALL_MODE_1,
+                TemplateStrukKeluar.MALL_MODE_2,
+                TemplateStrukKeluar.MALL_MODE_3,
+                TemplateStrukKeluar.MALL_MODE_4,
+                TemplateStrukKeluar.RUKO_MODE_1,
+                TemplateStrukKeluar.RUKO_MODE_2,
+                TemplateStrukKeluar.RUKO_MODE_3,
+                TemplateStrukKeluar.RUKO_MODE_4,
+                TemplateStrukKeluar.RUKO_MODE_5,
+                TemplateStrukKeluar.GEDUNG_MODE_1,
+                TemplateStrukKeluar.GEDUNG_MODE_2,
+                TemplateStrukKeluar.GEDUNG_MODE_3,
+                TemplateStrukKeluar.GEDUNG_MODE_4 -> false
+                else -> true
+            }
+        }
+
         fun dariDefault(template: TemplateStrukKeluar): CustomTemplateStruk {
             return CustomTemplateStruk(
                 template = template,
@@ -55,6 +68,12 @@ data class CustomTemplateStruk(
                 labelTiket = template.labelTiketDefault,
                 prefixTiket = template.prefixTiketDefault,
                 modeGenerateTiket = template.modeTiketDefault,
+                tampilkanLogo = true,
+                ukuranFontHeader = 16,
+                ukuranFontBody = 12,
+                tebalHeader = true,
+                tebalBody = false,
+                tampilkanGaris = defaultTampilkanGaris(template),
                 footer = template.footerDefault
             )
         }
