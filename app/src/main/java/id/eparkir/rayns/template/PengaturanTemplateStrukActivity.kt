@@ -23,6 +23,8 @@ import androidx.core.view.updatePadding
 import com.google.android.material.switchmaterial.SwitchMaterial
 import id.eparkir.rayns.PosHeaderController
 import id.eparkir.rayns.R
+import id.eparkir.rayns.pembayaran.DetailPembayaranKeluar
+import id.eparkir.rayns.pembayaran.MetodePembayaranKeluar
 import id.eparkir.rayns.storage.FotoStorageClient
 import id.eparkir.rayns.storage.FotoType
 import org.json.JSONArray
@@ -573,6 +575,20 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
     private fun perbaruiPreview(custom: CustomTemplateStruk) {
         val nowStr = SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale("id", "ID")).format(Date())
         val contohKode = if (custom.modeGenerateTiket == "ANGKA") "${custom.prefixTiket}000123" else "${custom.prefixTiket}A1B2C3"
+        val biayaSampel = 3000L
+        val pembayaranSampel = when (custom.template) {
+            TemplateStrukKeluar.MALL_MODE_1,
+            TemplateStrukKeluar.MALL_MODE_2,
+            TemplateStrukKeluar.MALL_MODE_4,
+            TemplateStrukKeluar.RUKO_MODE_1,
+            TemplateStrukKeluar.RUKO_MODE_5 -> DetailPembayaranKeluar(
+                metode = MetodePembayaranKeluar.UANG_ELEKTRONIK,
+                nomorKartu = "603298******1234",
+                saldoAwal = 50000L,
+                saldoTersisa = 50000L - biayaSampel
+            )
+            else -> DetailPembayaranKeluar()
+        }
         val sampel = DataStrukKeluar(
             namaLokasi = custom.labelLokasi,
             alamatLokasi = custom.alamatGedung,
@@ -585,8 +601,9 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
             waktuMasuk = nowStr,
             waktuKeluar = nowStr,
             durasiTeks = "1 Jam",
-            biayaParkir = 3000L,
-            lebarKarakter = 32
+            biayaParkir = biayaSampel,
+            lebarKarakter = 32,
+            pembayaran = pembayaranSampel
         )
         tvPreviewTemplate.text = formatter.format(custom, sampel)
         tvPreviewTemplate.textSize = custom.ukuranFontBody.toFloat()
