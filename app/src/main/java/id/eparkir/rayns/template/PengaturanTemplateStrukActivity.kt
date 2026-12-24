@@ -389,14 +389,14 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
         TemplateStrukKeluar.RUKO_MODE_3,
         TemplateStrukKeluar.RUKO_MODE_4,
         TemplateStrukKeluar.RUKO_MODE_5 -> ProfilKolomTemplate(
-            deskripsiMode = "Ruko: fokus nopol, gerbang masuk/keluar, prefix tiket, dan tarif.",
-            tampilkanLabelLokasi = false,
+            deskripsiMode = "Ruko: logo atas, identitas lokasi, nopol, gate in/out, prefix tiket, dan tarif.",
+            tampilkanLabelLokasi = true,
             tampilkanAlamat = true,
-            tampilkanSubJudul = false,
+            tampilkanSubJudul = true,
             tampilkanGate = true,
             tampilkanPrefixModeTiket = true,
             tampilkanGaris = true,
-            tampilkanFotoGedung = false
+            tampilkanFotoGedung = true
         )
         TemplateStrukKeluar.GEDUNG_MODE_1,
         TemplateStrukKeluar.GEDUNG_MODE_2,
@@ -891,11 +891,13 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
             )
             else -> DetailPembayaranKeluar()
         }
+        val gatePendek = custom.kodeGate.ifBlank { "GATE-OUT" }
+            .let { if (it.length > 10) it.take(10).trim() else it }
         val sampel = DataStrukKeluar(
             namaLokasi = custom.labelLokasi,
             alamatLokasi = custom.alamatGedung,
-            kodeGate = custom.kodeGate.ifBlank { "GATE-OUT" },
-            gateKeluar = custom.kodeGate.ifBlank { "GATE-OUT" },
+            kodeGate = gatePendek,
+            gateKeluar = gatePendek,
             labelTiket = custom.labelTiket,
             kodeTiket = contohKode,
             platNomor = "B 1234 XYZ",
