@@ -14,11 +14,11 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import com.google.android.material.card.MaterialCardView
+import id.eparkir.rayns.BaseActivity
 import id.eparkir.rayns.PosHeaderController
 import id.eparkir.rayns.R
 import id.eparkir.rayns.auth.WorkerApiAuth
@@ -43,7 +43,7 @@ data class ItemPembayaranQris(
     val isDefault: Boolean = false
 )
 
-class DaftarPembayaranActivity : AppCompatActivity() {
+class DaftarPembayaranActivity : BaseActivity() {
 
     private lateinit var qrisStore: QrisConfigStore
     private lateinit var containerDaftar: LinearLayout
@@ -53,6 +53,8 @@ class DaftarPembayaranActivity : AppCompatActivity() {
     private var operatorUidAktif: String = ""
     private var operatorEmailAktif: String = ""
     private val daftarItem = mutableListOf<ItemPembayaranQris>()
+
+    override fun applySystemBarInsetsToContent(): Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
