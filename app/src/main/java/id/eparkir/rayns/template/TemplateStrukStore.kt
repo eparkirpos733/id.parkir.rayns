@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Base64
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.security.SecureRandom
 import java.util.Locale
 
@@ -63,6 +64,10 @@ class TemplateStrukStore(
         return if (bersih.endsWith("-")) bersih else "$bersih-"
     }
 
+    fun normalisasiFontSize(raw: Int, fallback: Int = 12): Int {
+        return if (raw in 10..28) raw else fallback.coerceIn(10, 28)
+    }
+
     fun generateKodeTiket(
         prefixRaw: String?,
         modeRaw: String?,
@@ -93,6 +98,14 @@ class TemplateStrukStore(
             .putString("mode_tiket_$kode", normalisasiModeTiket(custom.modeGenerateTiket))
             .putString("catatan_tambahan_$kode", custom.catatanTambahan.trim())
             .putString("foto_gedung_b64_$kode", custom.fotoGedungBase64)
+            .putString("foto_gedung_url_$kode", custom.fotoGedungUrl.trim())
+            .putString("foto_gedung_file_id_$kode", custom.fotoGedungFileId.trim())
+            .putBoolean("tampilkan_logo_$kode", custom.tampilkanLogo)
+            .putInt("font_header_$kode", normalisasiFontSize(custom.ukuranFontHeader, 16))
+            .putInt("font_body_$kode", normalisasiFontSize(custom.ukuranFontBody, 12))
+            .putBoolean("tebal_header_$kode", custom.tebalHeader)
+            .putBoolean("tebal_body_$kode", custom.tebalBody)
+            .putBoolean("tampilkan_garis_$kode", custom.tampilkanGaris)
             .putString("footer_$kode", custom.footer.trim())
             .putString("rata_judul_$kode", custom.rataJudul.kode)
             .putString("rata_label_lokasi_$kode", custom.rataLabelLokasi.kode)
@@ -126,6 +139,17 @@ class TemplateStrukStore(
         )
         val catatanTambahan = p.getString("catatan_tambahan_$kode", "").orEmpty()
         val fotoGedungBase64 = p.getString("foto_gedung_b64_$kode", "").orEmpty()
+        val fotoGedungUrl = p.getString("foto_gedung_url_$kode", "").orEmpty()
+        val fotoGedungFileId = p.getString("foto_gedung_file_id_$kode", "").orEmpty()
+        val tampilkanLogo = p.getBoolean("tampilkan_logo_$kode", true)
+        val ukuranFontHeader = normalisasiFontSize(p.getInt("font_header_$kode", 16), 16)
+        val ukuranFontBody = normalisasiFontSize(p.getInt("font_body_$kode", 12), 12)
+        val tebalHeader = p.getBoolean("tebal_header_$kode", true)
+        val tebalBody = p.getBoolean("tebal_body_$kode", false)
+        val tampilkanGaris = p.getBoolean(
+            "tampilkan_garis_$kode",
+            CustomTemplateStruk.defaultTampilkanGaris(template)
+        )
         val footer = if (customized) {
             p.getString("footer_$kode", "").orEmpty()
         } else {
@@ -148,6 +172,14 @@ class TemplateStrukStore(
             modeGenerateTiket = modeGenerateTiket,
             catatanTambahan = catatanTambahan,
             fotoGedungBase64 = fotoGedungBase64,
+            fotoGedungUrl = fotoGedungUrl,
+            fotoGedungFileId = fotoGedungFileId,
+            tampilkanLogo = tampilkanLogo,
+            ukuranFontHeader = ukuranFontHeader,
+            ukuranFontBody = ukuranFontBody,
+            tebalHeader = tebalHeader,
+            tebalBody = tebalBody,
+            tampilkanGaris = tampilkanGaris,
             footer = footer,
             rataJudul = rataJudul,
             rataLabelLokasi = rataLabelLokasi,
@@ -170,12 +202,25 @@ class TemplateStrukStore(
             .remove("mode_tiket_$kode")
             .remove("catatan_tambahan_$kode")
             .remove("foto_gedung_b64_$kode")
+            .remove("foto_gedung_url_$kode")
+            .remove("foto_gedung_file_id_$kode")
+            .remove("tampilkan_logo_$kode")
+            .remove("font_header_$kode")
+            .remove("font_body_$kode")
+            .remove("tebal_header_$kode")
+            .remove("tebal_body_$kode")
+            .remove("tampilkan_garis_$kode")
             .remove("footer_$kode")
             .remove("rata_judul_$kode")
             .remove("rata_label_lokasi_$kode")
             .remove("rata_sub_judul_$kode")
             .remove("rata_alamat_$kode")
             .apply()
+    }
+
+    fun cacheLogoFile(key: String): File {
+        val safe = key.replace(Regex("[^A-Za-z0-9._-]"), "_")
+        return File(appContext.cacheDir, "template_logos/${getCurrentUserKey()}_$safe.jpg")
     }
 
     fun encodeFotoGedungToBase64(bitmap: Bitmap): String {
