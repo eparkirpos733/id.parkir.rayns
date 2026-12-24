@@ -4,11 +4,36 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Base64
+import id.eparkir.rayns.pembayaran.MetodePembayaranKeluar
+import id.eparkir.rayns.pembayaran.QrisConfigStore
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.security.SecureRandom
 import java.util.Locale
+
+data class ConfigMetodePembayaran(
+    val aktif: Boolean = true,
+    val label: String = "",
+    val catatanTambahan: String = ""
+) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("aktif", aktif)
+        put("label", label)
+        put("catatanTambahan", catatanTambahan)
+    }
+
+    companion object {
+        fun fromJson(obj: JSONObject?, fallbackLabel: String): ConfigMetodePembayaran {
+            if (obj == null) return ConfigMetodePembayaran(aktif = true, label = fallbackLabel)
+            return ConfigMetodePembayaran(
+                aktif = obj.optBoolean("aktif", true),
+                label = obj.optString("label", fallbackLabel).ifBlank { fallbackLabel },
+                catatanTambahan = obj.optString("catatanTambahan", "")
+            )
+        }
+    }
+}
 
 data class ExtraTemplateConfig(
     // Visibilitas Blok Utama (Switch On/Off untuk semua template)
@@ -56,10 +81,13 @@ data class ExtraTemplateConfig(
     // Switch & Kolom Metode Pembayaran (Tunai, QRIS, Uang Elektronik)
     val tampilkanMetodeTunai: Boolean = true,
     val labelMetodeTunai: String = "Tunai",
+    val catatanMetodeTunai: String = "",
     val tampilkanMetodeQris: Boolean = true,
     val labelMetodeQris: String = "QRIS",
+    val catatanMetodeQris: String = "",
     val tampilkanMetodeUangElektronik: Boolean = true,
     val labelMetodeUangElektronik: String = "Uang Elektronik",
+    val catatanMetodeUangElektronik: String = "",
     val labelRefQris: String = "Ref. QRIS",
     val labelNomorKartu: String = "No. Kartu",
     val nomorKartuDefault: String = "",
@@ -76,6 +104,45 @@ data class ExtraTemplateConfig(
     val tampilkanBarcode: Boolean = false,
     val tampilkanQr: Boolean = false
 ) {
+    fun kolomMetode(metode: MetodePembayaranKeluar): ConfigMetodePembayaran = when (metode) {
+        MetodePembayaranKeluar.TUNAI -> ConfigMetodePembayaran(
+            aktif = tampilkanMetodeTunai,
+            label = labelMetodeTunai.ifBlank { "Tunai" },
+            catatanTambahan = catatanMetodeTunai
+        )
+        MetodePembayaranKeluar.QRIS -> ConfigMetodePembayaran(
+            aktif = tampilkanMetodeQris,
+            label = labelMetodeQris.ifBlank { "QRIS" },
+            catatanTambahan = catatanMetodeQris
+        )
+        MetodePembayaranKeluar.UANG_ELEKTRONIK -> ConfigMetodePembayaran(
+            aktif = tampilkanMetodeUangElektronik,
+            label = labelMetodeUangElektronik.ifBlank { "Uang Elektronik" },
+            catatanTambahan = catatanMetodeUangElektronik
+        )
+    }
+
+    fun denganKolomMetode(
+        metode: MetodePembayaranKeluar,
+        config: ConfigMetodePembayaran
+    ): ExtraTemplateConfig = when (metode) {
+        MetodePembayaranKeluar.TUNAI -> copy(
+            tampilkanMetodeTunai = config.aktif,
+            labelMetodeTunai = config.label.ifBlank { "Tunai" },
+            catatanMetodeTunai = config.catatanTambahan
+        )
+        MetodePembayaranKeluar.QRIS -> copy(
+            tampilkanMetodeQris = config.aktif,
+            labelMetodeQris = config.label.ifBlank { "QRIS" },
+            catatanMetodeQris = config.catatanTambahan
+        )
+        MetodePembayaranKeluar.UANG_ELEKTRONIK -> copy(
+            tampilkanMetodeUangElektronik = config.aktif,
+            labelMetodeUangElektronik = config.label.ifBlank { "Uang Elektronik" },
+            catatanMetodeUangElektronik = config.catatanTambahan
+        )
+    }
+
     fun toJson(): String = JSONObject().apply {
         put("tampilkanJudul", tampilkanJudul)
         put("tampilkanLokasi", tampilkanLokasi)
@@ -113,10 +180,18 @@ data class ExtraTemplateConfig(
         put("tampilkanInfoKartu", tampilkanInfoKartu)
         put("tampilkanMetodeTunai", tampilkanMetodeTunai)
         put("labelMetodeTunai", labelMetodeTunai)
+        put("catatanMetodeTunai", catatanMetodeTunai)
         put("tampilkanMetodeQris", tampilkanMetodeQris)
         put("labelMetodeQris", labelMetodeQris)
+        put("catatanMetodeQris", catatanMetodeQris)
         put("tampilkanMetodeUangElektronik", tampilkanMetodeUangElektronik)
         put("labelMetodeUangElektronik", labelMetodeUangElektronik)
+        put("catatanMetodeUangElektronik", catatanMetodeUangElektronik)
+        put("kolomPembayaran", JSONObject().apply {
+            put("TUNAI", kolomMetode(MetodePembayaranKeluar.TUNAI).toJson())
+            put("QRIS", kolomMetode(MetodePembayaranKeluar.QRIS).toJson())
+            put("UANG_ELEKTRONIK", kolomMetode(MetodePembayaranKeluar.UANG_ELEKTRONIK).toJson())
+        })
         put("labelRefQris", labelRefQris)
         put("labelNomorKartu", labelNomorKartu)
         put("nomorKartuDefault", nomorKartuDefault)
@@ -140,6 +215,38 @@ data class ExtraTemplateConfig(
                 val garisRaw = o.optString("karakterGaris", "-").trim().take(1)
                 val garisAman = if (garisRaw in listOf("-", "=", "*", "#")) garisRaw else "-"
                 val gateDefault = o.optBoolean("tampilkanGate", true)
+                val kolomObj = o.optJSONObject("kolomPembayaran")
+
+                val tunaiCfg = ConfigMetodePembayaran.fromJson(
+                    kolomObj?.optJSONObject("TUNAI"),
+                    o.optString("labelMetodeTunai", "Tunai").ifBlank { "Tunai" }
+                ).copy(
+                    aktif = kolomObj?.optJSONObject("TUNAI")?.optBoolean("aktif", o.optBoolean("tampilkanMetodeTunai", true))
+                        ?: o.optBoolean("tampilkanMetodeTunai", true),
+                    catatanTambahan = kolomObj?.optJSONObject("TUNAI")?.optString("catatanTambahan", o.optString("catatanMetodeTunai", ""))
+                        ?: o.optString("catatanMetodeTunai", "")
+                )
+
+                val qrisCfg = ConfigMetodePembayaran.fromJson(
+                    kolomObj?.optJSONObject("QRIS"),
+                    o.optString("labelMetodeQris", "QRIS").ifBlank { "QRIS" }
+                ).copy(
+                    aktif = kolomObj?.optJSONObject("QRIS")?.optBoolean("aktif", o.optBoolean("tampilkanMetodeQris", true))
+                        ?: o.optBoolean("tampilkanMetodeQris", true),
+                    catatanTambahan = kolomObj?.optJSONObject("QRIS")?.optString("catatanTambahan", o.optString("catatanMetodeQris", ""))
+                        ?: o.optString("catatanMetodeQris", "")
+                )
+
+                val emoneyCfg = ConfigMetodePembayaran.fromJson(
+                    kolomObj?.optJSONObject("UANG_ELEKTRONIK"),
+                    o.optString("labelMetodeUangElektronik", "Uang Elektronik").ifBlank { "Uang Elektronik" }
+                ).copy(
+                    aktif = kolomObj?.optJSONObject("UANG_ELEKTRONIK")?.optBoolean("aktif", o.optBoolean("tampilkanMetodeUangElektronik", true))
+                        ?: o.optBoolean("tampilkanMetodeUangElektronik", true),
+                    catatanTambahan = kolomObj?.optJSONObject("UANG_ELEKTRONIK")?.optString("catatanTambahan", o.optString("catatanMetodeUangElektronik", ""))
+                        ?: o.optString("catatanMetodeUangElektronik", "")
+                )
+
                 ExtraTemplateConfig(
                     tampilkanJudul = o.optBoolean("tampilkanJudul", true),
                     tampilkanLokasi = o.optBoolean("tampilkanLokasi", true),
@@ -177,13 +284,15 @@ data class ExtraTemplateConfig(
                     labelSaldoAwal = o.optString("labelSaldoAwal", "Saldo Awal"),
                     labelSaldoAkhir = o.optString("labelSaldoAkhir", "Sisa Saldo"),
                     tampilkanInfoKartu = o.optBoolean("tampilkanInfoKartu", true),
-                    tampilkanMetodeTunai = o.optBoolean("tampilkanMetodeTunai", true),
-                    labelMetodeTunai = o.optString("labelMetodeTunai", "Tunai").ifBlank { "Tunai" },
-                    tampilkanMetodeQris = o.optBoolean("tampilkanMetodeQris", true),
-                    labelMetodeQris = o.optString("labelMetodeQris", "QRIS").ifBlank { "QRIS" },
-                    tampilkanMetodeUangElektronik = o.optBoolean("tampilkanMetodeUangElektronik", true),
-                    labelMetodeUangElektronik = o.optString("labelMetodeUangElektronik", "Uang Elektronik")
-                        .ifBlank { "Uang Elektronik" },
+                    tampilkanMetodeTunai = tunaiCfg.aktif,
+                    labelMetodeTunai = tunaiCfg.label,
+                    catatanMetodeTunai = tunaiCfg.catatanTambahan,
+                    tampilkanMetodeQris = qrisCfg.aktif,
+                    labelMetodeQris = qrisCfg.label,
+                    catatanMetodeQris = qrisCfg.catatanTambahan,
+                    tampilkanMetodeUangElektronik = emoneyCfg.aktif,
+                    labelMetodeUangElektronik = emoneyCfg.label,
+                    catatanMetodeUangElektronik = emoneyCfg.catatanTambahan,
                     labelRefQris = o.optString("labelRefQris", "Ref. QRIS").ifBlank { "Ref. QRIS" },
                     labelNomorKartu = o.optString("labelNomorKartu", "No. Kartu").ifBlank { "No. Kartu" },
                     nomorKartuDefault = o.optString("nomorKartuDefault", ""),
@@ -227,6 +336,7 @@ class TemplateStrukStore(
             .replace("[", "_")
             .replace("]", "_")
             .replace("/", "_")
+            .replace("@", "_")
             .ifBlank { "guest" }
     }
 
@@ -234,6 +344,56 @@ class TemplateStrukStore(
         "eparkir_template_struk_${getCurrentUserKey()}",
         Context.MODE_PRIVATE
     )
+
+    fun simpanSinkronisasiPembayaran(
+        lokasiKey: String,
+        metodeDefault: MetodePembayaranKeluar,
+        namaMerchantQris: String,
+        labelOverride: Map<MetodePembayaranKeluar, String> = emptyMap()
+    ) {
+        val safeLokasi = lokasiKey.trim().ifBlank { "default" }
+        val editor = prefs().edit()
+            .putString("payment_default_$safeLokasi", metodeDefault.kode)
+        if (namaMerchantQris.isNotBlank()) {
+            editor.putString("payment_merchant_qris_$safeLokasi", namaMerchantQris.trim())
+        }
+        labelOverride.forEach { (metode, label) ->
+            if (label.isNotBlank()) {
+                editor.putString("payment_label_${metode.kode}_$safeLokasi", label.trim())
+            }
+        }
+        editor.apply()
+
+        val activeTemplate = ambilTemplateAktif()
+        val custom = ambilCustomTemplate(activeTemplate)
+        val extraUpdated = custom.extra.copy(
+            labelMetodeQris = labelOverride[MetodePembayaranKeluar.QRIS]
+                ?.ifBlank { custom.extra.labelMetodeQris }
+                ?: custom.extra.labelMetodeQris,
+            catatanMetodeQris = if (namaMerchantQris.isNotBlank() && custom.extra.catatanMetodeQris.isBlank()) {
+                "Merchant: ${namaMerchantQris.trim()}"
+            } else {
+                custom.extra.catatanMetodeQris
+            }
+        )
+        simpanExtraTemplate(activeTemplate.kode, extraUpdated)
+    }
+
+    fun ambilMetodeDefaultTersinkron(lokasiKey: String): MetodePembayaranKeluar {
+        val safeLokasi = lokasiKey.trim().ifBlank { "default" }
+        val raw = prefs().getString("payment_default_$safeLokasi", MetodePembayaranKeluar.TUNAI.kode)
+        return MetodePembayaranKeluar.fromKode(raw)
+    }
+
+    fun ambilMerchantQrisTersinkron(kodeGate: String, namaLokasi: String): String {
+        val qrisStore = QrisConfigStore(appContext)
+        val resolved = qrisStore.resolveQrisConfig(kodeGate, namaLokasi)
+        if (resolved.merchant.isNotBlank() && resolved.merchant != "QRIS Parkir") {
+            return resolved.merchant
+        }
+        val safeLokasi = namaLokasi.trim().ifBlank { "default" }
+        return prefs().getString("payment_merchant_qris_$safeLokasi", resolved.merchant).orEmpty()
+    }
 
     fun simpanTemplateAktif(template: TemplateStrukKeluar) {
         prefs().edit().putString("active_template_kode", template.kode).apply()
