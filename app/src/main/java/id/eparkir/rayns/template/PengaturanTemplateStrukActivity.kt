@@ -286,7 +286,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
                 val target = cfg.alamatPerangkat.ifBlank { cfg.namaPrinter }.ifBlank { null }
                 manager.cetakTeksMentahViaBluetooth(
                     teksStruk = teksStruk,
-                    barcodeBitmap = logoBitmap,
+                    logoBitmap = logoBitmap,
                     namaPerangkatTujuan = target,
                     lebarKertasMm = lebarMm,
                     onSukses = { nama ->
@@ -301,7 +301,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
             } else {
                 manager.cetakTeksMentahViaUsb(
                     teksStruk = teksStruk,
-                    barcodeBitmap = logoBitmap,
+                    logoBitmap = logoBitmap,
                     namaPrinterDefault = cfg.namaPrinter.ifBlank { "USB Printer" },
                     lebarKertasMm = lebarMm,
                     mintaIzinUsbOtomatis = true,
@@ -911,7 +911,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
         tvPreviewTemplate.textSize = custom.ukuranFontBody.toFloat()
         tvPreviewTemplate.setTypeface(
             Typeface.MONOSPACE,
-            if (custom.tebalBody || custom.tebalHeader) Typeface.BOLD else Typeface.NORMAL
+            if (custom.tebalBody) Typeface.BOLD else Typeface.NORMAL
         )
     }
 
