@@ -522,7 +522,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
                 daftar.firstOrNull { it.id == "override_${jenis.kode}" }?.let { return it }
             }
         }
-        return null
+        return daftar.firstOrNull { it.id == "override_${jenis.kode}" }
     }
 
     private fun setupDropdowns() {
@@ -540,36 +540,44 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
             templateAktif = dipilih
             terapkanVisibilitasKolom(dipilih)
             if (!sedangMengisiForm) {
+                val itemOverride = cariItemTersimpan(null, dipilih)
                 val custom = templateStore.ambilCustomTemplate(dipilih)
-                extraAktif = custom.extra
+                extraAktif = itemOverride?.extra ?: custom.extra
                 sedangMengisiForm = true
-                etNamaTemplate.setText(dipilih.labelTampilan)
-                etJudulTemplate.setText(custom.judul)
-                etLabelLokasiTemplate.setText(custom.labelLokasi)
-                etSubJudulTemplate.setText(custom.subJudulDokumen)
-                alamatGedungEdit = custom.alamatGedung
+                etNamaTemplate.setText(itemOverride?.namaTemplate ?: dipilih.labelTampilan)
+                etJudulTemplate.setText(itemOverride?.judul ?: custom.judul)
+                etLabelLokasiTemplate.setText(itemOverride?.labelLokasi ?: custom.labelLokasi)
+                etSubJudulTemplate.setText(itemOverride?.subJudulDokumen ?: custom.subJudulDokumen)
+                alamatGedungEdit = itemOverride?.alamatGedung ?: custom.alamatGedung
                 etAlamatGedungTemplate.setText(alamatGedungEdit)
-                etKodeGateTemplate.setText(custom.kodeGate)
-                etLabelTiketTemplate.setText(custom.labelTiket)
-                etPrefixTiketTemplate.setText(templateStore.normalisasiPrefixTiket(custom.prefixTiket, dipilih.prefixTiketDefault))
-                etFontHeader.setText(custom.ukuranFontHeader.toString())
-                etFontBody.setText(custom.ukuranFontBody.toString())
-                etFooterTemplate.setText(custom.footer)
-                swTampilkanLogo.isChecked = custom.tampilkanLogo
-                swTebalHeader.isChecked = custom.tebalHeader
-                swTebalBody.isChecked = custom.tebalBody
-                swTampilkanGaris.isChecked = custom.tampilkanGaris
-                fotoGedungBase64Edit = custom.fotoGedungBase64
-                fotoGedungUrlEdit = custom.fotoGedungUrl
-                fotoGedungFileIdEdit = custom.fotoGedungFileId
+                etKodeGateTemplate.setText(itemOverride?.kodeGate ?: custom.kodeGate)
+                etLabelTiketTemplate.setText(itemOverride?.labelTiket ?: custom.labelTiket)
+                etPrefixTiketTemplate.setText(
+                    templateStore.normalisasiPrefixTiket(
+                        itemOverride?.prefixTiket ?: custom.prefixTiket,
+                        dipilih.prefixTiketDefault
+                    )
+                )
+                etFontHeader.setText((itemOverride?.ukuranFontHeader ?: custom.ukuranFontHeader).toString())
+                etFontBody.setText((itemOverride?.ukuranFontBody ?: custom.ukuranFontBody).toString())
+                etFooterTemplate.setText(itemOverride?.footer ?: custom.footer)
+                swTampilkanLogo.isChecked = itemOverride?.tampilkanLogo ?: custom.tampilkanLogo
+                swTebalHeader.isChecked = itemOverride?.tebalHeader ?: custom.tebalHeader
+                swTebalBody.isChecked = itemOverride?.tebalBody ?: custom.tebalBody
+                swTampilkanGaris.isChecked = itemOverride?.tampilkanGaris ?: custom.tampilkanGaris
+                fotoGedungBase64Edit = itemOverride?.fotoGedungBase64 ?: custom.fotoGedungBase64
+                fotoGedungUrlEdit = itemOverride?.fotoGedungUrl ?: custom.fotoGedungUrl
+                fotoGedungFileIdEdit = itemOverride?.fotoGedungFileId ?: custom.fotoGedungFileId
                 pendingLogoBitmap = null
                 hapusFotoGedungFlag = false
 
-                rataJudul = custom.rataJudul
-                rataLabelLokasi = custom.rataLabelLokasi
-                rataSubJudul = custom.rataSubJudul
-                rataAlamat = custom.rataAlamat
-                modeTiketAktif = templateStore.normalisasiModeTiket(custom.modeGenerateTiket)
+                rataJudul = itemOverride?.rataJudul ?: custom.rataJudul
+                rataLabelLokasi = itemOverride?.rataLabelLokasi ?: custom.rataLabelLokasi
+                rataSubJudul = itemOverride?.rataSubJudul ?: custom.rataSubJudul
+                rataAlamat = itemOverride?.rataAlamat ?: custom.rataAlamat
+                modeTiketAktif = templateStore.normalisasiModeTiket(
+                    itemOverride?.modeGenerateTiket ?: custom.modeGenerateTiket
+                )
                 actvRataJudul.setText(rataJudul.label, false)
                 actvRataLabelLokasi.setText(rataLabelLokasi.label, false)
                 actvRataSubJudul.setText(rataSubJudul.label, false)
@@ -687,6 +695,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
     private fun resetFormKeDefaultTemplate() {
         templateStore.resetTemplateKeDefault(templateAktif)
         itemIdEdit?.let { templateStore.hapusExtraTemplate(it) }
+        templateStore.hapusExtraTemplate("override_${templateAktif.kode}")
         val daftar = muatCustomItemsLokal().filterNot {
             it.jenisTemplate == templateAktif && (it.id == "override_${templateAktif.kode}" || it.id == "bawaan_${templateAktif.kode}")
         }
@@ -897,6 +906,9 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
             alamatLokasi = custom.alamatGedung,
             kodeGate = gatePendek,
             gateKeluar = gatePendek,
+            namaOperator = custom.extra.namaOperatorDefault.ifBlank {
+                if (custom.extra.tampilkanOperator) "Kasir" else ""
+            },
             labelTiket = custom.labelTiket,
             kodeTiket = contohKode,
             platNomor = if (custom.extra.tampilkanPlatNomor) "B 1234 XYZ" else "",
@@ -905,6 +917,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
             waktuKeluar = nowStr,
             durasiTeks = if (custom.extra.tampilkanDurasi) "1 Jam" else "",
             biayaParkir = biayaSampel,
+            biayaDenda = if (custom.extra.tampilkanDenda) 5000L else 0L,
             lebarKarakter = lebarChars,
             pembayaran = pembayaranSampel
         )
@@ -1019,7 +1032,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
         val simpanLokalDanSync: (CustomTemplateStruk) -> Unit = { finalCustom ->
             val aktifKode = templateStore.ambilTemplateAktif().kode
             val aktifId = templateStore.ambilIdTemplateAktif()
-            val isAktifSekarang = (aktifId.isNotBlank() && aktifId == targetId) ||
+            val isAktifSekarang = (aktifId.isNotBlank() && (aktifId == targetId || aktifId == "bawaan_${templateAktif.kode}")) ||
                 (aktifId.isBlank() && aktifKode == templateAktif.kode)
 
             val itemBaru = ItemTemplateStruk(
