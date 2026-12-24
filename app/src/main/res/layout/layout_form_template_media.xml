@@ -65,19 +65,10 @@
     </LinearLayout>
 
     <com.google.android.material.switchmaterial.SwitchMaterial
-        android:id="@+id/swTampilkanLogo"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:checked="true"
-        android:text="Tampilkan Logo / Foto Gedung"
-        android:textColor="#E2E8F0"
-        android:textSize="13sp" />
-
-    <com.google.android.material.switchmaterial.SwitchMaterial
         android:id="@+id/swTebalHeader"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
         android:checked="true"
         android:text="Bold Header Struk"
         android:textColor="#E2E8F0"
@@ -107,10 +98,20 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
+        <com.google.android.material.switchmaterial.SwitchMaterial
+            android:id="@+id/swTampilkanLogo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:checked="true"
+            android:text="Tampilkan Logo / Foto Gedung"
+            android:textColor="#E2E8F0"
+            android:textSize="13sp" />
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="8dp"
             android:text="Foto Gedung / Logo (Opsional)"
             android:textColor="#CBD5E1"
             android:textSize="12sp"
