@@ -59,6 +59,54 @@
                 android:textColor="#F8FAFC"
                 android:textSize="13sp" />
         </com.google.android.material.textfield.TextInputLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="Sub Header Struk (Opsional)"
+            android:textColor="#CBD5E1"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:hint="Mis. UNIT PARKIR / DIVISI OPERASIONAL"
+            android:textColorHint="#94A3B8"
+            app:boxBackgroundColor="#0F172A"
+            app:boxStrokeColor="#334155">
+
+            <EditText
+                android:id="@+id/etSubHeaderTemplate"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textCapCharacters"
+                android:maxLines="1"
+                android:textColor="#F8FAFC"
+                android:textSize="13sp" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:hint="Perataan Sub Header"
+            android:textColorHint="#94A3B8"
+            app:boxBackgroundColor="#0F172A"
+            app:boxStrokeColor="#334155">
+
+            <AutoCompleteTextView
+                android:id="@+id/actvRataSubHeader"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="none"
+                android:textColor="#F8FAFC"
+                android:textSize="13sp" />
+        </com.google.android.material.textfield.TextInputLayout>
     </LinearLayout>
 
     <LinearLayout
