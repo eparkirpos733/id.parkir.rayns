@@ -26,6 +26,8 @@ import id.eparkir.rayns.PosHeaderController
 import id.eparkir.rayns.R
 import id.eparkir.rayns.pembayaran.DetailPembayaranKeluar
 import id.eparkir.rayns.pembayaran.MetodePembayaranKeluar
+import id.eparkir.rayns.perangkat.config.PrinterConfigStore
+import id.eparkir.rayns.printer.PrinterManager
 import id.eparkir.rayns.storage.FotoStorageClient
 import id.eparkir.rayns.storage.FotoType
 import org.json.JSONArray
@@ -33,7 +35,9 @@ import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 class PengaturanTemplateStrukActivity : AppCompatActivity() {
 
@@ -269,11 +273,51 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
 
     private fun kirimKePrinterThermal(teksStruk: String, logoBitmap: Bitmap?): String {
         return try {
-            if (teksStruk.isNotEmpty() && (logoBitmap != null || true)) {
-                "Test print siap — hubungkan modul printer thermal aktif di kirimKePrinterThermal()"
+            val cfg = PrinterConfigStore(this).muat()
+            val lebarMm = cfg.lebarKertasMm.takeIf { it > 0 } ?: 58
+            val manager = PrinterManager(this)
+            val isBt = cfg.metodeKoneksi.contains("bluetooth", ignoreCase = true) ||
+                cfg.metodeKoneksi.equals("BT", ignoreCase = true)
+
+            val latch = CountDownLatch(1)
+            var hasilPesan = "Timeout menunggu respon printer"
+
+            if (isBt) {
+                val target = cfg.alamatPerangkat.ifBlank { cfg.namaPrinter }.ifBlank { null }
+                manager.cetakTeksMentahViaBluetooth(
+                    teksStruk = teksStruk,
+                    barcodeBitmap = logoBitmap,
+                    namaPerangkatTujuan = target,
+                    lebarKertasMm = lebarMm,
+                    onSukses = { nama ->
+                        hasilPesan = "Test print BT berhasil: $nama"
+                        latch.countDown()
+                    },
+                    onGagal = { err ->
+                        hasilPesan = "Gagal test print BT: $err"
+                        latch.countDown()
+                    }
+                )
             } else {
-                "Gagal menyiapkan test print"
+                manager.cetakTeksMentahViaUsb(
+                    teksStruk = teksStruk,
+                    barcodeBitmap = logoBitmap,
+                    namaPrinterDefault = cfg.namaPrinter.ifBlank { "USB Printer" },
+                    lebarKertasMm = lebarMm,
+                    mintaIzinUsbOtomatis = true,
+                    onSukses = { nama ->
+                        hasilPesan = "Test print USB berhasil: $nama"
+                        latch.countDown()
+                    },
+                    onGagal = { err ->
+                        hasilPesan = "Gagal test print USB: $err"
+                        latch.countDown()
+                    }
+                )
             }
+
+            latch.await(15, TimeUnit.SECONDS)
+            hasilPesan
         } catch (e: Exception) {
             "Gagal test print: ${e.message ?: "error"}"
         }
