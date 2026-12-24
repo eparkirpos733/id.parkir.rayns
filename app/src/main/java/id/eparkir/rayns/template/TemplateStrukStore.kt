@@ -11,6 +11,17 @@ import java.security.SecureRandom
 import java.util.Locale
 
 data class ExtraTemplateConfig(
+    // Visibilitas Blok Utama (Switch On/Off untuk semua template)
+    val tampilkanJudul: Boolean = true,
+    val tampilkanLokasi: Boolean = true,
+    val tampilkanAlamat: Boolean = true,
+    val tampilkanSubJudul: Boolean = true,
+    val subHeader: String = "",
+    val rataSubHeader: PerataanTeksStruk = PerataanTeksStruk.CENTER,
+    val tampilkanSubHeader: Boolean = true,
+    val tampilkanTiket: Boolean = true,
+    val tampilkanFooter: Boolean = true,
+
     // Gate & Petugas
     val tampilkanGate: Boolean = true,
     val tampilkanGateInOut: Boolean = true,
@@ -44,6 +55,8 @@ data class ExtraTemplateConfig(
 
     // Tata Letak & Cetak
     val spasiSetelahHeader: Int = 1,
+    val spasiFooter: Int = 2,
+    val spasiBaris: Int = 1,
     val karakterGaris: String = "-",
     val lebarKertasMm: Int = 58,
     val jumlahCopy: Int = 1,
@@ -52,6 +65,15 @@ data class ExtraTemplateConfig(
     val tampilkanQr: Boolean = false
 ) {
     fun toJson(): String = JSONObject().apply {
+        put("tampilkanJudul", tampilkanJudul)
+        put("tampilkanLokasi", tampilkanLokasi)
+        put("tampilkanAlamat", tampilkanAlamat)
+        put("tampilkanSubJudul", tampilkanSubJudul)
+        put("subHeader", subHeader)
+        put("rataSubHeader", rataSubHeader.kode)
+        put("tampilkanSubHeader", tampilkanSubHeader)
+        put("tampilkanTiket", tampilkanTiket)
+        put("tampilkanFooter", tampilkanFooter)
         put("tampilkanGate", tampilkanGate)
         put("tampilkanGateInOut", tampilkanGateInOut)
         put("labelGateMasuk", labelGateMasuk)
@@ -78,6 +100,8 @@ data class ExtraTemplateConfig(
         put("labelSaldoAkhir", labelSaldoAkhir)
         put("tampilkanInfoKartu", tampilkanInfoKartu)
         put("spasiSetelahHeader", spasiSetelahHeader)
+        put("spasiFooter", spasiFooter)
+        put("spasiBaris", spasiBaris)
         put("karakterGaris", karakterGaris)
         put("lebarKertasMm", lebarKertasMm)
         put("jumlahCopy", jumlahCopy)
@@ -95,6 +119,17 @@ data class ExtraTemplateConfig(
                 val garisAman = if (garisRaw in listOf("-", "=", "*", "#")) garisRaw else "-"
                 val gateDefault = o.optBoolean("tampilkanGate", true)
                 ExtraTemplateConfig(
+                    tampilkanJudul = o.optBoolean("tampilkanJudul", true),
+                    tampilkanLokasi = o.optBoolean("tampilkanLokasi", true),
+                    tampilkanAlamat = o.optBoolean("tampilkanAlamat", true),
+                    tampilkanSubJudul = o.optBoolean("tampilkanSubJudul", true),
+                    subHeader = o.optString("subHeader", ""),
+                    rataSubHeader = PerataanTeksStruk.fromKode(
+                        o.optString("rataSubHeader", PerataanTeksStruk.CENTER.kode)
+                    ),
+                    tampilkanSubHeader = o.optBoolean("tampilkanSubHeader", true),
+                    tampilkanTiket = o.optBoolean("tampilkanTiket", true),
+                    tampilkanFooter = o.optBoolean("tampilkanFooter", true),
                     tampilkanGate = gateDefault,
                     tampilkanGateInOut = o.optBoolean("tampilkanGateInOut", gateDefault),
                     labelGateMasuk = o.optString("labelGateMasuk", "Gate In"),
@@ -121,6 +156,8 @@ data class ExtraTemplateConfig(
                     labelSaldoAkhir = o.optString("labelSaldoAkhir", "Sisa Saldo"),
                     tampilkanInfoKartu = o.optBoolean("tampilkanInfoKartu", true),
                     spasiSetelahHeader = o.optInt("spasiSetelahHeader", 1).coerceIn(0, 4),
+                    spasiFooter = o.optInt("spasiFooter", 2).coerceIn(1, 5),
+                    spasiBaris = o.optInt("spasiBaris", 1).coerceIn(1, 3),
                     karakterGaris = garisAman,
                     lebarKertasMm = if (o.optInt("lebarKertasMm", 58) == 80) 80 else 58,
                     jumlahCopy = o.optInt("jumlahCopy", 1).coerceIn(1, 5),
@@ -138,7 +175,6 @@ data class ExtraTemplateConfig(
 class TemplateStrukStore(
     context: Context
 ) {
-
     private val appContext = context.applicationContext
     private val random = SecureRandom()
 
