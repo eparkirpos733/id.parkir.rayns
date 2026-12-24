@@ -9,10 +9,14 @@ import android.widget.AutoCompleteTextView
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
@@ -64,12 +68,14 @@ class PengaturanPembayaranActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_pengaturan_pembayaran)
 
+        setupInsets()
+
         qrisStore = QrisConfigStore(this)
         perbaruiIdentitasUser()
         namaLokasiAsli = intent.getStringExtra("EXTRA_LOKASI_KEY")
             ?: intent.getStringExtra("NAMA_LOKASI")
             ?: ""
-        lokasiKeyAktif = sanitasiKeyFirebase(namaLokasiAsli)
+        lokasiKeyAktif = sanitasiKey(namaLokasiAsli)
         itemIdEdit = intent.getStringExtra("PEMBAYARAN_ITEM_ID")
 
         val isEditMode = !itemIdEdit.isNullOrBlank()
@@ -117,6 +123,18 @@ class PengaturanPembayaranActivity : AppCompatActivity() {
         }
     }
 
+    private fun setupInsets() {
+        val scroll = findViewById<ScrollView>(R.id.scrollAturBayar)
+        val baseBottom = scroll.paddingBottom
+        val extra = (12 * resources.displayMetrics.density).toInt()
+        ViewCompat.setOnApplyWindowInsetsListener(scroll) { v, insets ->
+            val nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
+            v.updatePadding(bottom = baseBottom + nav.bottom + extra)
+            insets
+        }
+        ViewCompat.requestApplyInsets(scroll)
+    }
+
     private fun perbaruiIdentitasUser() {
         val prefs = getSharedPreferences("eparkir_auth_session", MODE_PRIVATE)
         operatorUidAktif = prefs.getString("uid", "").orEmpty().trim()
@@ -126,10 +144,10 @@ class PengaturanPembayaranActivity : AppCompatActivity() {
             operatorEmailAktif.isNotBlank() -> operatorEmailAktif
             else -> "guest"
         }
-        userKeyAktif = sanitasiKeyFirebase(raw)
+        userKeyAktif = sanitasiKey(raw)
     }
 
-    private fun sanitasiKeyFirebase(raw: String): String {
+    private fun sanitasiKey(raw: String): String {
         val cleaned = raw.trim()
             .replace(".", "_")
             .replace("$", "_")
@@ -137,12 +155,12 @@ class PengaturanPembayaranActivity : AppCompatActivity() {
             .replace("[", "_")
             .replace("]", "_")
             .replace("/", "_")
+            .replace("@", "_")
         return cleaned.ifBlank { "default" }
     }
 
     private fun kunciQrisPerUser(): String = "${userKeyAktif}_$lokasiKeyAktif"
     private fun kunciLokasiScopedUser(): String = "${userKeyAktif}_$lokasiKeyAktif"
-
     private fun prefsList() = getSharedPreferences("eparkir_pembayaran_list_$userKeyAktif", MODE_PRIVATE)
     private fun prefsBayar() = getSharedPreferences("eparkir_pembayaran_pref_$userKeyAktif", MODE_PRIVATE)
 
@@ -205,7 +223,7 @@ class PengaturanPembayaranActivity : AppCompatActivity() {
     ) {
         val bitmap = qrisStore.decodeBitmap(base64)
         val infoDinamis = if (payload.startsWith("000201")) " • Siap QRIS Dinamis" else ""
-        val infoCloud = if (url.startsWith("http", ignoreCase = true)) " • aaPanel" else ""
+        val infoCloud = if (url.startsWith("http", ignoreCase = true)) " • ImageKit" else ""
         if (bitmap != null) {
             ivPreviewQris.setImageBitmap(bitmap)
             tvStatusQris.text = if (merchant.isNotBlank()) {
@@ -214,7 +232,7 @@ class PengaturanPembayaranActivity : AppCompatActivity() {
                 "Status QRIS: Gambar tersimpan$infoDinamis$infoCloud"
             }
         } else if (url.startsWith("http", ignoreCase = true)) {
-            tvStatusQris.text = "Status QRIS: Memuat gambar dari aaPanel..."
+            tvStatusQris.text = "Status QRIS: Memuat gambar dari ImageKit..."
             val cacheFile = File(cacheDir, "qris_${kunciQrisPerUser()}.jpg")
             Thread {
                 val ok = FotoStorageClient.downloadKeFile(url, cacheFile)
@@ -284,7 +302,7 @@ class PengaturanPembayaranActivity : AppCompatActivity() {
                     sedangUploadQris = true
                     btnSimpanPembayaran.isEnabled = false
                     ivPreviewQris.setImageBitmap(preview)
-                    tvStatusQris.text = "Status QRIS: Memindai payload & mengunggah ke aaPanel..."
+                    tvStatusQris.text = "Status QRIS: Memindai payload & mengunggah ke ImageKit..."
                     bacaPayloadQrDariBitmap(original)
 
                     val namaFile = "qris_${userKeyAktif}_${lokasiKeyAktif}_${UUID.randomUUID().toString().take(6)}"
@@ -296,7 +314,6 @@ class PengaturanPembayaranActivity : AppCompatActivity() {
                             maxDimension = 1024,
                             quality = 85
                         )
-                        if (!original.isRecycled) original.recycle()
                         runOnUiThread {
                             sedangUploadQris = false
                             btnSimpanPembayaran.isEnabled = true
@@ -304,9 +321,9 @@ class PengaturanPembayaranActivity : AppCompatActivity() {
                             val uploadedUrl = hasil.url.trim()
                             if (hasil.ok && (uploadedUrl.startsWith("http://", ignoreCase = true) || uploadedUrl.startsWith("https://", ignoreCase = true))) {
                                 qrisUrlSementara = uploadedUrl
-                                tvStatusQris.text = "Status QRIS: Terunggah ke aaPanel. Klik Simpan."
+                                tvStatusQris.text = "Status QRIS: Terunggah ke ImageKit. Klik Simpan."
                             } else {
-                                tvStatusQris.text = "Status QRIS: Gagal upload aaPanel (${hasil.error.ifBlank { "fallback lokal/Base64" }})."
+                                tvStatusQris.text = "Status QRIS: Gagal upload ImageKit (${hasil.error.ifBlank { "fallback lokal" }})."
                             }
                         }
                     }.start()
