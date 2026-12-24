@@ -16,7 +16,65 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:text="Kode / Nama Gate"
+            android:text="Kode / Nama Gate (Masuk &amp; Keluar)"
+            android:textColor="#CBD5E1"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:hint="Gate In (Mis. GATE-01)"
+                android:textColorHint="#94A3B8"
+                app:boxBackgroundColor="#0F172A"
+                app:boxStrokeColor="#334155">
+
+                <EditText
+                    android:id="@+id/etKodeGateTemplate"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="textCapCharacters"
+                    android:maxLines="1"
+                    android:textColor="#F8FAFC"
+                    android:textSize="13sp" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:hint="Gate Out (Mis. GATE-02)"
+                android:textColorHint="#94A3B8"
+                app:boxBackgroundColor="#0F172A"
+                app:boxStrokeColor="#334155">
+
+                <EditText
+                    android:id="@+id/etGateKeluarTemplate"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="textCapCharacters"
+                    android:maxLines="1"
+                    android:textColor="#F8FAFC"
+                    android:textSize="13sp" />
+            </com.google.android.material.textfield.TextInputLayout>
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="Plat Nomor Sampel (Preview)"
             android:textColor="#CBD5E1"
             android:textSize="12sp"
             android:textStyle="bold" />
@@ -26,13 +84,13 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:hint="Mis. GATE-MOTOR / PINTU-MASUK-MOTOR"
+            android:hint="Mis. B 1234 XYZ"
             android:textColorHint="#94A3B8"
             app:boxBackgroundColor="#0F172A"
             app:boxStrokeColor="#334155">
 
             <EditText
-                android:id="@+id/etKodeGateTemplate"
+                android:id="@+id/etPlatNomorSampel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="textCapCharacters"
@@ -40,6 +98,240 @@
                 android:textColor="#F8FAFC"
                 android:textSize="13sp" />
         </com.google.android.material.textfield.TextInputLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Waktu Masuk Preview (Tgl/Bln/Thn Jam:Mnt:Dtk)"
+                android:textColor="#CBD5E1"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSetWaktuSekarangPreview"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:minHeight="0dp"
+                android:paddingHorizontal="10dp"
+                android:text="Waktu Ini"
+                android:textAllCaps="false"
+                android:textColor="#38BDF8"
+                android:textSize="11sp"
+                app:cornerRadius="8dp"
+                app:strokeColor="#334155" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/etTglMasuk"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginEnd="3dp"
+                android:layout_weight="1"
+                android:background="#0F172A"
+                android:gravity="center"
+                android:hint="DD"
+                android:inputType="number"
+                android:maxLength="2"
+                android:textColor="#F8FAFC"
+                android:textColorHint="#64748B"
+                android:textSize="12sp" />
+
+            <EditText
+                android:id="@+id/etBlnMasuk"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginHorizontal="3dp"
+                android:layout_weight="1"
+                android:background="#0F172A"
+                android:gravity="center"
+                android:hint="MM"
+                android:inputType="number"
+                android:maxLength="2"
+                android:textColor="#F8FAFC"
+                android:textColorHint="#64748B"
+                android:textSize="12sp" />
+
+            <EditText
+                android:id="@+id/etThnMasuk"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginHorizontal="3dp"
+                android:layout_weight="1.4"
+                android:background="#0F172A"
+                android:gravity="center"
+                android:hint="YYYY"
+                android:inputType="number"
+                android:maxLength="4"
+                android:textColor="#F8FAFC"
+                android:textColorHint="#64748B"
+                android:textSize="12sp" />
+
+            <EditText
+                android:id="@+id/etJamMasuk"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginHorizontal="3dp"
+                android:layout_weight="1"
+                android:background="#0F172A"
+                android:gravity="center"
+                android:hint="HH"
+                android:inputType="number"
+                android:maxLength="2"
+                android:textColor="#F8FAFC"
+                android:textColorHint="#64748B"
+                android:textSize="12sp" />
+
+            <EditText
+                android:id="@+id/etMenitMasuk"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginHorizontal="3dp"
+                android:layout_weight="1"
+                android:background="#0F172A"
+                android:gravity="center"
+                android:hint="mm"
+                android:inputType="number"
+                android:maxLength="2"
+                android:textColor="#F8FAFC"
+                android:textColorHint="#64748B"
+                android:textSize="12sp" />
+
+            <EditText
+                android:id="@+id/etDetikMasuk"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="3dp"
+                android:layout_weight="1"
+                android:background="#0F172A"
+                android:gravity="center"
+                android:hint="ss"
+                android:inputType="number"
+                android:maxLength="2"
+                android:textColor="#F8FAFC"
+                android:textColorHint="#64748B"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="Waktu Keluar Preview (Tgl/Bln/Thn Jam:Mnt:Dtk)"
+            android:textColor="#CBD5E1"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/etTglKeluar"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginEnd="3dp"
+                android:layout_weight="1"
+                android:background="#0F172A"
+                android:gravity="center"
+                android:hint="DD"
+                android:inputType="number"
+                android:maxLength="2"
+                android:textColor="#F8FAFC"
+                android:textColorHint="#64748B"
+                android:textSize="12sp" />
+
+            <EditText
+                android:id="@+id/etBlnKeluar"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginHorizontal="3dp"
+                android:layout_weight="1"
+                android:background="#0F172A"
+                android:gravity="center"
+                android:hint="MM"
+                android:inputType="number"
+                android:maxLength="2"
+                android:textColor="#F8FAFC"
+                android:textColorHint="#64748B"
+                android:textSize="12sp" />
+
+            <EditText
+                android:id="@+id/etThnKeluar"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginHorizontal="3dp"
+                android:layout_weight="1.4"
+                android:background="#0F172A"
+                android:gravity="center"
+                android:hint="YYYY"
+                android:inputType="number"
+                android:maxLength="4"
+                android:textColor="#F8FAFC"
+                android:textColorHint="#64748B"
+                android:textSize="12sp" />
+
+            <EditText
+                android:id="@+id/etJamKeluar"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginHorizontal="3dp"
+                android:layout_weight="1"
+                android:background="#0F172A"
+                android:gravity="center"
+                android:hint="HH"
+                android:inputType="number"
+                android:maxLength="2"
+                android:textColor="#F8FAFC"
+                android:textColorHint="#64748B"
+                android:textSize="12sp" />
+
+            <EditText
+                android:id="@+id/etMenitKeluar"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginHorizontal="3dp"
+                android:layout_weight="1"
+                android:background="#0F172A"
+                android:gravity="center"
+                android:hint="mm"
+                android:inputType="number"
+                android:maxLength="2"
+                android:textColor="#F8FAFC"
+                android:textColorHint="#64748B"
+                android:textSize="12sp" />
+
+            <EditText
+                android:id="@+id/etDetikKeluar"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="3dp"
+                android:layout_weight="1"
+                android:background="#0F172A"
+                android:gravity="center"
+                android:hint="ss"
+                android:inputType="number"
+                android:maxLength="2"
+                android:textColor="#F8FAFC"
+                android:textColorHint="#64748B"
+                android:textSize="12sp" />
+        </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
