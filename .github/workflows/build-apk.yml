@@ -88,36 +88,48 @@ jobs:
           EPARKIR_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           EPARKIR_VERSION_CODE: ${{ steps.ver.outputs.code }}
           EPARKIR_VERSION_NAME: ${{ steps.ver.outputs.name }}
-        run: ./gradlew assembleRelease --no-daemon
+        run: ./gradlew assembleRelease --no-daemon --stacktrace
 
       - name: Cleanup keystore
         if: always()
         run: rm -f app/eparkir-release.jks
 
-      - name: Rename Release APK
+      - name: Package Release APK and R8 mapping
         run: |
           VER_NAME="${{ steps.ver.outputs.name }}"
+          mkdir -p release-assets
           for apk in app/build/outputs/apk/release/*-release*.apk; do
             [ -e "$apk" ] || continue
-            mv "$apk" "app/build/outputs/apk/release/E-Parkir-POS-v${VER_NAME}-release.apk"
+            cp "$apk" "release-assets/E-Parkir-POS-v${VER_NAME}-release.apk"
           done
+          if [ -f "app/build/outputs/mapping/release/mapping.txt" ]; then
+            cp "app/build/outputs/mapping/release/mapping.txt" "release-assets/mapping-v${VER_NAME}.txt"
+          fi
+
+      - name: Upload R8 mapping artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r8-mapping-v${{ steps.ver.outputs.name }}
+          path: app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: ignore
 
       - name: Bersihkan asset lama di release-latest
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if gh release view release-latest >/dev/null 2>&1; then
-            ASSETS=$(gh release view release-latest --json assets --jq '.assets[].name' | grep -E '\.(apk|apks)$' || true)
+            ASSETS=$(gh release view release-latest --json assets --jq '.assets[].name' | grep -E '\.(apk|apks|txt)$' || true)
             for asset in $ASSETS; do
               gh release delete-asset release-latest "$asset" --yes || true
             done
           fi
 
-      - name: Upload Release APK ke GitHub Releases
+      - name: Upload Release APK & mapping ke GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: release-latest
           name: "Release APK v${{ steps.ver.outputs.name }}"
-          files: app/build/outputs/apk/release/*.apk
+          files: release-assets/*
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
