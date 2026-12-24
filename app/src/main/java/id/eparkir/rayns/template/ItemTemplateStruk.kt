@@ -19,5 +19,7 @@ data class ItemTemplateStruk(
     val rataJudul: PerataanTeksStruk = PerataanTeksStruk.LEFT,
     val rataLabelLokasi: PerataanTeksStruk = PerataanTeksStruk.LEFT,
     val rataSubJudul: PerataanTeksStruk = PerataanTeksStruk.CENTER,
-    val rataAlamat: PerataanTeksStruk = PerataanTeksStruk.LEFT
+    val rataAlamat: PerataanTeksStruk = PerataanTeksStruk.LEFT,
+    val hurufTebal: Boolean = false,
+    val ukuranKarakter: UkuranKarakterStruk = UkuranKarakterStruk.NORMAL
 )
