@@ -13,13 +13,13 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
+import id.eparkir.rayns.BaseActivity
 import id.eparkir.rayns.PosHeaderController
 import id.eparkir.rayns.R
 import id.eparkir.rayns.auth.WorkerApiAuth
@@ -34,7 +34,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.UUID
 
-class PengaturanPembayaranActivity : AppCompatActivity() {
+class PengaturanPembayaranActivity : BaseActivity() {
 
     private lateinit var qrisStore: QrisConfigStore
     private var qrisBase64Sementara: String = ""
@@ -55,6 +55,8 @@ class PengaturanPembayaranActivity : AppCompatActivity() {
     private lateinit var ivPreviewQris: ImageView
     private lateinit var tvStatusQris: TextView
     private lateinit var btnSimpanPembayaran: Button
+
+    override fun applySystemBarInsetsToContent(): Boolean = false
 
     private val pickQrisImageLauncher = registerForActivityResult(
         ActivityResultContracts.GetContent()
