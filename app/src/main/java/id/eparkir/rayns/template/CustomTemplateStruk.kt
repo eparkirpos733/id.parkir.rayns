@@ -12,6 +12,18 @@ enum class PerataanTeksStruk(val kode: String, val label: String) {
     }
 }
 
+enum class UkuranKarakterStruk(val kode: String, val label: String, val previewSp: Float) {
+    KECIL("KECIL", "Kecil", 10f),
+    NORMAL("NORMAL", "Normal", 11f),
+    BESAR("BESAR", "Besar", 13f);
+
+    companion object {
+        fun fromKode(kode: String?): UkuranKarakterStruk {
+            return entries.firstOrNull { it.kode.equals(kode, ignoreCase = true) } ?: NORMAL
+        }
+    }
+}
+
 data class CustomTemplateStruk(
     val template: TemplateStrukKeluar,
     val judul: String = "",
@@ -28,7 +40,9 @@ data class CustomTemplateStruk(
     val rataJudul: PerataanTeksStruk = PerataanTeksStruk.LEFT,
     val rataLabelLokasi: PerataanTeksStruk = PerataanTeksStruk.LEFT,
     val rataSubJudul: PerataanTeksStruk = PerataanTeksStruk.CENTER,
-    val rataAlamat: PerataanTeksStruk = PerataanTeksStruk.LEFT
+    val rataAlamat: PerataanTeksStruk = PerataanTeksStruk.LEFT,
+    val hurufTebal: Boolean = false,
+    val ukuranKarakter: UkuranKarakterStruk = UkuranKarakterStruk.NORMAL
 ) {
     companion object {
         fun dariDefault(template: TemplateStrukKeluar): CustomTemplateStruk {
