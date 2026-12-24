@@ -233,13 +233,20 @@
                                 android:scaleType="centerCrop"
                                 android:visibility="gone" />
 
-                            <TextView
-                                android:id="@+id/tvPreviewTemplate"
+                            <HorizontalScrollView
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:textColor="#E2E8F0"
-                                android:textSize="12sp"
-                                android:typeface="monospace" />
+                                android:overScrollMode="never"
+                                android:scrollbars="horizontal">
+
+                                <TextView
+                                    android:id="@+id/tvPreviewTemplate"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:textColor="#E2E8F0"
+                                    android:textSize="12sp"
+                                    android:typeface="monospace" />
+                            </HorizontalScrollView>
                         </LinearLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
