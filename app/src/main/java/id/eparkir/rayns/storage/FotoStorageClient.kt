@@ -17,7 +17,8 @@ enum class FotoType(val wireValue: String, val imageKitFolder: String) {
     MASUK("masuk", "/eparkir/masuk"),
     KELUAR("keluar", "/eparkir/keluar"),
     QRIS("qris", "/eparkir/qris"),
-    PROFIL("profil", "/eparkir/profil")
+    PROFIL("profil", "/eparkir/profil"),
+    TEMPLATE("template", "/eparkir/templates")
 }
 
 object FotoStorageClient {
@@ -68,7 +69,8 @@ object FotoStorageClient {
         namaFileTanpaEkstensi: String = "",
         maxDimension: Int = 1024,
         quality: Int = 80,
-        useUniqueFileName: Boolean = false
+        useUniqueFileName: Boolean = false,
+        lokasiKey: String = ""
     ): UploadResult {
         val bytes = kompresBitmap(bitmap, maxDimension = maxDimension, quality = quality)
         val baseName = namaFileTanpaEkstensi
@@ -80,14 +82,16 @@ object FotoStorageClient {
             type = type,
             fileName = "$baseName.jpg",
             mimeType = "image/jpeg",
-            useUniqueFileName = useUniqueFileName
+            useUniqueFileName = useUniqueFileName,
+            lokasiKey = lokasiKey
         )
     }
 
     fun uploadBase64JikaPerlu(
         base64OrUrl: String,
         type: FotoType,
-        namaFileTanpaEkstensi: String = ""
+        namaFileTanpaEkstensi: String = "",
+        lokasiKey: String = ""
     ): UploadResult {
         val bersih = base64OrUrl.trim()
         if (bersih.isBlank()) return UploadResult(false, error = "Data kosong")
@@ -104,7 +108,7 @@ object FotoStorageClient {
         val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
             ?: return UploadResult(false, error = "Gagal decode gambar")
         return try {
-            uploadBitmap(bmp, type, namaFileTanpaEkstensi)
+            uploadBitmap(bmp, type, namaFileTanpaEkstensi, lokasiKey = lokasiKey)
         } finally {
             if (!bmp.isRecycled) {
                 bmp.recycle()
@@ -118,7 +122,8 @@ object FotoStorageClient {
         fileName: String,
         mimeType: String = "image/jpeg",
         baseName: String = fileName.substringBeforeLast('.'),
-        useUniqueFileName: Boolean = false
+        useUniqueFileName: Boolean = false,
+        lokasiKey: String = ""
     ): UploadResult {
         val targetUrl = uploadUrl
         if (targetUrl.isBlank()) {
@@ -129,14 +134,32 @@ object FotoStorageClient {
         }
 
         val safeFileName = fileName.ifBlank { "$baseName.jpg" }
+        val cleanLokasiKey = lokasiKey.trim().replace(Regex("[^A-Za-z0-9._-]"), "_")
+        val effectiveFolder = if (type == FotoType.TEMPLATE && cleanLokasiKey.isNotBlank()) {
+            "${type.imageKitFolder}/$cleanLokasiKey"
+        } else {
+            type.imageKitFolder
+        }
+        val effectiveUnique = if (type == FotoType.TEMPLATE) true else useUniqueFileName
+
         val boundary = "----EpBoundary${System.currentTimeMillis()}"
         val lineEnd = "\r\n"
         val twoHyphens = "--"
 
         val preamble = buildString {
             append("$twoHyphens$boundary$lineEnd")
+            append("Content-Disposition: form-data; name=\"scope\"$lineEnd$lineEnd")
+            append("${type.wireValue}$lineEnd")
+
+            if (cleanLokasiKey.isNotBlank()) {
+                append("$twoHyphens$boundary$lineEnd")
+                append("Content-Disposition: form-data; name=\"lokasi_key\"$lineEnd$lineEnd")
+                append("$cleanLokasiKey$lineEnd")
+            }
+
+            append("$twoHyphens$boundary$lineEnd")
             append("Content-Disposition: form-data; name=\"folder\"$lineEnd$lineEnd")
-            append("${type.imageKitFolder}$lineEnd")
+            append("$effectiveFolder$lineEnd")
 
             append("$twoHyphens$boundary$lineEnd")
             append("Content-Disposition: form-data; name=\"fileName\"$lineEnd$lineEnd")
@@ -144,7 +167,7 @@ object FotoStorageClient {
 
             append("$twoHyphens$boundary$lineEnd")
             append("Content-Disposition: form-data; name=\"useUniqueFileName\"$lineEnd$lineEnd")
-            append("${if (useUniqueFileName) "true" else "false"}$lineEnd")
+            append("${if (effectiveUnique) "true" else "false"}$lineEnd")
 
             append("$twoHyphens$boundary$lineEnd")
             append("Content-Disposition: form-data; name=\"file\"; filename=\"$safeFileName\"$lineEnd")
