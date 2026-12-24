@@ -240,109 +240,55 @@ class DaftarTemplateStrukActivity : AppCompatActivity() {
     private fun sinkronDariDbApi() {
         if (syncExecutor.isShutdown) return
         syncExecutor.execute {
-            val json = TemplateDbSyncClient.fetchTemplatesJson(userScopeKey) ?: return@execute
-            if (!json.optBoolean("ok", false)) return@execute
+            val rootObj = TemplateDbSyncClient.fetchTemplatesJson(userScopeKey) ?: return@execute
+            val state = TemplateDbSyncClient.parseTemplatesResponse(rootObj) ?: return@execute
 
-            val activeObj = json.optJSONObject("active")
-            val itemsArr = json.optJSONArray("items") ?: JSONArray()
-
-            val remoteCustom = mutableListOf<ItemTemplateStruk>()
-            for (i in 0 until itemsArr.length()) {
-                val obj = itemsArr.optJSONObject(i) ?: continue
-                val id = obj.optString("id").trim()
-                if (id.isBlank()) continue
-                val jenis = TemplateStrukKeluar.fromKode(obj.optString("jenis_kode"))
-                val extra = ExtraTemplateConfig.fromJson(obj.optString("extra_json", "{}"))
-                remoteCustom.add(
-                    ItemTemplateStruk(
-                        id = id,
-                        namaTemplate = obj.optString("nama_template").ifBlank { jenis.labelTampilan },
-                        jenisTemplate = jenis,
-                        judul = obj.optString("judul"),
-                        labelLokasi = obj.optString("label_lokasi"),
-                        subJudulDokumen = obj.optString("sub_judul_dokumen"),
-                        alamatGedung = obj.optString("alamat_gedung"),
-                        kodeGate = obj.optString("kode_gate").ifBlank { jenis.kodeGateDefault },
-                        labelTiket = obj.optString("label_tiket").ifBlank { jenis.labelTiketDefault },
-                        prefixTiket = obj.optString("prefix_tiket").ifBlank { jenis.prefixTiketDefault },
-                        modeGenerateTiket = templateStore.normalisasiModeTiket(
-                            obj.optString("mode_generate_tiket").ifBlank { jenis.modeTiketDefault }
-                        ),
-                        catatanTambahan = obj.optString("catatan_tambahan"),
-                        fotoGedungBase64 = obj.optString("foto_gedung_base64"),
-                        fotoGedungUrl = obj.optString("foto_gedung_url"),
-                        fotoGedungFileId = obj.optString("foto_gedung_file_id"),
-                        tampilkanLogo = obj.optInt("tampilkan_logo", 1) == 1,
-                        ukuranFontHeader = templateStore.normalisasiFontSize(obj.optInt("ukuran_font_header", 16), 16),
-                        ukuranFontBody = templateStore.normalisasiFontSize(obj.optInt("ukuran_font_body", 12), 12),
-                        tebalHeader = obj.optInt("tebal_header", 1) == 1,
-                        tebalBody = obj.optInt("tebal_body", 0) == 1,
-                        tampilkanGaris = obj.optInt(
-                            "tampilkan_garis",
-                            if (CustomTemplateStruk.defaultTampilkanGaris(jenis)) 1 else 0
-                        ) == 1,
-                        footer = obj.optString("footer"),
-                        isDefaultItem = obj.optInt("is_default_item", 0) == 1,
-                        rataJudul = PerataanTeksStruk.fromKode(obj.optString("rata_judul")),
-                        rataLabelLokasi = PerataanTeksStruk.fromKode(obj.optString("rata_label_lokasi")),
-                        rataSubJudul = PerataanTeksStruk.fromKode(obj.optString("rata_sub_judul", PerataanTeksStruk.CENTER.kode)),
-                        rataAlamat = PerataanTeksStruk.fromKode(obj.optString("rata_alamat")),
-                        extra = extra
-                    )
+            val remoteCustom = state.items.map { remote ->
+                val jenis = TemplateStrukKeluar.fromKode(remote.jenisKode)
+                ItemTemplateStruk(
+                    id = remote.id,
+                    namaTemplate = remote.namaTemplate.ifBlank { jenis.labelTampilan },
+                    jenisTemplate = jenis,
+                    judul = remote.judul,
+                    labelLokasi = remote.labelLokasi,
+                    subJudulDokumen = remote.subJudulDokumen,
+                    alamatGedung = remote.alamatGedung,
+                    kodeGate = remote.kodeGate.ifBlank { jenis.kodeGateDefault },
+                    labelTiket = remote.labelTiket.ifBlank { jenis.labelTiketDefault },
+                    prefixTiket = remote.prefixTiket.ifBlank { jenis.prefixTiketDefault },
+                    modeGenerateTiket = templateStore.normalisasiModeTiket(
+                        remote.modeGenerateTiket.ifBlank { jenis.modeTiketDefault }
+                    ),
+                    catatanTambahan = remote.catatanTambahan,
+                    fotoGedungBase64 = remote.fotoGedungBase64,
+                    fotoGedungUrl = remote.fotoGedungUrl,
+                    fotoGedungFileId = remote.fotoGedungFileId,
+                    tampilkanLogo = remote.tampilkanLogo,
+                    ukuranFontHeader = templateStore.normalisasiFontSize(remote.ukuranFontHeader, 16),
+                    ukuranFontBody = templateStore.normalisasiFontSize(remote.ukuranFontBody, 12),
+                    tebalHeader = remote.tebalHeader,
+                    tebalBody = remote.tebalBody,
+                    tampilkanGaris = remote.tampilkanGaris,
+                    footer = remote.footer,
+                    isDefaultItem = remote.isDefaultItem,
+                    rataJudul = remote.rataJudul,
+                    rataLabelLokasi = remote.rataLabelLokasi,
+                    rataSubJudul = remote.rataSubJudul,
+                    rataAlamat = remote.rataAlamat,
+                    extra = remote.extra
                 )
             }
 
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
-                if (activeObj != null) {
-                    val activeId = activeObj.optString("active_template_id").trim()
-                    val activeKode = activeObj.optString("active_template_kode")
-                        .ifBlank { activeObj.optString("template_kode") }
-                    if (activeId.isNotBlank()) {
-                        templateStore.simpanIdTemplateAktif(activeId)
+                val activeCustom = state.activeCustom
+                if (activeCustom != null) {
+                    if (state.activeTemplateId.isNotBlank()) {
+                        templateStore.simpanIdTemplateAktif(state.activeTemplateId)
+                        templateStore.simpanExtraTemplate(state.activeTemplateId, activeCustom.extra)
                     }
-                    if (activeKode.isNotBlank()) {
-                        val tpl = TemplateStrukKeluar.fromKode(activeKode)
-                        val activeExtra = ExtraTemplateConfig.fromJson(activeObj.optString("extra_json", "{}"))
-                        templateStore.simpanTemplateAktif(tpl)
-                        templateStore.simpanCustomTemplate(
-                            CustomTemplateStruk(
-                                template = tpl,
-                                judul = activeObj.optString("judul").ifBlank { tpl.judulDefault },
-                                labelLokasi = activeObj.optString("label_lokasi").ifBlank { tpl.labelLokasiDefault },
-                                subJudulDokumen = activeObj.optString("sub_judul_dokumen"),
-                                alamatGedung = activeObj.optString("alamat_gedung"),
-                                kodeGate = activeObj.optString("kode_gate").ifBlank { tpl.kodeGateDefault },
-                                labelTiket = activeObj.optString("label_tiket").ifBlank { tpl.labelTiketDefault },
-                                prefixTiket = activeObj.optString("prefix_tiket").ifBlank { tpl.prefixTiketDefault },
-                                modeGenerateTiket = templateStore.normalisasiModeTiket(
-                                    activeObj.optString("mode_generate_tiket").ifBlank { tpl.modeTiketDefault }
-                                ),
-                                catatanTambahan = activeObj.optString("catatan_tambahan"),
-                                fotoGedungBase64 = activeObj.optString("foto_gedung_base64"),
-                                fotoGedungUrl = activeObj.optString("foto_gedung_url"),
-                                fotoGedungFileId = activeObj.optString("foto_gedung_file_id"),
-                                tampilkanLogo = activeObj.optInt("tampilkan_logo", 1) == 1,
-                                ukuranFontHeader = templateStore.normalisasiFontSize(activeObj.optInt("ukuran_font_header", 16), 16),
-                                ukuranFontBody = templateStore.normalisasiFontSize(activeObj.optInt("ukuran_font_body", 12), 12),
-                                tebalHeader = activeObj.optInt("tebal_header", 1) == 1,
-                                tebalBody = activeObj.optInt("tebal_body", 0) == 1,
-                                tampilkanGaris = activeObj.optInt(
-                                    "tampilkan_garis",
-                                    if (CustomTemplateStruk.defaultTampilkanGaris(tpl)) 1 else 0
-                                ) == 1,
-                                footer = activeObj.optString("footer").ifBlank { tpl.footerDefault },
-                                rataJudul = PerataanTeksStruk.fromKode(activeObj.optString("rata_judul")),
-                                rataLabelLokasi = PerataanTeksStruk.fromKode(activeObj.optString("rata_label_lokasi")),
-                                rataSubJudul = PerataanTeksStruk.fromKode(activeObj.optString("rata_sub_judul", PerataanTeksStruk.CENTER.kode)),
-                                rataAlamat = PerataanTeksStruk.fromKode(activeObj.optString("rata_alamat")),
-                                extra = activeExtra
-                            )
-                        )
-                        if (activeId.isNotBlank()) {
-                            templateStore.simpanExtraTemplate(activeId, activeExtra)
-                        }
-                    }
+                    templateStore.simpanTemplateAktif(activeCustom.template)
+                    templateStore.simpanCustomTemplate(activeCustom)
                 }
                 simpanCustomItemsKeLokal(remoteCustom)
                 muatDaftarLokal()
@@ -572,7 +518,11 @@ class DaftarTemplateStrukActivity : AppCompatActivity() {
             if (templateStore.ambilIdTemplateAktif() == item.id) {
                 templateStore.simpanIdTemplateAktif("")
             }
-            TemplateDbSyncClient.deleteItem(userScopeKey, item.id)
+            val scope = userScopeKey
+            val idHapus = item.id
+            syncExecutor.execute {
+                TemplateDbSyncClient.deleteItem(scope, idHapus)
+            }
         }
         muatDaftarLokal()
         renderDaftar()
