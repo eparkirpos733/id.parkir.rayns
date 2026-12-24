@@ -66,6 +66,44 @@ class StrukKeluarFormatter {
         }
     }
 
+    private fun pecahBaris(teks: String, lebar: Int): List<String> {
+        val bersih = teks.trim()
+        if (bersih.isEmpty() || lebar <= 4) return listOf(bersih)
+        val kataList = bersih.split(Regex("\\s+"))
+        val hasil = mutableListOf<String>()
+        val sb = StringBuilder()
+        for (kata in kataList) {
+            if (kata.length > lebar) {
+                if (sb.isNotEmpty()) {
+                    hasil.add(sb.toString())
+                    sb.clear()
+                }
+                var idx = 0
+                while (idx < kata.length) {
+                    val end = (idx + lebar).coerceAtMost(kata.length)
+                    hasil.add(kata.substring(idx, end))
+                    idx = end
+                }
+                continue
+            }
+            val butuhSpasi = if (sb.isEmpty()) 0 else 1
+            if (sb.length + butuhSpasi + kata.length <= lebar) {
+                if (butuhSpasi > 0) sb.append(' ')
+                sb.append(kata)
+            } else {
+                hasil.add(sb.toString())
+                sb.clear()
+                sb.append(kata)
+            }
+        }
+        if (sb.isNotEmpty()) hasil.add(sb.toString())
+        return hasil
+    }
+
+    private fun appendWrapped(sb: StringBuilder, teks: String, lebar: Int) {
+        pecahBaris(teks, lebar).forEach { sb.appendLine(it) }
+    }
+
     private fun formatMultilineRataan(
         teks: String,
         lebar: Int,
@@ -74,9 +112,8 @@ class StrukKeluarFormatter {
         if (teks.isBlank()) return ""
         return teks.lines()
             .filter { it.isNotBlank() }
-            .joinToString("\n") { baris ->
-                ratakanBaris(baris.trim(), lebar, perataan)
-            }
+            .flatMap { baris -> pecahBaris(baris.trim(), lebar) }
+            .joinToString("\n") { baris -> ratakanBaris(baris, lebar, perataan) }
     }
 
     private fun formatLokasiBaris(
@@ -333,7 +370,7 @@ class StrukKeluarFormatter {
             if (extra.tampilkanBiayaParkir) appendLine("Sewa     : Rp. ${rupiahFormat.format(data.biayaParkir)}")
             if (tampilkanDenda) appendLine("${extra.labelDenda.take(8).padEnd(8)} : Rp. ${rupiahFormat.format(denda)}")
             if (extra.tampilkanBiayaParkir || tampilkanDenda) appendLine("Total    : Rp. ${rupiahFormat.format(totalAkhir)}")
-            if (extra.catatanDenda.isNotBlank()) appendLine(extra.catatanDenda.take(lebar))
+            if (extra.catatanDenda.isNotBlank()) appendWrapped(this, extra.catatanDenda, lebar)
             appendFooterDenganSpasi(this, extra, footer)
         }.trimEnd()
     }
@@ -506,7 +543,7 @@ class StrukKeluarFormatter {
             lampirkanPembayaranLengkap(this, custom, data, totalAkhir, maxVal)
             appendFooterDenganSpasi(this, extra, footer)
             if (garisPenuh.isNotBlank()) { appendLine(); append(garisPenuh) }
-        }
+        }.trimEnd()
     }
 
     private fun formatGayaInstitusi(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, labelLokasi: String, alamat: String, footer: String, totalAkhir: Long, tampilkanDenda: Boolean, lebar: Int, garisBintang: String, garisTipis: String): String {
@@ -527,10 +564,10 @@ class StrukKeluarFormatter {
             appendLineIfNotBlank(this, garisTipis)
             if (tampilkanDenda) appendLine("${extra.labelDenda.take(8).padEnd(8)} : ${formatRp(data.biayaDenda)}")
             lampirkanPembayaranLengkap(this, custom, data, totalAkhir, maxVal)
-            if (extra.catatanDenda.isNotBlank()) appendLine(extra.catatanDenda.take(lebar))
+            if (extra.catatanDenda.isNotBlank()) appendWrapped(this, extra.catatanDenda, lebar)
             appendFooterDenganSpasi(this, extra, footer)
             if (garisBintang.isNotBlank()) { appendLine(); append(garisBintang) }
-        }
+        }.trimEnd()
     }
 
     private fun formatGayaKomersial(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, labelLokasi: String, alamat: String, catatan: String, footer: String, totalAkhir: Long, tampilkanDenda: Boolean, lebar: Int, garisPenuh: String, garisTipis: String): String {
@@ -551,8 +588,8 @@ class StrukKeluarFormatter {
             appendLineIfNotBlank(this, garisTipis)
             if (tampilkanDenda) appendLine("${extra.labelDenda.take(9).padEnd(9)} : ${formatRp(data.biayaDenda)}")
             lampirkanPembayaranLengkap(this, custom, data, totalAkhir, maxVal)
-            if (catatan.isNotBlank()) appendLine(catatan.take(lebar))
-            if (extra.catatanDenda.isNotBlank()) appendLine(extra.catatanDenda.take(lebar))
+            if (catatan.isNotBlank()) appendWrapped(this, catatan, lebar)
+            if (extra.catatanDenda.isNotBlank()) appendWrapped(this, extra.catatanDenda, lebar)
             appendFooterDenganSpasi(this, extra, footer)
         }.trimEnd()
     }
@@ -570,14 +607,14 @@ class StrukKeluarFormatter {
             appendLineIfNotBlank(this, garisTipis)
             if (tampilkanDenda) appendLine("${extra.labelDenda.take(6).padEnd(6)} : ${formatRp(data.biayaDenda)}")
             if (extra.tampilkanBiayaParkir || tampilkanDenda) appendLine("Total  : ${formatRp(totalAkhir)}")
-            if (extra.catatanDenda.isNotBlank()) appendLine(extra.catatanDenda.take(lebar))
+            if (extra.catatanDenda.isNotBlank()) appendWrapped(this, extra.catatanDenda, lebar)
             appendFooterDenganSpasi(this, extra, footer)
         }.trimEnd()
     }
 
     private fun formatGayaKoreksi(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, labelLokasi: String, alamat: String, footer: String, totalAkhir: Long, lebar: Int, garisPenuh: String, garisTipis: String): String {
         val extra = custom.extra
-        val maxVal = (lebar - 14).coerceAtLeast(10)
+        val maxVal = (lebar - 16).coerceAtLeast(10)
         return buildString {
             appendLineIfNotBlank(this, garisPenuh)
             appendBlokHeaderLokasiSubJudul(this, custom, data, judul, labelLokasi, alamat, lebar)
@@ -586,17 +623,17 @@ class StrukKeluarFormatter {
             appendWaktuMasukKeluar(this, extra, data, 12, maxVal)
             appendLineIfNotBlank(this, garisTipis)
             if (extra.tampilkanBiayaParkir) appendLine("${extra.labelBiayaParkir.take(12).padEnd(12)} : ${formatRp(data.biayaParkir)}")
-            appendLine("${extra.labelDenda.take(13).padEnd(13)}: ${formatRp(data.biayaDenda)}")
+            appendLine("${extra.labelDenda.take(12).padEnd(12)} : ${formatRp(data.biayaDenda)}")
             lampirkanPembayaranLengkap(this, custom, data, totalAkhir, maxVal)
-            if (extra.catatanDenda.isNotBlank()) appendLine(extra.catatanDenda.take(lebar))
+            if (extra.catatanDenda.isNotBlank()) appendWrapped(this, extra.catatanDenda, lebar)
             appendFooterDenganSpasi(this, extra, footer)
             if (garisPenuh.isNotBlank()) { appendLine(); append(garisPenuh) }
-        }
+        }.trimEnd()
     }
 
     private fun formatGayaStandar(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, labelLokasi: String, alamat: String, footer: String, totalAkhir: Long, tampilkanDenda: Boolean, lebar: Int, garisPenuh: String, garisTipis: String): String {
         val extra = custom.extra
-        val lblW = 9
+        val lblW = 12
         val maxVal = (lebar - lblW - 3).coerceAtLeast(8)
         fun baris(label: String, nilai: String): String =
             "${label.trim().take(lblW).padEnd(lblW)} : ${nilai.trim().take(maxVal)}"
@@ -622,10 +659,10 @@ class StrukKeluarFormatter {
             if (extra.tampilkanBiayaParkir && tampilkanDenda) appendLine(baris(extra.labelBiayaParkir.ifBlank { "Biaya" }, formatRp(data.biayaParkir)))
             if (tampilkanDenda) appendLine(baris(extra.labelDenda.ifBlank { "Denda" }, formatRp(data.biayaDenda)))
             if (extra.tampilkanBiayaParkir || tampilkanDenda) lampirkanPembayaranLengkap(this, custom, data, totalAkhir, maxVal)
-            if (extra.catatanDenda.isNotBlank()) appendLine(extra.catatanDenda.take(lebar))
+            if (extra.catatanDenda.isNotBlank()) appendWrapped(this, extra.catatanDenda, lebar)
             appendFooterDenganSpasi(this, extra, footer)
             if (garisPenuh.isNotBlank()) { appendLine(); append(garisPenuh) }
-        }
+        }.trimEnd()
     }
 
     private fun lampirkanPembayaranLengkap(
