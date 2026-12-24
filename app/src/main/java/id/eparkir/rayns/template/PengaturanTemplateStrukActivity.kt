@@ -43,14 +43,6 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
 
     private data class ProfilKolomTemplate(
         val deskripsiMode: String,
-        val tampilkanLabelLokasi: Boolean = true,
-        val tampilkanAlamat: Boolean = true,
-        val tampilkanSubJudul: Boolean = false,
-        val tampilkanGate: Boolean = true,
-        val tampilkanPrefixModeTiket: Boolean = true,
-        val tampilkanGaris: Boolean = true,
-        val tampilkanFotoGedung: Boolean = true,
-        val tampilkanFooter: Boolean = true,
         val hintJudul: String = "Judul bagian atas struk",
         val hintGate: String = "Mis. GATE-MOTOR / PINTU-MASUK-MOTOR",
         val hintLabelTiket: String = "Mis. ID Tiket / No. Resi / No. Karcis",
@@ -97,6 +89,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
     private var pendingLogoBitmap: Bitmap? = null
     private var hapusFotoGedungFlag: Boolean = false
     private var templateAktif: TemplateStrukKeluar = TemplateStrukKeluar.entries.first()
+    private var extraAktif: ExtraTemplateConfig = ExtraTemplateConfig()
 
     private var rataJudul: PerataanTeksStruk = PerataanTeksStruk.LEFT
     private var rataLabelLokasi: PerataanTeksStruk = PerataanTeksStruk.LEFT
@@ -261,7 +254,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
         Toast.makeText(this, "Mengirim test print ke printer...", Toast.LENGTH_SHORT).show()
 
         ioExecutor.execute {
-            val hasil = kirimKePrinterThermal(teksStruk, logoBitmap)
+            val hasil = kirimKePrinterThermal(teksStruk, logoBitmap, custom.extra.lebarKertasMm)
             runOnUiThread {
                 sedangTestPrint = false
                 btnTest?.isEnabled = true
@@ -271,10 +264,10 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
         }
     }
 
-    private fun kirimKePrinterThermal(teksStruk: String, logoBitmap: Bitmap?): String {
+    private fun kirimKePrinterThermal(teksStruk: String, logoBitmap: Bitmap?, lebarTemplateMm: Int): String {
         return try {
             val cfg = PrinterConfigStore(this).muat()
-            val lebarMm = cfg.lebarKertasMm.takeIf { it > 0 } ?: 58
+            val lebarMm = cfg.lebarKertasMm.takeIf { it > 0 } ?: lebarTemplateMm
             val manager = PrinterManager(this)
             val isBt = cfg.metodeKoneksi.contains("bluetooth", ignoreCase = true) ||
                 cfg.metodeKoneksi.equals("BT", ignoreCase = true)
@@ -324,137 +317,30 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
     }
 
     private fun profilUntukTemplate(template: TemplateStrukKeluar): ProfilKolomTemplate = when (template) {
-        TemplateStrukKeluar.STANDAR_POS -> ProfilKolomTemplate(
-            deskripsiMode = "Fokus header, gate POS, tiket, dan ringkasan pembayaran standar.",
-            tampilkanAlamat = false,
-            tampilkanSubJudul = false,
-            tampilkanGate = true,
-            tampilkanPrefixModeTiket = false,
-            tampilkanGaris = true,
-            tampilkanFotoGedung = true
-        )
         TemplateStrukKeluar.MALL_MODE_1 -> ProfilKolomTemplate(
-            deskripsiMode = "Mall 1: sub-judul dokumen, gate in/out, prefix/mode tiket, dan saldo e-Money.",
-            tampilkanAlamat = false,
-            tampilkanSubJudul = true,
-            tampilkanGate = true,
-            tampilkanPrefixModeTiket = true,
-            tampilkanGaris = false,
-            tampilkanFotoGedung = true,
+            deskripsiMode = "Semua kolom terbuka • Mall 1: sub-judul dokumen, gate in/out, prefix/mode tiket, saldo e-Money.",
             hintLabelTiket = "Mis. ID Tiket"
         )
         TemplateStrukKeluar.MALL_MODE_2 -> ProfilKolomTemplate(
-            deskripsiMode = "Mall 2: fokus nomor nota, garis tipis, dan sisa saldo kartu.",
-            tampilkanAlamat = true,
-            tampilkanSubJudul = true,
-            tampilkanGate = true,
-            tampilkanPrefixModeTiket = true,
-            tampilkanGaris = true,
-            tampilkanFotoGedung = true,
+            deskripsiMode = "Semua kolom terbuka • Mall 2: nomor nota, garis pemisah, dan sisa saldo kartu.",
             hintLabelTiket = "Mis. No. Nota"
         )
-        TemplateStrukKeluar.MALL_MODE_3 -> ProfilKolomTemplate(
-            deskripsiMode = "Mall 3: rincian sewa, pajak/denda, dan total per gate.",
-            tampilkanLabelLokasi = false,
-            tampilkanAlamat = true,
-            tampilkanSubJudul = true,
-            tampilkanGate = true,
-            tampilkanPrefixModeTiket = true,
-            tampilkanGaris = false,
-            tampilkanFotoGedung = false
-        )
         TemplateStrukKeluar.MALL_MODE_4 -> ProfilKolomTemplate(
-            deskripsiMode = "Mall 4: ticket no, pos keluar, kendaraan, dan info kartu.",
-            tampilkanLabelLokasi = false,
-            tampilkanAlamat = false,
-            tampilkanSubJudul = true,
-            tampilkanGate = true,
-            tampilkanPrefixModeTiket = true,
-            tampilkanGaris = false,
-            tampilkanFotoGedung = true,
+            deskripsiMode = "Semua kolom terbuka • Mall 4: ticket no, pos keluar, kendaraan, dan info kartu.",
             hintLabelTiket = "Mis. Ticket No"
-        )
-        TemplateStrukKeluar.MALL_KOMERSIAL,
-        TemplateStrukKeluar.GEDUNG_PERKANTORAN -> ProfilKolomTemplate(
-            deskripsiMode = "Komersial/Perkantoran: alamat gedung, garis pemisah, dan logo.",
-            tampilkanAlamat = true,
-            tampilkanSubJudul = true,
-            tampilkanGate = true,
-            tampilkanPrefixModeTiket = false,
-            tampilkanGaris = true,
-            tampilkanFotoGedung = true
-        )
-        TemplateStrukKeluar.RUKO_MODE_1,
-        TemplateStrukKeluar.RUKO_MODE_2,
-        TemplateStrukKeluar.RUKO_MODE_3,
-        TemplateStrukKeluar.RUKO_MODE_4,
-        TemplateStrukKeluar.RUKO_MODE_5 -> ProfilKolomTemplate(
-            deskripsiMode = "Ruko: logo atas, identitas lokasi, nopol, gate in/out, prefix tiket, dan tarif.",
-            tampilkanLabelLokasi = true,
-            tampilkanAlamat = true,
-            tampilkanSubJudul = true,
-            tampilkanGate = true,
-            tampilkanPrefixModeTiket = true,
-            tampilkanGaris = true,
-            tampilkanFotoGedung = true
-        )
-        TemplateStrukKeluar.GEDUNG_MODE_1,
-        TemplateStrukKeluar.GEDUNG_MODE_2,
-        TemplateStrukKeluar.GEDUNG_MODE_3,
-        TemplateStrukKeluar.GEDUNG_MODE_4 -> ProfilKolomTemplate(
-            deskripsiMode = "Gedung: sub-judul dokumen, alamat gedung, tanpa garis pemisah.",
-            tampilkanLabelLokasi = false,
-            tampilkanAlamat = true,
-            tampilkanSubJudul = true,
-            tampilkanGate = template != TemplateStrukKeluar.GEDUNG_MODE_1,
-            tampilkanPrefixModeTiket = false,
-            tampilkanGaris = false,
-            tampilkanFotoGedung = true
-        )
-        TemplateStrukKeluar.BANK_KCP -> ProfilKolomTemplate(
-            deskripsiMode = "Bank KCP: identitas cabang, alamat, dan garis bingkai penuh.",
-            tampilkanAlamat = true,
-            tampilkanSubJudul = false,
-            tampilkanGate = true,
-            tampilkanPrefixModeTiket = false,
-            tampilkanGaris = true,
-            tampilkanFotoGedung = false
         )
         TemplateStrukKeluar.UNIVERSITAS,
         TemplateStrukKeluar.KAMPUS_SEKOLAH,
         TemplateStrukKeluar.RUMAH_SAKIT_KLINIK -> ProfilKolomTemplate(
-            deskripsiMode = "Institusi: identitas unit, denda/tarif, tanpa prefix kode tiket.",
-            tampilkanAlamat = true,
-            tampilkanSubJudul = false,
-            tampilkanGate = true,
-            tampilkanPrefixModeTiket = false,
-            tampilkanGaris = true,
-            tampilkanFotoGedung = true,
+            deskripsiMode = "Semua kolom terbuka • Institusi: identitas unit, denda/tarif, dan imbauan.",
             hintFooter = "Pesan imbauan area (mis. Hati-hati di jalan)"
         )
-        TemplateStrukKeluar.RINGKAS_KASIR,
-        TemplateStrukKeluar.RUMAH_MAKAN,
-        TemplateStrukKeluar.TOKO_MAINAN,
-        TemplateStrukKeluar.PASAR_RAKYAT -> ProfilKolomTemplate(
-            deskripsiMode = "Ringkas: hanya kolom inti kasir agar cetak cepat & hemat kertas.",
-            tampilkanLabelLokasi = false,
-            tampilkanAlamat = false,
-            tampilkanSubJudul = false,
-            tampilkanGate = false,
-            tampilkanPrefixModeTiket = true,
-            tampilkanGaris = true,
-            tampilkanFotoGedung = false
-        )
         TemplateStrukKeluar.KOREKSI_DENDA_TIKET -> ProfilKolomTemplate(
-            deskripsiMode = "Koreksi/Denda: khusus rekap biaya parkir, denda/koreksi, dan catatan.",
-            tampilkanLabelLokasi = false,
-            tampilkanAlamat = false,
-            tampilkanSubJudul = true,
-            tampilkanGate = true,
-            tampilkanPrefixModeTiket = false,
-            tampilkanGaris = true,
-            tampilkanFotoGedung = false,
+            deskripsiMode = "Semua kolom terbuka • Koreksi/Denda: rekap biaya parkir, denda/koreksi, dan catatan.",
             hintFooter = "Catatan verifikasi koreksi / denda"
+        )
+        else -> ProfilKolomTemplate(
+            deskripsiMode = "Semua kolom terbuka • Mode ${template.labelTampilan} aktif (tidak ada kolom yang disembunyikan)."
         )
     }
 
@@ -462,22 +348,14 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
         val profil = profilUntukTemplate(template)
 
         findViewById<TextView>(R.id.tvDeskripsiModeTemplate)?.text = profil.deskripsiMode
-        findViewById<View>(R.id.groupFieldLabelLokasi)?.visibility =
-            if (profil.tampilkanLabelLokasi) View.VISIBLE else View.GONE
-        findViewById<View>(R.id.groupFieldAlamat)?.visibility =
-            if (profil.tampilkanAlamat) View.VISIBLE else View.GONE
-        findViewById<View>(R.id.groupFieldSubJudul)?.visibility =
-            if (profil.tampilkanSubJudul) View.VISIBLE else View.GONE
-        findViewById<View>(R.id.groupFieldGate)?.visibility =
-            if (profil.tampilkanGate) View.VISIBLE else View.GONE
-        findViewById<View>(R.id.groupPrefixModeTiket)?.visibility =
-            if (profil.tampilkanPrefixModeTiket) View.VISIBLE else View.GONE
-        swTampilkanGaris.visibility =
-            if (profil.tampilkanGaris) View.VISIBLE else View.GONE
-        findViewById<View>(R.id.groupBlokFotoGedung)?.visibility =
-            if (profil.tampilkanFotoGedung) View.VISIBLE else View.GONE
-        findViewById<View>(R.id.groupFormFooter)?.visibility =
-            if (profil.tampilkanFooter) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.groupFieldLabelLokasi)?.visibility = View.VISIBLE
+        findViewById<View>(R.id.groupFieldAlamat)?.visibility = View.VISIBLE
+        findViewById<View>(R.id.groupFieldSubJudul)?.visibility = View.VISIBLE
+        findViewById<View>(R.id.groupFieldGate)?.visibility = View.VISIBLE
+        findViewById<View>(R.id.groupPrefixModeTiket)?.visibility = View.VISIBLE
+        swTampilkanGaris.visibility = View.VISIBLE
+        findViewById<View>(R.id.groupBlokFotoGedung)?.visibility = View.VISIBLE
+        findViewById<View>(R.id.groupFormFooter)?.visibility = View.VISIBLE
 
         (etJudulTemplate.parent?.parent as? TextInputLayout)?.hint = profil.hintJudul
         (etKodeGateTemplate.parent?.parent as? TextInputLayout)?.hint = profil.hintGate
@@ -497,6 +375,14 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
 
         val itemTersimpan = cariItemTersimpan(itemIdEdit, templateAktif)
         val customAwal = templateStore.ambilCustomTemplate(templateAktif)
+
+        val extraIntentJson = intent.getStringExtra("EXTRA_TEMPLATE_JSON").orEmpty()
+        extraAktif = when {
+            extraIntentJson.isNotBlank() -> ExtraTemplateConfig.fromJson(extraIntentJson)
+            itemTersimpan != null -> itemTersimpan.extra
+            itemIdEdit != null -> templateStore.ambilExtraTemplate(itemIdEdit!!)
+            else -> customAwal.extra
+        }
 
         val namaAwal = itemTersimpan?.namaTemplate
             ?: intent.getStringExtra("NAMA_TEMPLATE").orEmpty().ifBlank { templateAktif.labelTampilan }
@@ -574,7 +460,8 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
         pasangDropdownAutoComplete(
             view = actvPilihTemplate,
             labels = TemplateStrukKeluar.entries.map { it.labelTampilan },
-            initialText = templateAktif.labelTampilan
+            initialText = templateAktif.labelTampilan,
+            minWidthDp = 240
         ) { position, text ->
             val dipilih = TemplateStrukKeluar.entries.getOrNull(position)
                 ?: TemplateStrukKeluar.entries.firstOrNull {
@@ -585,6 +472,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
             terapkanVisibilitasKolom(dipilih)
             if (!sedangMengisiForm) {
                 val custom = templateStore.ambilCustomTemplate(dipilih)
+                extraAktif = custom.extra
                 sedangMengisiForm = true
                 etNamaTemplate.setText(dipilih.labelTampilan)
                 etJudulTemplate.setText(custom.judul)
@@ -625,23 +513,23 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
             }
         }
 
-        pasangDropdownAutoComplete(actvRataJudul, opsiPerataanLabels, rataJudul.label) { p, t ->
+        pasangDropdownAutoComplete(actvRataJudul, opsiPerataanLabels, rataJudul.label, 160) { p, t ->
             rataJudul = opsiPerataan.getOrElse(p) { opsiPerataan.firstOrNull { it.label.equals(t, true) } ?: PerataanTeksStruk.LEFT }
             if (!sedangMengisiForm) perbaruiPreview(ambilCustomDariForm())
         }
-        pasangDropdownAutoComplete(actvRataLabelLokasi, opsiPerataanLabels, rataLabelLokasi.label) { p, t ->
+        pasangDropdownAutoComplete(actvRataLabelLokasi, opsiPerataanLabels, rataLabelLokasi.label, 160) { p, t ->
             rataLabelLokasi = opsiPerataan.getOrElse(p) { opsiPerataan.firstOrNull { it.label.equals(t, true) } ?: PerataanTeksStruk.LEFT }
             if (!sedangMengisiForm) perbaruiPreview(ambilCustomDariForm())
         }
-        pasangDropdownAutoComplete(actvRataSubJudul, opsiPerataanLabels, rataSubJudul.label) { p, t ->
+        pasangDropdownAutoComplete(actvRataSubJudul, opsiPerataanLabels, rataSubJudul.label, 160) { p, t ->
             rataSubJudul = opsiPerataan.getOrElse(p) { opsiPerataan.firstOrNull { it.label.equals(t, true) } ?: PerataanTeksStruk.CENTER }
             if (!sedangMengisiForm) perbaruiPreview(ambilCustomDariForm())
         }
-        pasangDropdownAutoComplete(actvRataAlamat, opsiPerataanLabels, rataAlamat.label) { p, t ->
+        pasangDropdownAutoComplete(actvRataAlamat, opsiPerataanLabels, rataAlamat.label, 160) { p, t ->
             rataAlamat = opsiPerataan.getOrElse(p) { opsiPerataan.firstOrNull { it.label.equals(t, true) } ?: PerataanTeksStruk.LEFT }
             if (!sedangMengisiForm) perbaruiPreview(ambilCustomDariForm())
         }
-        pasangDropdownAutoComplete(actvModeTiketTemplate, opsiModeTiket, modeTiketAktif) { p, t ->
+        pasangDropdownAutoComplete(actvModeTiketTemplate, opsiModeTiket, modeTiketAktif, 180) { p, t ->
             modeTiketAktif = templateStore.normalisasiModeTiket(opsiModeTiket.getOrElse(p) { t })
             if (!sedangMengisiForm) perbaruiPreview(ambilCustomDariForm())
         }
@@ -651,6 +539,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
         view: AutoCompleteTextView,
         labels: List<String>,
         initialText: String,
+        minWidthDp: Int = 160,
         onSelected: (position: Int, text: String) -> Unit
     ) {
         val adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, labels)
@@ -660,8 +549,14 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
         view.setOnItemClickListener { _, _, position, _ ->
             onSelected(position, labels.getOrElse(position) { view.text?.toString().orEmpty() })
         }
-        view.setOnClickListener { view.showDropDown() }
-        view.setOnFocusChangeListener { _, hasFocus -> if (hasFocus) view.showDropDown() }
+        val bukaPopup = {
+            val minPx = (minWidthDp * resources.displayMetrics.density).toInt()
+            val targetWidth = maxOf(view.width, minPx)
+            if (targetWidth > 0) view.dropDownWidth = targetWidth
+            view.showDropDown()
+        }
+        view.setOnClickListener { bukaPopup() }
+        view.setOnFocusChangeListener { _, hasFocus -> if (hasFocus) bukaPopup() }
     }
 
     private fun pasangWatcherPreview() {
@@ -699,12 +594,14 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
 
     private fun resetFormKeDefaultTemplate() {
         templateStore.resetTemplateKeDefault(templateAktif)
+        itemIdEdit?.let { templateStore.hapusExtraTemplate(it) }
         val daftar = muatCustomItemsLokal().filterNot {
             it.jenisTemplate == templateAktif && (it.id == "override_${templateAktif.kode}" || it.id == "bawaan_${templateAktif.kode}")
         }
         simpanCustomItemsLokal(daftar)
 
         val def = CustomTemplateStruk.dariDefault(templateAktif)
+        extraAktif = ExtraTemplateConfig()
         sedangMengisiForm = true
         etNamaTemplate.setText(templateAktif.labelTampilan)
         etJudulTemplate.setText(def.judul)
@@ -748,23 +645,12 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
     }
 
     private fun ambilCustomDariForm(): CustomTemplateStruk {
-        val profil = profilUntukTemplate(templateAktif)
-        val tersimpan = templateStore.ambilCustomTemplate(templateAktif)
-
-        val prefixNormal = if (profil.tampilkanPrefixModeTiket) {
-            templateStore.normalisasiPrefixTiket(
-                etPrefixTiketTemplate.text?.toString(),
-                templateAktif.prefixTiketDefault
-            )
-        } else {
-            tersimpan.prefixTiket
-        }
+        val prefixNormal = templateStore.normalisasiPrefixTiket(
+            etPrefixTiketTemplate.text?.toString(),
+            templateAktif.prefixTiketDefault
+        )
         val modeRaw = actvModeTiketTemplate.text?.toString().orEmpty().ifBlank { modeTiketAktif }
-        val modeNormal = if (profil.tampilkanPrefixModeTiket) {
-            templateStore.normalisasiModeTiket(modeRaw)
-        } else {
-            tersimpan.modeGenerateTiket
-        }
+        val modeNormal = templateStore.normalisasiModeTiket(modeRaw)
         modeTiketAktif = modeNormal
 
         val fontHeader = templateStore.normalisasiFontSize(etFontHeader.text.toString().toIntOrNull() ?: 16, 16)
@@ -773,45 +659,33 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
         return CustomTemplateStruk(
             template = templateAktif,
             judul = etJudulTemplate.text.toString().trim(),
-            labelLokasi = if (profil.tampilkanLabelLokasi) etLabelLokasiTemplate.text.toString().trim() else tersimpan.labelLokasi,
-            subJudulDokumen = if (profil.tampilkanSubJudul) etSubJudulTemplate.text.toString().trim() else tersimpan.subJudulDokumen,
-            alamatGedung = if (profil.tampilkanAlamat) alamatGedungEdit.trim() else tersimpan.alamatGedung,
-            kodeGate = if (profil.tampilkanGate) {
-                etKodeGateTemplate.text.toString().trim().uppercase(Locale.ROOT).ifBlank { templateAktif.kodeGateDefault }
-            } else {
-                tersimpan.kodeGate
-            },
+            labelLokasi = etLabelLokasiTemplate.text.toString().trim(),
+            subJudulDokumen = etSubJudulTemplate.text.toString().trim(),
+            alamatGedung = alamatGedungEdit.trim(),
+            kodeGate = etKodeGateTemplate.text.toString().trim().uppercase(Locale.ROOT).ifBlank { templateAktif.kodeGateDefault },
             labelTiket = etLabelTiketTemplate.text.toString().trim().ifBlank { templateAktif.labelTiketDefault },
             prefixTiket = prefixNormal,
             modeGenerateTiket = modeNormal,
             catatanTambahan = "",
-            fotoGedungBase64 = if (profil.tampilkanFotoGedung) fotoGedungBase64Edit else tersimpan.fotoGedungBase64,
-            fotoGedungUrl = if (profil.tampilkanFotoGedung) fotoGedungUrlEdit else tersimpan.fotoGedungUrl,
-            fotoGedungFileId = if (profil.tampilkanFotoGedung) fotoGedungFileIdEdit else tersimpan.fotoGedungFileId,
-            tampilkanLogo = if (profil.tampilkanFotoGedung) swTampilkanLogo.isChecked else false,
+            fotoGedungBase64 = fotoGedungBase64Edit,
+            fotoGedungUrl = fotoGedungUrlEdit,
+            fotoGedungFileId = fotoGedungFileIdEdit,
+            tampilkanLogo = swTampilkanLogo.isChecked,
             ukuranFontHeader = fontHeader,
             ukuranFontBody = fontBody,
             tebalHeader = swTebalHeader.isChecked,
             tebalBody = swTebalBody.isChecked,
-            tampilkanGaris = if (profil.tampilkanGaris) swTampilkanGaris.isChecked else tersimpan.tampilkanGaris,
-            footer = if (profil.tampilkanFooter) etFooterTemplate.text.toString().trim() else tersimpan.footer,
+            tampilkanGaris = swTampilkanGaris.isChecked,
+            footer = etFooterTemplate.text.toString().trim(),
             rataJudul = rataJudul,
             rataLabelLokasi = rataLabelLokasi,
             rataSubJudul = rataSubJudul,
-            rataAlamat = rataAlamat
+            rataAlamat = rataAlamat,
+            extra = extraAktif
         )
     }
 
     private fun perbaruiPreviewFotoGedung() {
-        val profil = profilUntukTemplate(templateAktif)
-        if (!profil.tampilkanFotoGedung) {
-            ivPreviewFotoGedung.setImageDrawable(null)
-            ivPreviewFotoGedung.visibility = View.GONE
-            ivPreviewStrukGedung.setImageDrawable(null)
-            ivPreviewStrukGedung.visibility = View.GONE
-            return
-        }
-
         val showLogo = swTampilkanLogo.isChecked
         val localBmp = pendingLogoBitmap ?: templateStore.decodeFotoGedungBitmap(fotoGedungBase64Edit)
         if (localBmp != null) {
@@ -893,6 +767,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
         }
         val gatePendek = custom.kodeGate.ifBlank { "GATE-OUT" }
             .let { if (it.length > 10) it.take(10).trim() else it }
+        val lebarChars = if (custom.extra.lebarKertasMm == 80) 48 else 32
         val sampel = DataStrukKeluar(
             namaLokasi = custom.labelLokasi,
             alamatLokasi = custom.alamatGedung,
@@ -906,7 +781,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
             waktuKeluar = nowStr,
             durasiTeks = "1 Jam",
             biayaParkir = biayaSampel,
-            lebarKarakter = 32,
+            lebarKarakter = lebarChars,
             pembayaran = pembayaranSampel
         )
         tvPreviewTemplate.text = formatter.format(custom, sampel)
@@ -929,6 +804,9 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
                 val id = obj.optString("id").trim()
                 if (id.isBlank()) continue
                 val jenis = TemplateStrukKeluar.fromKode(obj.optString("jenisKode"))
+                val extra = ExtraTemplateConfig.fromJson(
+                    obj.optString("extraJson").ifBlank { templateStore.ambilExtraTemplate(id).toJson() }
+                )
                 hasil.add(
                     ItemTemplateStruk(
                         id = id,
@@ -957,7 +835,8 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
                         rataJudul = PerataanTeksStruk.fromKode(obj.optString("rataJudul")),
                         rataLabelLokasi = PerataanTeksStruk.fromKode(obj.optString("rataLabelLokasi")),
                         rataSubJudul = PerataanTeksStruk.fromKode(obj.optString("rataSubJudul", PerataanTeksStruk.CENTER.kode)),
-                        rataAlamat = PerataanTeksStruk.fromKode(obj.optString("rataAlamat"))
+                        rataAlamat = PerataanTeksStruk.fromKode(obj.optString("rataAlamat")),
+                        extra = extra
                     )
                 )
             }
@@ -969,6 +848,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
     private fun simpanCustomItemsLokal(items: List<ItemTemplateStruk>) {
         val arr = JSONArray()
         for (item in items) {
+            templateStore.simpanExtraTemplate(item.id, item.extra)
             arr.put(JSONObject().apply {
                 put("id", item.id)
                 put("namaTemplate", item.namaTemplate)
@@ -996,6 +876,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
                 put("rataLabelLokasi", item.rataLabelLokasi.kode)
                 put("rataSubJudul", item.rataSubJudul.kode)
                 put("rataAlamat", item.rataAlamat.kode)
+                put("extraJson", item.extra.toJson())
                 put("isDefaultItem", item.isDefaultItem)
             })
         }
@@ -1012,6 +893,11 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
         val hapusFlag = hapusFotoGedungFlag
 
         val simpanLokalDanSync: (CustomTemplateStruk) -> Unit = { finalCustom ->
+            val aktifKode = templateStore.ambilTemplateAktif().kode
+            val aktifId = templateStore.ambilIdTemplateAktif()
+            val isAktifSekarang = (aktifId.isNotBlank() && aktifId == targetId) ||
+                (aktifId.isBlank() && aktifKode == templateAktif.kode)
+
             val itemBaru = ItemTemplateStruk(
                 id = targetId,
                 namaTemplate = namaTemplate,
@@ -1035,11 +921,12 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
                 tebalBody = finalCustom.tebalBody,
                 tampilkanGaris = finalCustom.tampilkanGaris,
                 footer = finalCustom.footer,
-                isDefaultItem = templateStore.ambilTemplateAktif() == templateAktif,
+                isDefaultItem = isAktifSekarang,
                 rataJudul = finalCustom.rataJudul,
                 rataLabelLokasi = finalCustom.rataLabelLokasi,
                 rataSubJudul = finalCustom.rataSubJudul,
-                rataAlamat = finalCustom.rataAlamat
+                rataAlamat = finalCustom.rataAlamat,
+                extra = finalCustom.extra
             )
 
             val daftarCustom = muatCustomItemsLokal().toMutableList()
@@ -1048,9 +935,33 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
             simpanCustomItemsLokal(daftarCustom)
 
             templateStore.simpanCustomTemplate(finalCustom)
-            TemplateDbSyncClient.upsertItem(userScopeKey, finalCustom.labelLokasi, itemBaru, nowMillis, hapusFlag)
-            if (templateStore.ambilTemplateAktif() == templateAktif) {
-                TemplateDbSyncClient.upsertActive(userScopeKey, finalCustom.labelLokasi, finalCustom, nowMillis, hapusFlag)
+            templateStore.simpanExtraTemplate(targetId, finalCustom.extra)
+            prefsList().edit().putBoolean("extra_present_$targetId", true).apply()
+
+            val itemPayload = TemplateDbSyncClient.buildItemPayload(
+                lokasiKey = userScopeKey,
+                namaLokasi = finalCustom.labelLokasi.ifBlank { namaTemplate },
+                item = itemBaru,
+                updatedAt = nowMillis,
+                hapusFotoGedung = hapusFlag
+            )
+            val activePayload = if (isAktifSekarang) {
+                templateStore.simpanIdTemplateAktif(targetId)
+                TemplateDbSyncClient.buildActivePayload(
+                    lokasiKey = userScopeKey,
+                    namaLokasi = finalCustom.labelLokasi.ifBlank { namaTemplate },
+                    custom = finalCustom,
+                    updatedAt = nowMillis,
+                    hapusFotoGedung = hapusFlag,
+                    activeTemplateId = targetId
+                )
+            } else null
+
+            ioExecutor.execute {
+                TemplateDbSyncClient.postItemPayload(userScopeKey, itemPayload)
+                if (activePayload != null) {
+                    TemplateDbSyncClient.postActivePayload(userScopeKey, activePayload)
+                }
             }
 
             Toast.makeText(this, "Template tersimpan", Toast.LENGTH_SHORT).show()
