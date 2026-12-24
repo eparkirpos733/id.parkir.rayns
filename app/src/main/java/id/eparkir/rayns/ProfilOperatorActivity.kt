@@ -7,6 +7,9 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import id.eparkir.rayns.auth.AuthManager
 import id.eparkir.rayns.auth.WorkerApiAuth
 import id.eparkir.rayns.auth.WorkerApiConfig
@@ -30,6 +33,7 @@ class ProfilOperatorActivity : BaseActivity() {
 
     private lateinit var binding: ActivityProfilOperatorBinding
     private lateinit var authManager: AuthManager
+    private var headerController: PosHeaderController? = null
 
     private var usernameLama: String = ""
     private var nikLama: String = ""
@@ -58,9 +62,17 @@ class ProfilOperatorActivity : BaseActivity() {
 
         authManager = AuthManager(this)
 
-        binding.topAppBarProfil.setNavigationOnClickListener {
-            finish()
+        headerController = PosHeaderController(binding.layoutHeaderPos.root).apply {
+            bind(
+                title = "Profil Operator",
+                subtitle = "Kelola data & foto akun operator",
+                badgeText = "AKTIF",
+                isBackNavigation = true,
+                onNavClick = { finish() }
+            )
         }
+
+        setupContentInsets()
 
         emailAkun = intent.getStringExtra("EMAIL_AKUN")
             ?.trim()
@@ -133,6 +145,18 @@ class ProfilOperatorActivity : BaseActivity() {
         setupTombolFoto()
         setupTombolSimpan()
         muatDataOperatorDariD1()
+    }
+
+    private fun setupContentInsets() {
+        val scrollView = binding.scrollProfil
+        val baseBottom = scrollView.paddingBottom
+        val extra = (12 * resources.displayMetrics.density).toInt()
+        ViewCompat.setOnApplyWindowInsetsListener(scrollView) { v, insets ->
+            val navBars = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
+            v.updatePadding(bottom = baseBottom + navBars.bottom + extra)
+            insets
+        }
+        ViewCompat.requestApplyInsets(scrollView)
     }
 
     private fun perbaruiStatusTombol() {
