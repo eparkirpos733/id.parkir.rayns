@@ -168,7 +168,7 @@ class PerangkatPosController {
 
     fun buatTeksUjiCetak(printer: KonfigurasiPrinter): String {
         val waktu = SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale("id", "ID")).format(Date())
-        val lebarKertasLabel = if (printer.lebarKertasMm > 0) "${printer.lebarKertasMm} mm" else ""
+        val lebarKertasLabel = if (printer.lebarKertasMm > 0) "${printer.lebarKertasMm} mm" else "58 mm"
         val panjangGaris = if (printer.lebarKertasMm >= 80) 42 else 32
         val pemisah = "-".repeat(panjangGaris)
 
@@ -177,11 +177,11 @@ class PerangkatPosController {
             appendLine(pemisah)
             appendLine("Waktu   : $waktu")
             appendLine("Terminal: ${namaTerminalPos()}")
-            appendLine("Printer : ${printer.namaPrinter}")
-            appendLine("Koneksi : ${printer.metodeKoneksi}")
-            appendLine("Target  : ${printer.alamatPerangkat}")
+            appendLine("Printer : ${printer.namaPrinter.ifBlank { "Belum dipilih" }}")
+            appendLine("Koneksi : ${printer.metodeKoneksi.ifBlank { "USB / Serial" }}")
+            appendLine("Target  : ${printer.alamatPerangkat.ifBlank { "-" }}")
             appendLine("Kertas  : $lebarKertasLabel")
-            appendLine("Status  : ${printer.statusKoneksi}")
+            appendLine("Status  : ${printer.statusKoneksi.ifBlank { "Belum diatur" }}")
             appendLine(pemisah)
         }.trimEnd()
     }
