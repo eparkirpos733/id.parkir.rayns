@@ -67,8 +67,14 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
     private lateinit var etJumlahCopy: EditText
     private lateinit var etFeedLines: EditText
     private lateinit var etKarakterGaris: EditText
+    private lateinit var swTampilkanGateInOut: SwitchMaterial
+    private lateinit var swTampilkanOperator: SwitchMaterial
+    private lateinit var swTampilkanPlatNomor: SwitchMaterial
     private lateinit var swTampilkanDurasi: SwitchMaterial
+    private lateinit var swTampilkanBiayaParkir: SwitchMaterial
+    private lateinit var swTampilkanDenda: SwitchMaterial
     private lateinit var swTampilkanInfoKartu: SwitchMaterial
+    private lateinit var etNamaOperator: EditText
     private lateinit var etLabelGateMasuk: EditText
     private lateinit var etLabelGateKeluar: EditText
     private lateinit var etLabelOperator: EditText
@@ -232,8 +238,14 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
         etJumlahCopy = findViewById(R.id.etJumlahCopy)
         etFeedLines = findViewById(R.id.etFeedLines)
         etKarakterGaris = findViewById(R.id.etKarakterGaris)
+        swTampilkanGateInOut = findViewById(R.id.swTampilkanGateInOut)
+        swTampilkanOperator = findViewById(R.id.swTampilkanOperator)
+        swTampilkanPlatNomor = findViewById(R.id.swTampilkanPlatNomor)
         swTampilkanDurasi = findViewById(R.id.swTampilkanDurasi)
+        swTampilkanBiayaParkir = findViewById(R.id.swTampilkanBiayaParkir)
+        swTampilkanDenda = findViewById(R.id.swTampilkanDenda)
         swTampilkanInfoKartu = findViewById(R.id.swTampilkanInfoKartu)
+        etNamaOperator = findViewById(R.id.etNamaOperator)
         etLabelGateMasuk = findViewById(R.id.etLabelGateMasuk)
         etLabelGateKeluar = findViewById(R.id.etLabelGateKeluar)
         etLabelOperator = findViewById(R.id.etLabelOperator)
@@ -266,8 +278,14 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
         etJumlahCopy.setText(extra.jumlahCopy.coerceIn(1, 5).toString())
         etFeedLines.setText(extra.feedLines.coerceIn(0, 10).toString())
         etKarakterGaris.setText(extra.karakterGaris.ifBlank { "-" })
+        swTampilkanGateInOut.isChecked = extra.tampilkanGateInOut
+        swTampilkanOperator.isChecked = extra.tampilkanOperator
+        swTampilkanPlatNomor.isChecked = extra.tampilkanPlatNomor
         swTampilkanDurasi.isChecked = extra.tampilkanDurasi
+        swTampilkanBiayaParkir.isChecked = extra.tampilkanBiayaParkir
+        swTampilkanDenda.isChecked = extra.tampilkanDenda
         swTampilkanInfoKartu.isChecked = extra.tampilkanInfoKartu
+        etNamaOperator.setText(extra.namaOperatorDefault)
         etLabelGateMasuk.setText(extra.labelGateMasuk)
         etLabelGateKeluar.setText(extra.labelGateKeluar)
         etLabelOperator.setText(extra.labelOperator)
@@ -629,8 +647,8 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
             etKodeGateTemplate, etLabelTiketTemplate, etPrefixTiketTemplate,
             etFontHeader, etFontBody, etFooterTemplate,
             etJumlahCopy, etFeedLines, etKarakterGaris,
-            etLabelGateMasuk, etLabelGateKeluar, etLabelOperator, etLabelPlatNomor,
-            etLabelDurasi, etLabelBiayaParkir, etLabelDenda, etCatatanDenda
+            etNamaOperator, etLabelGateMasuk, etLabelGateKeluar, etLabelOperator,
+            etLabelPlatNomor, etLabelDurasi, etLabelBiayaParkir, etLabelDenda, etCatatanDenda
         ).forEach { it.addTextChangedListener(watcherUmum) }
 
         etAlamatGedungTemplate.addTextChangedListener(object : TextWatcher {
@@ -651,7 +669,15 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
             }
         }
 
-        listOf(swTampilkanDurasi, swTampilkanInfoKartu).forEach { sw ->
+        listOf(
+            swTampilkanGateInOut,
+            swTampilkanOperator,
+            swTampilkanPlatNomor,
+            swTampilkanDurasi,
+            swTampilkanBiayaParkir,
+            swTampilkanDenda,
+            swTampilkanInfoKartu
+        ).forEach { sw ->
             sw.setOnCheckedChangeListener { _, _ ->
                 if (!sedangMengisiForm) perbaruiPreview(ambilCustomDariForm())
             }
@@ -734,8 +760,15 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
             jumlahCopy = copyCount,
             feedLines = feedCount,
             karakterGaris = charGaris,
+            tampilkanGate = swTampilkanGateInOut.isChecked,
+            tampilkanGateInOut = swTampilkanGateInOut.isChecked,
+            tampilkanOperator = swTampilkanOperator.isChecked,
+            tampilkanPlatNomor = swTampilkanPlatNomor.isChecked,
             tampilkanDurasi = swTampilkanDurasi.isChecked,
+            tampilkanBiayaParkir = swTampilkanBiayaParkir.isChecked,
+            tampilkanDenda = swTampilkanDenda.isChecked,
             tampilkanInfoKartu = swTampilkanInfoKartu.isChecked,
+            namaOperatorDefault = etNamaOperator.text?.toString()?.trim().orEmpty(),
             labelGateMasuk = etLabelGateMasuk.text?.toString()?.trim().orEmpty().ifBlank { extraAktif.labelGateMasuk },
             labelGateKeluar = etLabelGateKeluar.text?.toString()?.trim().orEmpty().ifBlank { extraAktif.labelGateKeluar },
             labelOperator = etLabelOperator.text?.toString()?.trim().orEmpty().ifBlank { extraAktif.labelOperator },
@@ -842,7 +875,7 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
     private fun perbaruiPreview(custom: CustomTemplateStruk) {
         val nowStr = SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale("id", "ID")).format(Date())
         val contohKode = if (custom.modeGenerateTiket == "ANGKA") "${custom.prefixTiket}000123" else "${custom.prefixTiket}A1B2C3"
-        val biayaSampel = 3000L
+        val biayaSampel = if (custom.extra.tampilkanBiayaParkir) 3000L else 0L
         val pembayaranSampel = when (custom.template) {
             TemplateStrukKeluar.MALL_MODE_1,
             TemplateStrukKeluar.MALL_MODE_2,
@@ -866,11 +899,11 @@ class PengaturanTemplateStrukActivity : AppCompatActivity() {
             gateKeluar = gatePendek,
             labelTiket = custom.labelTiket,
             kodeTiket = contohKode,
-            platNomor = "B 1234 XYZ",
+            platNomor = if (custom.extra.tampilkanPlatNomor) "B 1234 XYZ" else "",
             jenisKendaraan = "MOTOR",
             waktuMasuk = nowStr,
             waktuKeluar = nowStr,
-            durasiTeks = "1 Jam",
+            durasiTeks = if (custom.extra.tampilkanDurasi) "1 Jam" else "",
             biayaParkir = biayaSampel,
             lebarKarakter = lebarChars,
             pembayaran = pembayaranSampel
