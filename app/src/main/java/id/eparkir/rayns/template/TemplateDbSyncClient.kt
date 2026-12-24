@@ -18,7 +18,8 @@ object TemplateDbSyncClient {
         lokasiKey: String,
         namaLokasi: String,
         custom: CustomTemplateStruk,
-        updatedAt: Long = System.currentTimeMillis()
+        updatedAt: Long = System.currentTimeMillis(),
+        hapusFotoGedung: Boolean = false
     ) {
         Thread {
             try {
@@ -36,7 +37,16 @@ object TemplateDbSyncClient {
                     put("prefix_tiket", custom.prefixTiket)
                     put("mode_generate_tiket", custom.modeGenerateTiket)
                     put("catatan_tambahan", custom.catatanTambahan)
-                    put("foto_gedung_base64", custom.fotoGedungBase64)
+                    put("foto_gedung_base64", if (hapusFotoGedung) "" else custom.fotoGedungBase64)
+                    put("foto_gedung_url", if (hapusFotoGedung) "" else custom.fotoGedungUrl)
+                    put("foto_gedung_file_id", if (hapusFotoGedung) "" else custom.fotoGedungFileId)
+                    put("hapus_foto_gedung", if (hapusFotoGedung) 1 else 0)
+                    put("tampilkan_logo", if (custom.tampilkanLogo) 1 else 0)
+                    put("ukuran_font_header", custom.ukuranFontHeader)
+                    put("ukuran_font_body", custom.ukuranFontBody)
+                    put("tebal_header", if (custom.tebalHeader) 1 else 0)
+                    put("tebal_body", if (custom.tebalBody) 1 else 0)
+                    put("tampilkan_garis", if (custom.tampilkanGaris) 1 else 0)
                     put("footer", custom.footer)
                     put("rata_judul", custom.rataJudul.kode)
                     put("rata_label_lokasi", custom.rataLabelLokasi.kode)
@@ -66,7 +76,8 @@ object TemplateDbSyncClient {
         lokasiKey: String,
         namaLokasi: String,
         item: ItemTemplateStruk,
-        updatedAt: Long = System.currentTimeMillis()
+        updatedAt: Long = System.currentTimeMillis(),
+        hapusFotoGedung: Boolean = false
     ) {
         Thread {
             try {
@@ -85,7 +96,16 @@ object TemplateDbSyncClient {
                     put("prefix_tiket", item.prefixTiket)
                     put("mode_generate_tiket", item.modeGenerateTiket)
                     put("catatan_tambahan", item.catatanTambahan)
-                    put("foto_gedung_base64", item.fotoGedungBase64)
+                    put("foto_gedung_base64", if (hapusFotoGedung) "" else item.fotoGedungBase64)
+                    put("foto_gedung_url", if (hapusFotoGedung) "" else item.fotoGedungUrl)
+                    put("foto_gedung_file_id", if (hapusFotoGedung) "" else item.fotoGedungFileId)
+                    put("hapus_foto_gedung", if (hapusFotoGedung) 1 else 0)
+                    put("tampilkan_logo", if (item.tampilkanLogo) 1 else 0)
+                    put("ukuran_font_header", item.ukuranFontHeader)
+                    put("ukuran_font_body", item.ukuranFontBody)
+                    put("tebal_header", if (item.tebalHeader) 1 else 0)
+                    put("tebal_body", if (item.tebalBody) 1 else 0)
+                    put("tampilkan_garis", if (item.tampilkanGaris) 1 else 0)
                     put("footer", item.footer)
                     put("rata_judul", item.rataJudul.kode)
                     put("rata_label_lokasi", item.rataLabelLokasi.kode)
