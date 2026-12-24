@@ -10,12 +10,23 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <include layout="@layout/header_pos_bar" />
+        <com.google.android.material.appbar.AppBarLayout
+            android:id="@+id/appBarAturTemplate"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#0F172A"
+            android:fitsSystemWindows="true"
+            app:elevation="0dp">
+
+            <include layout="@layout/header_pos_bar" />
+        </com.google.android.material.appbar.AppBarLayout>
 
         <ScrollView
+            android:id="@+id/scrollAturTemplate"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
+            android:clipToPadding="false"
             android:fillViewport="true"
             android:overScrollMode="never">
 
@@ -104,6 +115,44 @@
                                 android:textColor="#F8FAFC"
                                 android:textSize="14sp" />
                         </com.google.android.material.textfield.TextInputLayout>
+
+                        <!-- Gaya Huruf: Tebal & Ukuran Karakter -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.materialswitch.MaterialSwitch
+                                android:id="@+id/swHurufTebal"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="Huruf Tebal (Bold)"
+                                android:textColor="#F8FAFC"
+                                android:textSize="12sp" />
+
+                            <com.google.android.material.textfield.TextInputLayout
+                                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="8dp"
+                                android:layout_weight="1"
+                                android:hint="Ukuran Karakter"
+                                android:textColorHint="#94A3B8"
+                                app:boxBackgroundColor="#0F172A"
+                                app:boxStrokeColor="#334155">
+
+                                <AutoCompleteTextView
+                                    android:id="@+id/actvUkuranKarakter"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:inputType="none"
+                                    android:textColor="#F8FAFC"
+                                    android:textSize="13sp" />
+                            </com.google.android.material.textfield.TextInputLayout>
+                        </LinearLayout>
 
                         <TextView
                             android:layout_width="match_parent"
@@ -297,7 +346,7 @@
                                 android:textSize="13sp" />
                         </com.google.android.material.textfield.TextInputLayout>
 
-                        <!-- ================= GATE & FORMAT TIKET ================= -->
+                        <!-- GATE & FORMAT TIKET -->
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
