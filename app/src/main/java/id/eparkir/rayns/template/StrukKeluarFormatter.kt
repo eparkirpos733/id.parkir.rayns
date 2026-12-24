@@ -10,6 +10,13 @@ class StrukKeluarFormatter {
 
     private fun formatRp(nilai: Long): String = "Rp ${rupiahFormat.format(nilai)}"
 
+    private fun formatJamSaja(waktu: String): String {
+        val trimmed = waktu.trim()
+        if (trimmed.isBlank()) return ""
+        val parts = trimmed.split(Regex("\\s+"))
+        return if (parts.size >= 2) parts.last() else trimmed
+    }
+
     private fun ratakanBaris(teks: String, lebar: Int, perataan: PerataanTeksStruk): String {
         val bersih = teks.take(lebar)
         val sisaSpasi = (lebar - bersih.length).coerceAtLeast(0)
@@ -145,11 +152,21 @@ class StrukKeluarFormatter {
         }
     }
 
-    private fun formatMallMode1(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, labelLokasi: String, alamat: String, footer: String, totalAkhir: Long, lebar: Int): String {
+    private fun formatMallMode1(
+        custom: CustomTemplateStruk,
+        data: DataStrukKeluar,
+        judul: String,
+        labelLokasi: String,
+        alamat: String,
+        footer: String,
+        totalAkhir: Long,
+        lebar: Int
+    ): String {
         val jenis = data.jenisKendaraan.uppercase(Locale("id", "ID")).ifBlank { "KENDARAAN" }
         val kodeAtauPlat = data.kodeTiket.ifBlank { data.platNomor }
-        val gateMasuk = data.kodeGate
-        val gateKeluar = data.gateKeluar.ifBlank { data.kodeGate }
+        val gateMasuk = data.kodeGate.trim()
+        val gateKeluar = data.gateKeluar.trim().ifBlank { gateMasuk }
+        val maxVal = (lebar - 11).coerceAtLeast(6)
         return buildString {
             appendBlokHeaderLokasiSubJudul(this, custom, data, judul, labelLokasi, alamat, lebar)
             appendLine(jenis.take(lebar))
@@ -157,13 +174,18 @@ class StrukKeluarFormatter {
                 val lbl = labelTiketEfektif(data, "ID Tiket")
                 appendLine("$lbl : ${kodeAtauPlat.take((lebar - lbl.length - 3).coerceAtLeast(6))}")
             }
+            if (gateMasuk.isNotBlank()) {
+                appendLine("Gate in  : ${gateMasuk.take(maxVal)}")
+            }
             if (data.waktuMasuk.isNotBlank()) {
-                val suffix = if (gateMasuk.isNotBlank()) " - $gateMasuk" else ""
-                appendLine("In       : ${data.waktuMasuk}$suffix".take(lebar))
+                appendLine("In       : ${data.waktuMasuk.take(maxVal)}")
+            }
+            if (gateKeluar.isNotBlank()) {
+                appendLine("Gate out : ${gateKeluar.take(maxVal)}")
             }
             if (data.waktuKeluar.isNotBlank()) {
-                val suffix = if (gateKeluar.isNotBlank()) " - $gateKeluar" else ""
-                appendLine("Out      : ${data.waktuKeluar}$suffix".take(lebar))
+                val jamKeluar = formatJamSaja(data.waktuKeluar)
+                appendLine("Out      : ${jamKeluar.take(maxVal)}")
             }
             if (data.durasiTeks.isNotBlank()) appendLine("Duration : ${data.durasiTeks}")
             appendLine()
