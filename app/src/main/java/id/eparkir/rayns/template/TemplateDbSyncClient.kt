@@ -323,10 +323,10 @@ object TemplateDbSyncClient {
                     tebalBody = o.optInt("tebal_body", 0) != 0,
                     tampilkanGaris = o.optInt("tampilkan_garis", 1) != 0,
                     footer = o.optString("footer", activeEnum.footerDefault),
-                    rataJudul = PerataanTeksStruk.fromKode(o.optString("rata_judul", "LEFT")),
-                    rataLabelLokasi = PerataanTeksStruk.fromKode(o.optString("rata_label_lokasi", "LEFT")),
-                    rataSubJudul = PerataanTeksStruk.fromKode(o.optString("rata_sub_judul", "CENTER")),
-                    rataAlamat = PerataanTeksStruk.fromKode(o.optString("rata_alamat", "LEFT")),
+                    rataJudul = PerataanTeksStruk.fromKode(o.optString("rata_judul", PerataanTeksStruk.CENTER.kode)),
+                    rataLabelLokasi = PerataanTeksStruk.fromKode(o.optString("rata_label_lokasi", PerataanTeksStruk.CENTER.kode)),
+                    rataSubJudul = PerataanTeksStruk.fromKode(o.optString("rata_sub_judul", PerataanTeksStruk.LEFT.kode)),
+                    rataAlamat = PerataanTeksStruk.fromKode(o.optString("rata_alamat", PerataanTeksStruk.CENTER.kode)),
                     extra = ExtraTemplateConfig.fromJson(extraJson)
                 )
             }
@@ -370,10 +370,10 @@ object TemplateDbSyncClient {
                             tampilkanGaris = o.optInt("tampilkan_garis", 1) != 0,
                             footer = o.optString("footer", jenisEnum.footerDefault),
                             isDefaultItem = o.optInt("is_default_item", 0) != 0,
-                            rataJudul = PerataanTeksStruk.fromKode(o.optString("rata_judul", "LEFT")),
-                            rataLabelLokasi = PerataanTeksStruk.fromKode(o.optString("rata_label_lokasi", "LEFT")),
-                            rataSubJudul = PerataanTeksStruk.fromKode(o.optString("rata_sub_judul", "CENTER")),
-                            rataAlamat = PerataanTeksStruk.fromKode(o.optString("rata_alamat", "LEFT")),
+                            rataJudul = PerataanTeksStruk.fromKode(o.optString("rata_judul", PerataanTeksStruk.CENTER.kode)),
+                            rataLabelLokasi = PerataanTeksStruk.fromKode(o.optString("rata_label_lokasi", PerataanTeksStruk.CENTER.kode)),
+                            rataSubJudul = PerataanTeksStruk.fromKode(o.optString("rata_sub_judul", PerataanTeksStruk.LEFT.kode)),
+                            rataAlamat = PerataanTeksStruk.fromKode(o.optString("rata_alamat", PerataanTeksStruk.CENTER.kode)),
                             extra = ExtraTemplateConfig.fromJson(extraJson),
                             updatedAt = o.optLong("updated_at", 0L)
                         )
