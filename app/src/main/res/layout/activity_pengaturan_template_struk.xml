@@ -4,7 +4,7 @@
     android:id="@+id/rootPengaturanTemplate"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0F172A">
+    android:background="#081224">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -15,7 +15,7 @@
             android:id="@+id/appBarPengaturanTemplate"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="#0F172A"
+            android:background="#0B192E"
             android:fitsSystemWindows="true"
             app:elevation="0dp">
 
@@ -25,11 +25,15 @@
                 android:id="@+id/tabLayoutTemplate"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="#0F172A"
+                android:background="#0B192E"
+                app:tabGravity="fill"
+                app:tabIconTint="@color/white"
                 app:tabIndicatorColor="#38BDF8"
-                app:tabIndicatorHeight="3dp"
+                app:tabIndicatorFullWidth="false"
+                app:tabIndicatorHeight="2.5dp"
                 app:tabMode="scrollable"
                 app:tabSelectedTextColor="#38BDF8"
+                app:tabTextAppearance="@style/TextAppearance.MaterialComponents.Caption"
                 app:tabTextColor="#94A3B8">
 
                 <com.google.android.material.tabs.TabItem android:text="Identitas" />
@@ -57,7 +61,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="14dp">
 
                 <!-- TAB 1: IDENTITAS -->
                 <LinearLayout
@@ -67,101 +71,91 @@
                     android:orientation="vertical"
                     android:visibility="visible">
 
-                    <com.google.android.material.card.MaterialCardView
+                    <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:cardBackgroundColor="#111827"
-                        app:cardCornerRadius="14dp"
-                        app:cardElevation="0dp"
-                        app:strokeColor="#1E293B"
-                        app:strokeWidth="1dp">
+                        android:text="Identitas &amp; Lokasi"
+                        android:textColor="#38BDF8"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
 
-                        <LinearLayout
+                    <TextView
+                        android:id="@+id/tvDeskripsiModeTemplate"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:textColor="#94A3B8"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="Nama Template"
+                        android:textColor="#CBD5E1"
+                        android:textSize="12sp" />
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:textColorHint="#64748B"
+                        app:boxBackgroundColor="#0F2038"
+                        app:boxCornerRadiusBottomEnd="8dp"
+                        app:boxCornerRadiusBottomStart="8dp"
+                        app:boxCornerRadiusTopEnd="8dp"
+                        app:boxCornerRadiusTopStart="8dp"
+                        app:boxStrokeColor="#2A3F5F"
+                        app:hintEnabled="false">
+
+                        <EditText
+                            android:id="@+id/etNamaTemplate"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:orientation="vertical"
-                            android:padding="14dp">
+                            android:hint="Mis. Mall Kelapa Gading"
+                            android:inputType="textCapWords"
+                            android:maxLines="1"
+                            android:textColor="#F8FAFC"
+                            android:textColorHint="#64748B"
+                            android:textSize="14sp" />
+                    </com.google.android.material.textfield.TextInputLayout>
 
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="Form Template Struk Keluar"
-                                android:textColor="#38BDF8"
-                                android:textSize="12sp"
-                                android:textStyle="bold" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="Jenis Template Struk"
+                        android:textColor="#CBD5E1"
+                        android:textSize="12sp" />
 
-                            <TextView
-                                android:id="@+id/tvDeskripsiModeTemplate"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:textColor="#94A3B8"
-                                android:textSize="12sp" />
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        app:boxBackgroundColor="#0F2038"
+                        app:boxCornerRadiusBottomEnd="8dp"
+                        app:boxCornerRadiusBottomStart="8dp"
+                        app:boxCornerRadiusTopEnd="8dp"
+                        app:boxCornerRadiusTopStart="8dp"
+                        app:boxStrokeColor="#2A3F5F"
+                        app:hintEnabled="false">
 
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="12dp"
-                                android:text="Nama Template"
-                                android:textColor="#CBD5E1"
-                                android:textSize="12sp"
-                                android:textStyle="bold" />
+                        <AutoCompleteTextView
+                            android:id="@+id/actvPilihTemplate"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="none"
+                            android:paddingEnd="28dp"
+                            android:popupBackground="#162A47"
+                            android:textColor="#F8FAFC"
+                            android:textSize="14sp" />
+                    </com.google.android.material.textfield.TextInputLayout>
 
-                            <com.google.android.material.textfield.TextInputLayout
-                                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:hint="Mis. Struk Pagi / Gedung / Mall / Ruko"
-                                android:textColorHint="#94A3B8"
-                                app:boxBackgroundColor="#0F172A"
-                                app:boxStrokeColor="#334155">
+                    <include layout="@layout/layout_form_template_lokasi" />
 
-                                <EditText
-                                    android:id="@+id/etNamaTemplate"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:inputType="textCapWords"
-                                    android:maxLines="1"
-                                    android:textColor="#F8FAFC"
-                                    android:textSize="13sp" />
-                            </com.google.android.material.textfield.TextInputLayout>
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="12dp"
-                                android:text="Jenis Template Struk"
-                                android:textColor="#CBD5E1"
-                                android:textSize="12sp"
-                                android:textStyle="bold" />
-
-                            <com.google.android.material.textfield.TextInputLayout
-                                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:hint="Pilih template"
-                                android:textColorHint="#94A3B8"
-                                app:boxBackgroundColor="#0F172A"
-                                app:boxStrokeColor="#334155">
-
-                                <AutoCompleteTextView
-                                    android:id="@+id/actvPilihTemplate"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:inputType="none"
-                                    android:paddingEnd="28dp"
-                                    android:popupBackground="#1E293B"
-                                    android:textColor="#F8FAFC"
-                                    android:textSize="14sp" />
-                            </com.google.android.material.textfield.TextInputLayout>
-
-                            <include layout="@layout/layout_form_template_lokasi" />
-
-                            <include layout="@layout/layout_form_template_gate_tiket" />
-                        </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
+                    <include layout="@layout/layout_form_template_gate_tiket" />
                 </LinearLayout>
 
                 <!-- TAB 2: TIKET & LOGO -->
@@ -172,34 +166,17 @@
                     android:orientation="vertical"
                     android:visibility="gone">
 
-                    <com.google.android.material.card.MaterialCardView
+                    <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:cardBackgroundColor="#111827"
-                        app:cardCornerRadius="14dp"
-                        app:cardElevation="0dp"
-                        app:strokeColor="#1E293B"
-                        app:strokeWidth="1dp">
+                        android:text="Logo / Foto Gedung &amp; Footer"
+                        android:textColor="#38BDF8"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
 
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="vertical"
-                            android:padding="14dp">
+                    <include layout="@layout/layout_form_template_media" />
 
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="Logo / Foto Gedung &amp; Footer"
-                                android:textColor="#38BDF8"
-                                android:textSize="12sp"
-                                android:textStyle="bold" />
-
-                            <include layout="@layout/layout_form_template_media" />
-
-                            <include layout="@layout/layout_form_template_footer" />
-                        </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
+                    <include layout="@layout/layout_form_template_footer" />
                 </LinearLayout>
 
                 <!-- TAB 3: TAMPILAN -->
@@ -210,32 +187,15 @@
                     android:orientation="vertical"
                     android:visibility="gone">
 
-                    <com.google.android.material.card.MaterialCardView
+                    <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:cardBackgroundColor="#111827"
-                        app:cardCornerRadius="14dp"
-                        app:cardElevation="0dp"
-                        app:strokeColor="#1E293B"
-                        app:strokeWidth="1dp">
+                        android:text="Tipografi &amp; Pengaturan Ekstra"
+                        android:textColor="#38BDF8"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
 
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="vertical"
-                            android:padding="14dp">
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="Tipografi &amp; Pengaturan Ekstra"
-                                android:textColor="#38BDF8"
-                                android:textSize="12sp"
-                                android:textStyle="bold" />
-
-                            <include layout="@layout/layout_form_template_extra" />
-                        </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
+                    <include layout="@layout/layout_form_template_extra" />
                 </LinearLayout>
 
                 <!-- TAB 4: KOLOM -->
@@ -246,34 +206,17 @@
                     android:orientation="vertical"
                     android:visibility="gone">
 
-                    <com.google.android.material.card.MaterialCardView
+                    <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:cardBackgroundColor="#111827"
-                        app:cardCornerRadius="14dp"
-                        app:cardElevation="0dp"
-                        app:strokeColor="#1E293B"
-                        app:strokeWidth="1dp">
+                        android:text="Kolom Struk, Metode Bayar &amp; Label"
+                        android:textColor="#38BDF8"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
 
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="vertical"
-                            android:padding="14dp">
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="Kolom Struk, Metode Bayar &amp; Label"
-                                android:textColor="#38BDF8"
-                                android:textSize="12sp"
-                                android:textStyle="bold" />
-
-                            <include
-                                android:id="@+id/groupFormKolomTemplate"
-                                layout="@layout/layout_form_template_kolom" />
-                        </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
+                    <include
+                        android:id="@+id/groupFormKolomTemplate"
+                        layout="@layout/layout_form_template_kolom" />
                 </LinearLayout>
 
                 <!-- TAB 5: PREVIEW -->
@@ -284,65 +227,48 @@
                     android:orientation="vertical"
                     android:visibility="gone">
 
-                    <com.google.android.material.card.MaterialCardView
+                    <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:cardBackgroundColor="#111827"
-                        app:cardCornerRadius="14dp"
-                        app:cardElevation="0dp"
-                        app:strokeColor="#1E293B"
-                        app:strokeWidth="1dp">
+                        android:text="Preview Struk Keluar"
+                        android:textColor="#38BDF8"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
 
-                        <LinearLayout
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:background="#060D1A"
+                        android:orientation="vertical"
+                        android:padding="12dp">
+
+                        <ImageView
+                            android:id="@+id/ivPreviewStrukGedung"
+                            android:layout_width="match_parent"
+                            android:layout_height="110dp"
+                            android:layout_marginBottom="8dp"
+                            android:contentDescription="Preview Foto Gedung pada Struk"
+                            android:scaleType="fitCenter"
+                            android:visibility="gone" />
+
+                        <HorizontalScrollView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:orientation="vertical"
-                            android:padding="14dp">
+                            android:fillViewport="true"
+                            android:overScrollMode="never"
+                            android:scrollbars="horizontal">
 
                             <TextView
+                                android:id="@+id/tvPreviewTemplate"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:text="Preview Struk Keluar"
-                                android:textColor="#38BDF8"
+                                android:gravity="start"
+                                android:textColor="#E2E8F0"
                                 android:textSize="12sp"
-                                android:textStyle="bold" />
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="10dp"
-                                android:background="#090D16"
-                                android:orientation="vertical"
-                                android:padding="12dp">
-
-                                <ImageView
-                                    android:id="@+id/ivPreviewStrukGedung"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="110dp"
-                                    android:layout_marginBottom="8dp"
-                                    android:contentDescription="Preview Foto Gedung pada Struk"
-                                    android:scaleType="fitCenter"
-                                    android:visibility="gone" />
-
-                                <HorizontalScrollView
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:fillViewport="true"
-                                    android:overScrollMode="never"
-                                    android:scrollbars="horizontal">
-
-                                    <TextView
-                                        android:id="@+id/tvPreviewTemplate"
-                                        android:layout_width="match_parent"
-                                        android:layout_height="wrap_content"
-                                        android:gravity="start"
-                                        android:textColor="#E2E8F0"
-                                        android:textSize="12sp"
-                                        android:typeface="monospace" />
-                                </HorizontalScrollView>
-                            </LinearLayout>
-                        </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
+                                android:typeface="monospace" />
+                        </HorizontalScrollView>
+                    </LinearLayout>
                 </LinearLayout>
 
                 <View
@@ -356,7 +282,7 @@
             android:id="@+id/barAksiTemplate"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="#0F172A"
+            android:background="#0B192E"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingHorizontal="12dp"
@@ -372,9 +298,9 @@
                 android:insetBottom="0dp"
                 android:maxLines="1"
                 android:paddingHorizontal="10dp"
-                android:text="Simpan"
+                android:text="Simpan Template"
                 android:textAllCaps="false"
-                android:textColor="#0F172A"
+                android:textColor="#081224"
                 android:textSize="13sp"
                 android:textStyle="bold"
                 app:backgroundTint="#38BDF8"
@@ -390,13 +316,13 @@
                 android:insetBottom="0dp"
                 android:maxLines="1"
                 android:minWidth="0dp"
-                android:paddingHorizontal="12dp"
+                android:paddingHorizontal="10dp"
                 android:text="Reset"
                 android:textAllCaps="false"
                 android:textColor="#CBD5E1"
-                android:textSize="13sp"
+                android:textSize="12sp"
                 app:cornerRadius="10dp"
-                app:strokeColor="#334155" />
+                app:strokeColor="#2A3F5F" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnTestPrintPreview"
@@ -408,13 +334,13 @@
                 android:insetBottom="0dp"
                 android:maxLines="1"
                 android:minWidth="0dp"
-                android:paddingHorizontal="12dp"
+                android:paddingHorizontal="10dp"
                 android:text="Test Print"
                 android:textAllCaps="false"
                 android:textColor="#38BDF8"
-                android:textSize="13sp"
+                android:textSize="12sp"
                 app:cornerRadius="10dp"
-                app:strokeColor="#334155" />
+                app:strokeColor="#2A3F5F" />
         </LinearLayout>
     </LinearLayout>
 </androidx.coordinatorlayout.widget.CoordinatorLayout>
