@@ -143,14 +143,15 @@ class StrukKeluarFormatter {
         sb: StringBuilder,
         extra: ExtraTemplateConfig,
         footer: String,
-        lebar: Int
+        lebar: Int,
+        rataFooter: PerataanTeksStruk = PerataanTeksStruk.CENTER
     ) {
         if (!extra.tampilkanFooter || footer.isBlank()) return
         repeat(extra.spasiFooter.coerceIn(1, 5)) { sb.appendLine() }
         footer.lines().forEach { baris ->
             if (baris.isNotBlank()) {
                 pecahBaris(baris.trim(), lebar).forEach { chunk ->
-                    sb.appendLine(ratakanBaris(chunk, lebar, PerataanTeksStruk.CENTER))
+                    sb.appendLine(ratakanBaris(chunk, lebar, rataFooter))
                 }
             }
         }
@@ -292,7 +293,8 @@ class StrukKeluarFormatter {
     fun format(
         custom: CustomTemplateStruk,
         data: DataStrukKeluar,
-        samarkanLokasi: Boolean = false
+        samarkanLokasi: Boolean = false,
+        rataFooter: PerataanTeksStruk = PerataanTeksStruk.CENTER
     ): String {
         val template = custom.template
         val extra = custom.extra
@@ -343,31 +345,31 @@ class StrukKeluarFormatter {
         val totalAkhir = biayaParkirEfektif + dendaEfektif
 
         val hasil = when (template) {
-            TemplateStrukKeluar.MALL_MODE_1 -> formatMallMode1(custom, dataEfektif, judul, labelLokasi, alamat, footer, totalAkhir, lebar)
-            TemplateStrukKeluar.MALL_MODE_2 -> formatMallMode2(custom, dataEfektif, judul, labelLokasi, alamat, footer, totalAkhir, lebar, garisTipis)
-            TemplateStrukKeluar.MALL_MODE_3 -> formatMallMode3(custom, dataEfektif, judul, alamat, footer, biayaParkirEfektif, dendaEfektif, totalAkhir, tampilkanDenda, lebar)
-            TemplateStrukKeluar.MALL_MODE_4 -> formatMallMode4(custom, dataEfektif, judul, alamat, footer, totalAkhir, lebar)
-            TemplateStrukKeluar.RUKO_MODE_1 -> formatRukoMode1(custom, dataEfektif, judul, alamat, footer, totalAkhir, lebar, garisTipis)
-            TemplateStrukKeluar.RUKO_MODE_2 -> formatRukoMode2(custom, dataEfektif, judul, alamat, footer, totalAkhir, lebar, garisTipis)
-            TemplateStrukKeluar.RUKO_MODE_3 -> formatRukoMode3(custom, dataEfektif, judul, alamat, footer, totalAkhir, lebar)
-            TemplateStrukKeluar.RUKO_MODE_4 -> formatRukoMode4(custom, dataEfektif, judul, alamat, footer, totalAkhir, lebar, garisPenuh)
-            TemplateStrukKeluar.RUKO_MODE_5 -> formatRukoMode5(custom, dataEfektif, judul, alamat, footer, totalAkhir, lebar)
+            TemplateStrukKeluar.MALL_MODE_1 -> formatMallMode1(custom, dataEfektif, judul, labelLokasi, alamat, footer, totalAkhir, lebar, rataFooter)
+            TemplateStrukKeluar.MALL_MODE_2 -> formatMallMode2(custom, dataEfektif, judul, labelLokasi, alamat, footer, totalAkhir, lebar, garisTipis, rataFooter)
+            TemplateStrukKeluar.MALL_MODE_3 -> formatMallMode3(custom, dataEfektif, judul, alamat, footer, biayaParkirEfektif, dendaEfektif, totalAkhir, tampilkanDenda, lebar, rataFooter)
+            TemplateStrukKeluar.MALL_MODE_4 -> formatMallMode4(custom, dataEfektif, judul, alamat, footer, totalAkhir, lebar, rataFooter)
+            TemplateStrukKeluar.RUKO_MODE_1 -> formatRukoMode1(custom, dataEfektif, judul, alamat, footer, totalAkhir, lebar, garisTipis, rataFooter)
+            TemplateStrukKeluar.RUKO_MODE_2 -> formatRukoMode2(custom, dataEfektif, judul, alamat, footer, totalAkhir, lebar, garisTipis, rataFooter)
+            TemplateStrukKeluar.RUKO_MODE_3 -> formatRukoMode3(custom, dataEfektif, judul, alamat, footer, totalAkhir, lebar, rataFooter)
+            TemplateStrukKeluar.RUKO_MODE_4 -> formatRukoMode4(custom, dataEfektif, judul, alamat, footer, totalAkhir, lebar, garisPenuh, rataFooter)
+            TemplateStrukKeluar.RUKO_MODE_5 -> formatRukoMode5(custom, dataEfektif, judul, alamat, footer, totalAkhir, lebar, rataFooter)
             TemplateStrukKeluar.GEDUNG_MODE_1,
             TemplateStrukKeluar.GEDUNG_MODE_2,
             TemplateStrukKeluar.GEDUNG_MODE_3,
-            TemplateStrukKeluar.GEDUNG_MODE_4 -> formatGedungMode1(custom, dataEfektif, judul, alamat, footer, totalAkhir, lebar)
-            TemplateStrukKeluar.BANK_KCP -> formatGayaBankKcp(custom, dataEfektif, judul, labelLokasi, alamat, footer, totalAkhir, lebar, garisPenuh, garisTipis)
+            TemplateStrukKeluar.GEDUNG_MODE_4 -> formatGedungMode1(custom, dataEfektif, judul, alamat, footer, totalAkhir, lebar, rataFooter)
+            TemplateStrukKeluar.BANK_KCP -> formatGayaBankKcp(custom, dataEfektif, judul, labelLokasi, alamat, footer, totalAkhir, lebar, garisPenuh, garisTipis, rataFooter)
             TemplateStrukKeluar.UNIVERSITAS,
             TemplateStrukKeluar.KAMPUS_SEKOLAH,
-            TemplateStrukKeluar.RUMAH_SAKIT_KLINIK -> formatGayaInstitusi(custom, dataEfektif, judul, labelLokasi, alamat, footer, totalAkhir, dendaEfektif, tampilkanDenda, lebar, garisBintang, garisTipis)
+            TemplateStrukKeluar.RUMAH_SAKIT_KLINIK -> formatGayaInstitusi(custom, dataEfektif, judul, labelLokasi, alamat, footer, totalAkhir, dendaEfektif, tampilkanDenda, lebar, garisBintang, garisTipis, rataFooter)
             TemplateStrukKeluar.MALL_KOMERSIAL,
-            TemplateStrukKeluar.GEDUNG_PERKANTORAN -> formatGayaKomersial(custom, dataEfektif, judul, labelLokasi, alamat, catatan, footer, totalAkhir, dendaEfektif, tampilkanDenda, lebar, garisPenuh, garisTipis)
+            TemplateStrukKeluar.GEDUNG_PERKANTORAN -> formatGayaKomersial(custom, dataEfektif, judul, labelLokasi, alamat, catatan, footer, totalAkhir, dendaEfektif, tampilkanDenda, lebar, garisPenuh, garisTipis, rataFooter)
             TemplateStrukKeluar.RINGKAS_KASIR,
             TemplateStrukKeluar.RUMAH_MAKAN,
             TemplateStrukKeluar.TOKO_MAINAN,
-            TemplateStrukKeluar.PASAR_RAKYAT -> formatGayaRingkas(custom, dataEfektif, judul, labelLokasi, alamat, footer, totalAkhir, dendaEfektif, tampilkanDenda, lebar, garisTipis)
-            TemplateStrukKeluar.KOREKSI_DENDA_TIKET -> formatGayaKoreksi(custom, dataEfektif, judul, labelLokasi, alamat, footer, biayaParkirEfektif, dendaEfektif, totalAkhir, lebar, garisPenuh, garisTipis)
-            TemplateStrukKeluar.STANDAR_POS -> formatGayaStandar(custom, dataEfektif, judul, labelLokasi, alamat, footer, biayaParkirEfektif, dendaEfektif, totalAkhir, tampilkanDenda, lebar, garisPenuh, garisTipis)
+            TemplateStrukKeluar.PASAR_RAKYAT -> formatGayaRingkas(custom, dataEfektif, judul, labelLokasi, alamat, footer, totalAkhir, dendaEfektif, tampilkanDenda, lebar, garisTipis, rataFooter)
+            TemplateStrukKeluar.KOREKSI_DENDA_TIKET -> formatGayaKoreksi(custom, dataEfektif, judul, labelLokasi, alamat, footer, biayaParkirEfektif, dendaEfektif, totalAkhir, lebar, garisPenuh, garisTipis, rataFooter)
+            TemplateStrukKeluar.STANDAR_POS -> formatGayaStandar(custom, dataEfektif, judul, labelLokasi, alamat, footer, biayaParkirEfektif, dendaEfektif, totalAkhir, tampilkanDenda, lebar, garisPenuh, garisTipis, rataFooter)
         }
 
         val denganSpasiBaris = if (extra.spasiBaris > 1) {
@@ -395,22 +397,18 @@ class StrukKeluarFormatter {
         alamat: String,
         footer: String,
         totalAkhir: Long,
-        lebar: Int
+        lebar: Int,
+        rataFooter: PerataanTeksStruk
     ): String {
         val extra = custom.extra
-        val jenis = data.jenisKendaraan.uppercase(Locale("id", "ID")).ifBlank { "KENDARAAN" }
         val kodeTiket = data.kodeTiket.trim()
         val gateMasuk = data.kodeGate.trim()
         val gateKeluar = data.gateKeluar.trim().ifBlank { gateMasuk }
         val maxVal = (lebar - 11).coerceAtLeast(6)
         return buildString {
             appendBlokHeaderLokasiSubJudul(this, custom, data, judul, labelLokasi, alamat, lebar)
-            if (extra.tampilkanPlatNomor) {
-                val kendaraanTampil = listOf(jenis, data.platNomor.trim()).filter { it.isNotBlank() }.joinToString(" - ")
-                if (kendaraanTampil.isNotBlank()) appendLine(kendaraanTampil.take(lebar))
-                if (data.platNomor.isNotBlank()) {
-                    appendLine("${extra.labelPlatNomor.take(8).padEnd(8)} : ${data.platNomor.take(maxVal)}")
-                }
+            if (extra.tampilkanPlatNomor && data.platNomor.isNotBlank()) {
+                appendLine("${extra.labelPlatNomor.take(8).padEnd(8)} : ${data.platNomor.take(maxVal)}")
             }
             if (extra.tampilkanTiket && kodeTiket.isNotBlank()) {
                 val lbl = labelTiketEfektif(data, "ID Tiket")
@@ -428,11 +426,11 @@ class StrukKeluarFormatter {
                 appendLine("${extra.labelBiayaParkir}: ${formatRp(totalAkhir)}")
             }
             appendDetailPembayaranModeKhusus(this, custom, data, totalAkhir, modeGaya = "MALL_1")
-            appendFooterDenganSpasi(this, extra, footer, lebar)
+            appendFooterDenganSpasi(this, extra, footer, lebar, rataFooter)
         }.trimEnd()
     }
 
-    private fun formatMallMode2(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, labelLokasi: String, alamat: String, footer: String, totalAkhir: Long, lebar: Int, garisTipis: String): String {
+    private fun formatMallMode2(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, labelLokasi: String, alamat: String, footer: String, totalAkhir: Long, lebar: Int, garisTipis: String, rataFooter: PerataanTeksStruk): String {
         val extra = custom.extra
         val labelNota = labelTiketEfektif(data, "Nota")
         val maxVal = (lebar - 16).coerceAtLeast(8)
@@ -447,11 +445,11 @@ class StrukKeluarFormatter {
             appendLineIfNotBlank(this, garisTipis)
             if (extra.tampilkanBiayaParkir || extra.tampilkanDenda) appendLine("Rp. ${rupiahFormat.format(totalAkhir)}")
             appendDetailPembayaranModeKhusus(this, custom, data, totalAkhir, modeGaya = "MALL_2")
-            appendFooterDenganSpasi(this, extra, footer, lebar)
+            appendFooterDenganSpasi(this, extra, footer, lebar, rataFooter)
         }.trimEnd()
     }
 
-    private fun formatMallMode3(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, alamat: String, footer: String, biayaParkir: Long, denda: Long, totalAkhir: Long, tampilkanDenda: Boolean, lebar: Int): String {
+    private fun formatMallMode3(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, alamat: String, footer: String, biayaParkir: Long, denda: Long, totalAkhir: Long, tampilkanDenda: Boolean, lebar: Int, rataFooter: PerataanTeksStruk): String {
         val extra = custom.extra
         val jenis = data.jenisKendaraan.uppercase(Locale("id", "ID")).ifBlank { "KENDARAAN" }
         val gateMasuk = data.kodeGate.ifBlank { "-" }
@@ -471,11 +469,11 @@ class StrukKeluarFormatter {
             if (tampilkanDenda) appendLine("${extra.labelDenda.take(8).padEnd(8)} : Rp. ${rupiahFormat.format(denda)}")
             if (extra.tampilkanBiayaParkir || tampilkanDenda) appendLine("Total    : Rp. ${rupiahFormat.format(totalAkhir)}")
             if (extra.catatanDenda.isNotBlank()) appendWrapped(this, extra.catatanDenda, lebar)
-            appendFooterDenganSpasi(this, extra, footer, lebar)
+            appendFooterDenganSpasi(this, extra, footer, lebar, rataFooter)
         }.trimEnd()
     }
 
-    private fun formatMallMode4(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, alamat: String, footer: String, totalAkhir: Long, lebar: Int): String {
+    private fun formatMallMode4(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, alamat: String, footer: String, totalAkhir: Long, lebar: Int, rataFooter: PerataanTeksStruk): String {
         val extra = custom.extra
         val gateKeluar = data.gateKeluar.ifBlank { data.kodeGate }
         val labelTicket = labelTiketEfektif(data, "Ticket No")
@@ -491,11 +489,11 @@ class StrukKeluarFormatter {
             if (extra.tampilkanPlatNomor && kendaraanGabung.isNotBlank()) appendLine("Kendaraan  : $kendaraanGabung")
             if (extra.tampilkanBiayaParkir || extra.tampilkanDenda) appendLine("Parking Fee\nRp. ${rupiahFormat.format(totalAkhir)}")
             appendDetailPembayaranModeKhusus(this, custom, data, totalAkhir, modeGaya = "MALL_4")
-            appendFooterDenganSpasi(this, extra, footer, lebar)
+            appendFooterDenganSpasi(this, extra, footer, lebar, rataFooter)
         }.trimEnd()
     }
 
-    private fun formatRukoMode1(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, alamat: String, footer: String, totalAkhir: Long, lebar: Int, garisTipis: String): String {
+    private fun formatRukoMode1(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, alamat: String, footer: String, totalAkhir: Long, lebar: Int, garisTipis: String, rataFooter: PerataanTeksStruk): String {
         val extra = custom.extra
         val jenis = data.jenisKendaraan.uppercase(Locale("id", "ID")).ifBlank { "KENDARAAN" }
         val plat = data.platNomor.ifBlank { data.kodeTiket }
@@ -511,11 +509,11 @@ class StrukKeluarFormatter {
             if (extra.tampilkanDurasi && data.durasiTeks.isNotBlank()) appendLine("LAMA   : ${data.durasiTeks.take(maxVal)}")
             if (extra.tampilkanBiayaParkir || extra.tampilkanDenda) appendLine("Rp : ${rupiahFormat.format(totalAkhir)}")
             appendDetailPembayaranModeKhusus(this, custom, data, totalAkhir, garisTipis = garisTipis, modeGaya = "RUKO_1")
-            appendFooterDenganSpasi(this, extra, footer, lebar)
+            appendFooterDenganSpasi(this, extra, footer, lebar, rataFooter)
         }.trimEnd()
     }
 
-    private fun formatRukoMode2(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, alamat: String, footer: String, totalAkhir: Long, lebar: Int, garisTipis: String): String {
+    private fun formatRukoMode2(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, alamat: String, footer: String, totalAkhir: Long, lebar: Int, garisTipis: String, rataFooter: PerataanTeksStruk): String {
         val extra = custom.extra
         val lblTiket = labelTiketEfektif(data, "Tiket").take(7).padEnd(7)
         val nopolJenis = listOf(data.platNomor, data.jenisKendaraan.uppercase(Locale("id", "ID"))).filter { it.isNotBlank() }.joinToString(" - ")
@@ -529,11 +527,11 @@ class StrukKeluarFormatter {
             if (extra.tampilkanDurasi && data.durasiTeks.isNotBlank()) appendLine("Durasi  : ${data.durasiTeks}")
             if (extra.tampilkanBiayaParkir || extra.tampilkanDenda) appendLine("Tarif   : ${rupiahFormat.format(totalAkhir)}")
             appendLineIfNotBlank(this, garisTipis)
-            appendFooterDenganSpasi(this, extra, footer, lebar)
+            appendFooterDenganSpasi(this, extra, footer, lebar, rataFooter)
         }.trimEnd()
     }
 
-    private fun formatRukoMode3(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, alamat: String, footer: String, totalAkhir: Long, lebar: Int): String {
+    private fun formatRukoMode3(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, alamat: String, footer: String, totalAkhir: Long, lebar: Int, rataFooter: PerataanTeksStruk): String {
         val extra = custom.extra
         val jenisPlat = listOf(data.platNomor, data.jenisKendaraan.uppercase(Locale("id", "ID"))).filter { it.isNotBlank() }.joinToString(" - ")
         val infoIn = listOf(data.kodeGate.ifBlank { "-" }, normalisasiTanggalWaktuLengkap(data.waktuMasuk)).joinToString(" / ")
@@ -550,11 +548,11 @@ class StrukKeluarFormatter {
             if (extra.tampilkanOperator && data.namaOperator.isNotBlank()) appendLine("OPR   : ${data.namaOperator}")
             if (extra.tampilkanDurasi && data.durasiTeks.isNotBlank()) appendLine("LAMA  : ${data.durasiTeks}")
             if (extra.tampilkanBiayaParkir || extra.tampilkanDenda) appendLine("BIAYA : Rp ${rupiahFormat.format(totalAkhir)}")
-            appendFooterDenganSpasi(this, extra, footer, lebar)
+            appendFooterDenganSpasi(this, extra, footer, lebar, rataFooter)
         }.trimEnd()
     }
 
-    private fun formatRukoMode4(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, alamat: String, footer: String, totalAkhir: Long, lebar: Int, garisPenuh: String): String {
+    private fun formatRukoMode4(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, alamat: String, footer: String, totalAkhir: Long, lebar: Int, garisPenuh: String, rataFooter: PerataanTeksStruk): String {
         val extra = custom.extra
         val gateOut = data.gateKeluar.ifBlank { data.kodeGate }
         val lblNota = labelTiketEfektif(data, "NOTA").take(7).padEnd(7)
@@ -570,11 +568,11 @@ class StrukKeluarFormatter {
             if (extra.tampilkanOperator && data.namaOperator.isNotBlank()) appendLine("PETUGAS : ${data.namaOperator}")
             if (extra.tampilkanBiayaParkir || extra.tampilkanDenda) appendLine("TARIF   : ${rupiahFormat.format(totalAkhir)}")
             appendLineIfNotBlank(this, garisPenuh)
-            appendFooterDenganSpasi(this, extra, footer, lebar)
+            appendFooterDenganSpasi(this, extra, footer, lebar, rataFooter)
         }.trimEnd()
     }
 
-    private fun formatRukoMode5(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, alamat: String, footer: String, totalAkhir: Long, lebar: Int): String {
+    private fun formatRukoMode5(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, alamat: String, footer: String, totalAkhir: Long, lebar: Int, rataFooter: PerataanTeksStruk): String {
         val extra = custom.extra
         val jenis = data.jenisKendaraan.uppercase(Locale("id", "ID")).ifBlank { "KENDARAAN" }
         val kodeAtauPlat = data.kodeTiket.ifBlank { data.platNomor }
@@ -591,11 +589,11 @@ class StrukKeluarFormatter {
             if (extra.tampilkanDurasi && data.durasiTeks.isNotBlank()) appendLine("Lama Parkir : ${data.durasiTeks}")
             if (extra.tampilkanBiayaParkir || extra.tampilkanDenda) appendLine("Biaya Parkir: Rp. ${rupiahFormat.format(totalAkhir)}")
             appendDetailPembayaranModeKhusus(this, custom, data, totalAkhir, modeGaya = "RUKO_5")
-            appendFooterDenganSpasi(this, extra, footer, lebar)
+            appendFooterDenganSpasi(this, extra, footer, lebar, rataFooter)
         }.trimEnd()
     }
 
-    private fun formatGedungMode1(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, alamat: String, footer: String, totalAkhir: Long, lebar: Int): String {
+    private fun formatGedungMode1(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, alamat: String, footer: String, totalAkhir: Long, lebar: Int, rataFooter: PerataanTeksStruk): String {
         val extra = custom.extra
         val lblTrx = labelTiketEfektif(data, "No. Transaksi").take(13).padEnd(13)
         val maxVal = (lebar - 16).coerceAtLeast(8)
@@ -608,11 +606,11 @@ class StrukKeluarFormatter {
             if (extra.tampilkanOperator && data.namaOperator.isNotBlank()) appendLine("${extra.labelOperator.take(13).padEnd(13)} : ${data.namaOperator.take(maxVal)}")
             if (extra.tampilkanDurasi && data.durasiTeks.isNotBlank()) appendLine("Durasi        : ${data.durasiTeks.take(maxVal)}")
             if (extra.tampilkanBiayaParkir || extra.tampilkanDenda) { appendLine(); appendLine("Tarif Parkir  : ${formatRp(totalAkhir)}") }
-            appendFooterDenganSpasi(this, extra, footer, lebar)
+            appendFooterDenganSpasi(this, extra, footer, lebar, rataFooter)
         }.trimEnd()
     }
 
-    private fun formatGayaBankKcp(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, labelLokasi: String, alamat: String, footer: String, totalAkhir: Long, lebar: Int, garisPenuh: String, garisTipis: String): String {
+    private fun formatGayaBankKcp(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, labelLokasi: String, alamat: String, footer: String, totalAkhir: Long, lebar: Int, garisPenuh: String, garisTipis: String, rataFooter: PerataanTeksStruk): String {
         val extra = custom.extra
         val maxVal = (lebar - 12).coerceAtLeast(10)
         return buildString {
@@ -629,12 +627,12 @@ class StrukKeluarFormatter {
             if (extra.tampilkanDurasi && data.durasiTeks.isNotBlank()) appendLine("Durasi : ${data.durasiTeks.take(maxVal)}")
             appendLineIfNotBlank(this, garisTipis)
             lampirkanPembayaranLengkap(this, custom, data, totalAkhir, maxVal)
-            appendFooterDenganSpasi(this, extra, footer, lebar)
+            appendFooterDenganSpasi(this, extra, footer, lebar, rataFooter)
             if (garisPenuh.isNotBlank()) { appendLine(); append(garisPenuh) }
         }.trimEnd()
     }
 
-    private fun formatGayaInstitusi(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, labelLokasi: String, alamat: String, footer: String, totalAkhir: Long, denda: Long, tampilkanDenda: Boolean, lebar: Int, garisBintang: String, garisTipis: String): String {
+    private fun formatGayaInstitusi(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, labelLokasi: String, alamat: String, footer: String, totalAkhir: Long, denda: Long, tampilkanDenda: Boolean, lebar: Int, garisBintang: String, garisTipis: String, rataFooter: PerataanTeksStruk): String {
         val extra = custom.extra
         val maxVal = (lebar - 13).coerceAtLeast(10)
         return buildString {
@@ -653,12 +651,12 @@ class StrukKeluarFormatter {
             if (tampilkanDenda) appendLine("${extra.labelDenda.take(8).padEnd(8)} : ${formatRp(denda)}")
             lampirkanPembayaranLengkap(this, custom, data, totalAkhir, maxVal)
             if (extra.catatanDenda.isNotBlank()) appendWrapped(this, extra.catatanDenda, lebar)
-            appendFooterDenganSpasi(this, extra, footer, lebar)
+            appendFooterDenganSpasi(this, extra, footer, lebar, rataFooter)
             if (garisBintang.isNotBlank()) { appendLine(); append(garisBintang) }
         }.trimEnd()
     }
 
-    private fun formatGayaKomersial(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, labelLokasi: String, alamat: String, catatan: String, footer: String, totalAkhir: Long, denda: Long, tampilkanDenda: Boolean, lebar: Int, garisPenuh: String, garisTipis: String): String {
+    private fun formatGayaKomersial(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, labelLokasi: String, alamat: String, catatan: String, footer: String, totalAkhir: Long, denda: Long, tampilkanDenda: Boolean, lebar: Int, garisPenuh: String, garisTipis: String, rataFooter: PerataanTeksStruk): String {
         val extra = custom.extra
         val maxVal = (lebar - 13).coerceAtLeast(10)
         return buildString {
@@ -678,11 +676,11 @@ class StrukKeluarFormatter {
             lampirkanPembayaranLengkap(this, custom, data, totalAkhir, maxVal)
             if (catatan.isNotBlank()) appendWrapped(this, catatan, lebar)
             if (extra.catatanDenda.isNotBlank()) appendWrapped(this, extra.catatanDenda, lebar)
-            appendFooterDenganSpasi(this, extra, footer, lebar)
+            appendFooterDenganSpasi(this, extra, footer, lebar, rataFooter)
         }.trimEnd()
     }
 
-    private fun formatGayaRingkas(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, labelLokasi: String, alamat: String, footer: String, totalAkhir: Long, denda: Long, tampilkanDenda: Boolean, lebar: Int, garisTipis: String): String {
+    private fun formatGayaRingkas(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, labelLokasi: String, alamat: String, footer: String, totalAkhir: Long, denda: Long, tampilkanDenda: Boolean, lebar: Int, garisTipis: String, rataFooter: PerataanTeksStruk): String {
         val extra = custom.extra
         val maxVal = (lebar - 10).coerceAtLeast(10)
         return buildString {
@@ -696,11 +694,11 @@ class StrukKeluarFormatter {
             if (tampilkanDenda) appendLine("${extra.labelDenda.take(6).padEnd(6)} : ${formatRp(denda)}")
             if (extra.tampilkanBiayaParkir || tampilkanDenda) appendLine("Total  : ${formatRp(totalAkhir)}")
             if (extra.catatanDenda.isNotBlank()) appendWrapped(this, extra.catatanDenda, lebar)
-            appendFooterDenganSpasi(this, extra, footer, lebar)
+            appendFooterDenganSpasi(this, extra, footer, lebar, rataFooter)
         }.trimEnd()
     }
 
-    private fun formatGayaKoreksi(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, labelLokasi: String, alamat: String, footer: String, biayaParkir: Long, denda: Long, totalAkhir: Long, lebar: Int, garisPenuh: String, garisTipis: String): String {
+    private fun formatGayaKoreksi(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, labelLokasi: String, alamat: String, footer: String, biayaParkir: Long, denda: Long, totalAkhir: Long, lebar: Int, garisPenuh: String, garisTipis: String, rataFooter: PerataanTeksStruk): String {
         val extra = custom.extra
         val maxVal = (lebar - 16).coerceAtLeast(10)
         return buildString {
@@ -714,12 +712,12 @@ class StrukKeluarFormatter {
             appendLine("${extra.labelDenda.take(12).padEnd(12)} : ${formatRp(denda)}")
             lampirkanPembayaranLengkap(this, custom, data, totalAkhir, maxVal)
             if (extra.catatanDenda.isNotBlank()) appendWrapped(this, extra.catatanDenda, lebar)
-            appendFooterDenganSpasi(this, extra, footer, lebar)
+            appendFooterDenganSpasi(this, extra, footer, lebar, rataFooter)
             if (garisPenuh.isNotBlank()) { appendLine(); append(garisPenuh) }
         }.trimEnd()
     }
 
-    private fun formatGayaStandar(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, labelLokasi: String, alamat: String, footer: String, biayaParkir: Long, denda: Long, totalAkhir: Long, tampilkanDenda: Boolean, lebar: Int, garisPenuh: String, garisTipis: String): String {
+    private fun formatGayaStandar(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, labelLokasi: String, alamat: String, footer: String, biayaParkir: Long, denda: Long, totalAkhir: Long, tampilkanDenda: Boolean, lebar: Int, garisPenuh: String, garisTipis: String, rataFooter: PerataanTeksStruk): String {
         val extra = custom.extra
         val lblW = 12
         val maxVal = (lebar - lblW - 3).coerceAtLeast(8)
@@ -748,7 +746,7 @@ class StrukKeluarFormatter {
             if (tampilkanDenda) appendLine(baris(extra.labelDenda.ifBlank { "Denda" }, formatRp(denda)))
             if (extra.tampilkanBiayaParkir || tampilkanDenda) lampirkanPembayaranLengkap(this, custom, data, totalAkhir, maxVal)
             if (extra.catatanDenda.isNotBlank()) appendWrapped(this, extra.catatanDenda, lebar)
-            appendFooterDenganSpasi(this, extra, footer, lebar)
+            appendFooterDenganSpasi(this, extra, footer, lebar, rataFooter)
             if (garisPenuh.isNotBlank()) { appendLine(); append(garisPenuh) }
         }.trimEnd()
     }
