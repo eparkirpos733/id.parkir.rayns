@@ -1,4 +1,4 @@
-lpackage id.eparkir.rayns.template
+package id.eparkir.rayns.template
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
