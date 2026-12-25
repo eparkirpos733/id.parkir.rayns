@@ -222,6 +222,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
                     hapusFotoGedungFlag = false
                     fotoGedungBase64Edit = templateStore.encodeFotoGedungToBase64(bitmap)
                     perbaruiPreviewFotoGedung()
+                    perbaruiPreview(ambilCustomDariForm())
                 } else {
                     Toast.makeText(this, "Gagal membaca gambar", Toast.LENGTH_SHORT).show()
                 }
@@ -268,6 +269,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             fotoGedungFileIdEdit = ""
             hapusFotoGedungFlag = true
             perbaruiPreviewFotoGedung()
+            perbaruiPreview(ambilCustomDariForm())
         }
 
         findViewById<View>(R.id.btnSetWaktuSekarangPreview)?.setOnClickListener {
@@ -660,6 +662,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
     private fun isiFormExtra(extra: ExtraTemplateConfig) {
         etSubHeaderTemplate.setText(extra.subHeader)
         rataSubHeader = extra.rataSubHeader
+        rataFooter = extra.rataFooter
         actvRataSubHeader.setText(rataSubHeader.label, false)
         actvRataFooter?.setText(rataFooter.label, false)
 
@@ -857,7 +860,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             pembayaran = pembayaranSampel
         )
 
-        val barisBold = formatter.formatDenganGaya(custom, sampel, rataFooter = rataFooter)
+        val barisBold = formatter.formatDenganGaya(custom, sampel, rataFooter = custom.extra.rataFooter)
             .map { PrinterManager.BarisCetakEscPos(it.teks, it.bold) }
         return sampel to barisBold
     }
@@ -1066,9 +1069,11 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         rataSubJudul = itemTersimpan?.rataSubJudul ?: PerataanTeksStruk.fromKode(intent.getStringExtra("RATA_SUB_JUDUL_TEMPLATE") ?: customAwal.rataSubJudul.kode)
         rataAlamat = itemTersimpan?.rataAlamat ?: PerataanTeksStruk.fromKode(intent.getStringExtra("RATA_ALAMAT_TEMPLATE") ?: customAwal.rataAlamat.kode)
         rataFooter = intent.getStringExtra("RATA_FOOTER_TEMPLATE")?.let { PerataanTeksStruk.fromKode(it) }
+            ?: extraAktif.rataFooter.takeIf { it != PerataanTeksStruk.CENTER }
             ?: muatRataFooterTersimpan(itemIdEdit ?: "override_${templateAktif.kode}")
             ?: muatRataFooterTersimpan(templateAktif.kode)
-            ?: PerataanTeksStruk.CENTER
+            ?: extraAktif.rataFooter
+        extraAktif = extraAktif.copy(rataFooter = rataFooter)
         modeTiketAktif = modeTiketAwal
 
         etNamaTemplate.setText(namaAwal)
@@ -1098,18 +1103,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             templateAktif.kode
         )
         if (!dimuat) {
-            val cal = Calendar.getInstance()
-            val tgl = String.format(Locale.ROOT, "%02d", cal.get(Calendar.DAY_OF_MONTH))
-            val bln = String.format(Locale.ROOT, "%02d", cal.get(Calendar.MONTH) + 1)
-            val thn = String.format(Locale.ROOT, "%04d", cal.get(Calendar.YEAR))
-            val jam = String.format(Locale.ROOT, "%02d", cal.get(Calendar.HOUR_OF_DAY))
-            val mnt = String.format(Locale.ROOT, "%02d", cal.get(Calendar.MINUTE))
-            val dtk = String.format(Locale.ROOT, "%02d", cal.get(Calendar.SECOND))
-
-            etTglMasuk.setText(tgl); etBlnMasuk.setText(bln); etThnMasuk.setText(thn)
-            etJamMasuk.setText(jam); etMenitMasuk.setText(mnt); etDetikMasuk.setText(dtk)
-            etTglKeluar.setText(tgl); etBlnKeluar.setText(bln); etThnKeluar.setText(thn)
-            etJamKeluar.setText(jam); etMenitKeluar.setText(mnt); etDetikKeluar.setText(dtk)
+            isiWaktuPreviewSekarang()
         }
 
         sedangMengisiForm = false
@@ -1143,7 +1137,13 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             if (!sedangMengisiForm) {
                 val itemOverride = cariItemTersimpan(null, dipilih)
                 val custom = templateStore.ambilCustomTemplate(dipilih)
-                extraAktif = itemOverride?.extra ?: custom.extra
+                val extraDasar = itemOverride?.extra ?: custom.extra
+                val rataFooterDasar = extraDasar.rataFooter.takeIf { it != PerataanTeksStruk.CENTER }
+                    ?: muatRataFooterTersimpan("override_${dipilih.kode}")
+                    ?: muatRataFooterTersimpan(dipilih.kode)
+                    ?: extraDasar.rataFooter
+                extraAktif = extraDasar.copy(rataFooter = rataFooterDasar)
+
                 sedangMengisiForm = true
                 etNamaTemplate.setText(itemOverride?.namaTemplate ?: dipilih.labelTampilan)
                 etJudulTemplate.setText(itemOverride?.judul ?: custom.judul)
@@ -1178,9 +1178,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
                 rataLabelLokasi = itemOverride?.rataLabelLokasi ?: custom.rataLabelLokasi
                 rataSubJudul = itemOverride?.rataSubJudul ?: custom.rataSubJudul
                 rataAlamat = itemOverride?.rataAlamat ?: custom.rataAlamat
-                rataFooter = muatRataFooterTersimpan("override_${dipilih.kode}")
-                    ?: muatRataFooterTersimpan(dipilih.kode)
-                    ?: PerataanTeksStruk.CENTER
+                rataFooter = rataFooterDasar
                 modeTiketAktif = templateStore.normalisasiModeTiket(
                     itemOverride?.modeGenerateTiket ?: custom.modeGenerateTiket
                 )
@@ -1192,17 +1190,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
                 actvModeTiketTemplate.setText(modeTiketAktif, false)
                 isiFormExtra(extraAktif)
                 if (!muatWaktuPreview("override_${dipilih.kode}", dipilih.kode)) {
-                    val cal = Calendar.getInstance()
-                    val tgl = String.format(Locale.ROOT, "%02d", cal.get(Calendar.DAY_OF_MONTH))
-                    val bln = String.format(Locale.ROOT, "%02d", cal.get(Calendar.MONTH) + 1)
-                    val thn = String.format(Locale.ROOT, "%04d", cal.get(Calendar.YEAR))
-                    val jam = String.format(Locale.ROOT, "%02d", cal.get(Calendar.HOUR_OF_DAY))
-                    val mnt = String.format(Locale.ROOT, "%02d", cal.get(Calendar.MINUTE))
-                    val dtk = String.format(Locale.ROOT, "%02d", cal.get(Calendar.SECOND))
-                    etTglMasuk.setText(tgl); etBlnMasuk.setText(bln); etThnMasuk.setText(thn)
-                    etJamMasuk.setText(jam); etMenitMasuk.setText(mnt); etDetikMasuk.setText(dtk)
-                    etTglKeluar.setText(tgl); etBlnKeluar.setText(bln); etThnKeluar.setText(thn)
-                    etJamKeluar.setText(jam); etMenitKeluar.setText(mnt); etDetikKeluar.setText(dtk)
+                    isiWaktuPreviewSekarang()
                 }
                 sedangMengisiForm = false
 
@@ -1217,6 +1205,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         }
         pasangDropdownAutoComplete(actvRataSubHeader, opsiPerataanLabels, rataSubHeader.label, 160) { p, t ->
             rataSubHeader = opsiPerataan.getOrElse(p) { opsiPerataan.firstOrNull { it.label.equals(t, true) } ?: PerataanTeksStruk.CENTER }
+            extraAktif = extraAktif.copy(rataSubHeader = rataSubHeader)
             if (!sedangMengisiForm) perbaruiPreview(ambilCustomDariForm())
         }
         pasangDropdownAutoComplete(actvRataLabelLokasi, opsiPerataanLabels, rataLabelLokasi.label, 160) { p, t ->
@@ -1234,6 +1223,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         actvRataFooter?.let { viewFooter ->
             pasangDropdownAutoComplete(viewFooter, opsiPerataanLabels, rataFooter.label, 160) { p, t ->
                 rataFooter = opsiPerataan.getOrElse(p) { opsiPerataan.firstOrNull { it.label.equals(t, true) } ?: PerataanTeksStruk.CENTER }
+                extraAktif = extraAktif.copy(rataFooter = rataFooter)
                 if (!sedangMengisiForm) perbaruiPreview(ambilCustomDariForm())
             }
         }
@@ -1379,6 +1369,8 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         prefsList().edit()
             .remove(kunciWaktuPreview("override_${templateAktif.kode}"))
             .remove(kunciWaktuPreview(templateAktif.kode))
+            .remove("rata_footer_override_${templateAktif.kode}")
+            .remove("rata_footer_${templateAktif.kode}")
             .apply()
         val daftar = muatCustomItemsLokal().filterNot {
             it.jenisTemplate == templateAktif && (it.id == "override_${templateAktif.kode}" || it.id == "bawaan_${templateAktif.kode}")
@@ -1470,6 +1462,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             tampilkanSubJudul = swTampilkanSubJudul.isChecked,
             tampilkanTiket = swTampilkanTiket.isChecked,
             tampilkanFooter = swTampilkanFooter.isChecked,
+            rataFooter = rataFooter,
             fontJudul = etFontJudul?.text?.toString()?.trim()?.toIntOrNull()?.coerceIn(10, 28)
                 ?: extraAktif.fontJudul ?: fontHeader,
             tebalJudul = swTebalJudul?.isChecked ?: extraAktif.tebalJudul ?: boldHeader,
@@ -1535,9 +1528,9 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             prefixTiket = prefixNormal,
             modeGenerateTiket = modeNormal,
             catatanTambahan = "",
-            fotoGedungBase64 = fotoGedungBase64Edit,
-            fotoGedungUrl = fotoGedungUrlEdit,
-            fotoGedungFileId = fotoGedungFileIdEdit,
+            fotoGedungBase64 = if (hapusFotoGedungFlag) "" else fotoGedungBase64Edit,
+            fotoGedungUrl = if (hapusFotoGedungFlag) "" else fotoGedungUrlEdit,
+            fotoGedungFileId = if (hapusFotoGedungFlag) "" else fotoGedungFileIdEdit,
             tampilkanLogo = swTampilkanLogo.isChecked,
             ukuranFontHeader = fontHeader,
             ukuranFontBody = fontBody,
@@ -1555,7 +1548,11 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
 
     private fun perbaruiPreviewFotoGedung() {
         val showLogo = swTampilkanLogo.isChecked
-        val localBmp = pendingLogoBitmap ?: templateStore.decodeFotoGedungBitmap(fotoGedungBase64Edit)
+        val localBmp = pendingLogoBitmap ?: if (!hapusFotoGedungFlag) {
+            templateStore.decodeFotoGedungBitmap(fotoGedungBase64Edit)
+        } else {
+            null
+        }
         if (localBmp != null) {
             tvStatusFotoGedung.text = if (fotoGedungUrlEdit.isNotBlank()) "Status Foto Gedung: Terpasang (Cloud)" else "Status Foto Gedung: Terpasang (Lokal)"
             ivPreviewFotoGedung.setImageBitmap(localBmp)
@@ -1571,7 +1568,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         }
 
         val cacheFile = templateStore.cacheLogoFile(itemIdEdit ?: templateAktif.kode)
-        if (fotoGedungUrlEdit.isNotBlank() && cacheFile.exists()) {
+        if (!hapusFotoGedungFlag && fotoGedungUrlEdit.isNotBlank() && cacheFile.exists()) {
             val cachedBmp = BitmapFactory.decodeFile(cacheFile.absolutePath)
             if (cachedBmp != null) {
                 tvStatusFotoGedung.text = "Status Foto Gedung: Terpasang (Cache)"
@@ -1588,7 +1585,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             }
         }
 
-        if (fotoGedungUrlEdit.isNotBlank()) {
+        if (!hapusFotoGedungFlag && fotoGedungUrlEdit.isNotBlank()) {
             tvStatusFotoGedung.text = "Status Foto Gedung: Memuat dari cloud..."
             ivPreviewFotoGedung.visibility = View.VISIBLE
             ioExecutor.execute {
@@ -1648,7 +1645,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
     private fun perbaruiPreview(custom: CustomTemplateStruk) {
         val (sampel, _) = rakitSampelDanBaris(custom)
         val lebarChars = sampel.lebarKarakter
-        val teksFormatted = formatter.format(custom, sampel, rataFooter = rataFooter)
+        val teksFormatted = formatter.format(custom, sampel, rataFooter = custom.extra.rataFooter)
         val spannable = SpannableStringBuilder(teksFormatted)
         val lines = teksFormatted.lines()
 
