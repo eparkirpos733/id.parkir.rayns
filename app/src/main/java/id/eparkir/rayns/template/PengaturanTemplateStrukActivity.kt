@@ -475,9 +475,9 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         val qrisAktif = swTampilkanMetodeQris.isChecked
         val emoneyAktif = swTampilkanMetodeUangElektronik.isChecked
 
-        cardRincianTunai?.isVisible = true
-        cardRincianQris?.isVisible = true
-        cardRincianUangElektronik?.isVisible = true
+        cardRincianTunai?.isVisible = tunaiAktif
+        cardRincianQris?.isVisible = qrisAktif
+        cardRincianUangElektronik?.isVisible = emoneyAktif
 
         listOfNotNull(
             etLabelMetodeTunai.parent?.parent as? View,
@@ -631,6 +631,113 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         prefsList().edit().putString("rata_footer_$idOrKode", rata.kode).apply()
     }
 
+    private fun rakitSampelDanBaris(custom: CustomTemplateStruk): Pair<DataStrukKeluar, List<PrinterManager.BarisCetakEscPos>> {
+        val nowCal = Calendar.getInstance()
+        val waktuMasukStr = rakitTanggalWaktu(
+            etTglMasuk, etBlnMasuk, etThnMasuk, etJamMasuk, etMenitMasuk, etDetikMasuk, nowCal
+        )
+        val waktuKeluarStr = rakitTanggalWaktu(
+            etTglKeluar, etBlnKeluar, etThnKeluar, etJamKeluar, etMenitKeluar, etDetikKeluar, nowCal
+        )
+
+        val (durasiTeks, biayaSampel) = hitungDurasiDanBiayaPreview(waktuMasukStr, waktuKeluarStr, custom.extra)
+        val dendaSampel = if (custom.extra.tampilkanDenda) 5000L else 0L
+        val totalSampel = biayaSampel + dendaSampel
+
+        val uangTunaiInput = etUangTunaiSampel?.text?.toString()?.trim()?.toLongOrNull()
+        val uangDiterimaSampel = when {
+            uangTunaiInput != null && uangTunaiInput > 0L -> uangTunaiInput
+            totalSampel > 0L -> ((totalSampel / 5000L) + 1L) * 5000L
+            else -> 0L
+        }
+        val kembalianSampel = (uangDiterimaSampel - totalSampel).coerceAtLeast(0L)
+        tvKembalianTunaiSampel?.text = "Kembalian Sampel: Rp ${rupiahFmt.format(kembalianSampel)}"
+
+        val saldoAwalSampel = custom.extra.saldoAwalDefault.takeIf { it > 0L } ?: 50000L
+        val terpotongInput = etNominalTerpotongSampel?.text?.toString()?.trim()?.toLongOrNull()
+        val nominalTerpotong = (terpotongInput ?: totalSampel).coerceAtLeast(0L)
+        val sisaSaldoSampel = (saldoAwalSampel - nominalTerpotong).coerceAtLeast(0L)
+        tvSisaSaldoSampel?.text = "Sisa Saldo Kartu Sampel: Rp ${rupiahFmt.format(sisaSaldoSampel)}"
+
+        val metodeDefaultSync = templateStore.ambilMetodeDefaultTersinkron(userScopeKey)
+        val metodeAktif = when {
+            metodeDefaultSync == MetodePembayaranKeluar.TUNAI && custom.extra.tampilkanMetodeTunai -> MetodePembayaranKeluar.TUNAI
+            metodeDefaultSync == MetodePembayaranKeluar.QRIS && custom.extra.tampilkanMetodeQris -> MetodePembayaranKeluar.QRIS
+            metodeDefaultSync == MetodePembayaranKeluar.UANG_ELEKTRONIK && custom.extra.tampilkanMetodeUangElektronik -> MetodePembayaranKeluar.UANG_ELEKTRONIK
+            custom.extra.tampilkanMetodeTunai -> MetodePembayaranKeluar.TUNAI
+            custom.extra.tampilkanMetodeQris -> MetodePembayaranKeluar.QRIS
+            custom.extra.tampilkanMetodeUangElektronik -> MetodePembayaranKeluar.UANG_ELEKTRONIK
+            else -> MetodePembayaranKeluar.TUNAI
+        }
+
+        val merchantQrisSampel = etNamaMerchantQris?.text?.toString()?.trim()?.ifBlank { null }
+            ?: templateStore.ambilMerchantQrisTersinkron(
+                kodeGate = custom.kodeGate,
+                namaLokasi = custom.labelLokasi
+            ).ifBlank { custom.labelLokasi.ifBlank { "E-PARKIR" } }
+        val refQrisSampel = etRefQrisSampel?.text?.toString()?.trim()?.ifBlank { "QRIS-20261225-001" }
+            ?: "QRIS-20261225-001"
+        val jenisKartu = etJenisKartuSampel?.text?.toString()?.trim().orEmpty()
+
+        val pembayaranSampel = when (metodeAktif) {
+            MetodePembayaranKeluar.UANG_ELEKTRONIK -> DetailPembayaranKeluar(
+                metode = MetodePembayaranKeluar.UANG_ELEKTRONIK,
+                nomorKartu = buildString {
+                    if (jenisKartu.isNotBlank()) append("$jenisKartu ")
+                    append(custom.extra.nomorKartuDefault.ifBlank { "603298******1234" })
+                },
+                saldoAwal = saldoAwalSampel,
+                saldoTersisa = sisaSaldoSampel,
+                saldoTersisaDieditManual = terpotongInput != null
+            )
+            MetodePembayaranKeluar.QRIS -> DetailPembayaranKeluar(
+                metode = MetodePembayaranKeluar.QRIS,
+                nomorReferensiQris = refQrisSampel,
+                namaMerchantQris = merchantQrisSampel,
+                qrisTersedia = true
+            )
+            MetodePembayaranKeluar.TUNAI -> DetailPembayaranKeluar(
+                metode = MetodePembayaranKeluar.TUNAI,
+                tagihanParkir = totalSampel,
+                uangDiterima = uangDiterimaSampel,
+                kembalian = kembalianSampel
+            )
+        }
+
+        val contohKode = if (custom.modeGenerateTiket == "ANGKA") "${custom.prefixTiket}000123" else "${custom.prefixTiket}A1B2C3"
+        val gateMasuk = custom.kodeGate.ifBlank { "GATE-01" }.take(12).trim()
+        val gateKeluar = custom.extra.gateKeluarDefault.ifBlank { "GATE-OUT" }.take(12).trim()
+        val platSampel = etPlatNomorSampel.text?.toString()?.trim()?.uppercase(Locale.ROOT).orEmpty().ifBlank { "B 1234 XYZ" }
+        val lebarChars = if (custom.extra.lebarKertasMm == 80) 48 else 32
+        val labelPlat = custom.extra.labelPlatNomor.trim().ifBlank { "No. Polisi" }
+
+        val sampel = DataStrukKeluar(
+            namaLokasi = custom.labelLokasi,
+            alamatLokasi = custom.alamatGedung,
+            kodeGate = gateMasuk,
+            gateKeluar = gateKeluar,
+            namaOperator = custom.extra.namaOperatorDefault.ifBlank {
+                if (custom.extra.tampilkanOperator) "Kasir" else ""
+            },
+            labelTiket = custom.labelTiket,
+            kodeTiket = contohKode,
+            labelPlatNomor = labelPlat,
+            platNomor = if (custom.extra.tampilkanPlatNomor) platSampel else "",
+            jenisKendaraan = "MOTOR",
+            waktuMasuk = waktuMasukStr,
+            waktuKeluar = waktuKeluarStr,
+            durasiTeks = if (custom.extra.tampilkanDurasi) durasiTeks else "",
+            biayaParkir = biayaSampel,
+            biayaDenda = dendaSampel,
+            lebarKarakter = lebarChars,
+            pembayaran = pembayaranSampel
+        )
+
+        val barisBold = formatter.formatDenganGaya(custom, sampel, rataFooter = rataFooter)
+            .map { PrinterManager.BarisCetakEscPos(it.teks, it.bold) }
+        return sampel to barisBold
+    }
+
     private fun cetakTestPreview() {
         if (sedangTestPrint) return
         val teksStruk = tvPreviewTemplate.text?.toString().orEmpty()
@@ -639,6 +746,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             return
         }
         val custom = ambilCustomDariForm()
+        val (_, barisBold) = rakitSampelDanBaris(custom)
         val logoBitmap = if (custom.tampilkanLogo) {
             pendingLogoBitmap
                 ?: templateStore.decodeFotoGedungBitmap(fotoGedungBase64Edit)
@@ -655,7 +763,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         Toast.makeText(this, "Mengirim test print ke printer...", Toast.LENGTH_SHORT).show()
 
         ioExecutor.execute {
-            val hasil = kirimKePrinterThermal(teksStruk, logoBitmap, custom.extra.lebarKertasMm)
+            val hasil = kirimKePrinterThermal(barisBold, logoBitmap, custom.extra.lebarKertasMm)
             runOnUiThread {
                 sedangTestPrint = false
                 btnTest?.isEnabled = true
@@ -665,11 +773,15 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         }
     }
 
-    private fun kirimKePrinterThermal(teksStruk: String, logoBitmap: Bitmap?, lebarTemplateMm: Int): String {
+    private fun kirimKePrinterThermal(
+        barisBold: List<PrinterManager.BarisCetakEscPos>,
+        logoBitmap: Bitmap?,
+        lebarTemplateMm: Int
+    ): String {
+        val manager = PrinterManager(this)
         return try {
             val cfg = PrinterConfigStore(this).muat()
             val lebarMm = cfg.lebarKertasMm.takeIf { it > 0 } ?: lebarTemplateMm
-            val manager = PrinterManager(this)
             val isBt = cfg.metodeKoneksi.contains("bluetooth", ignoreCase = true) ||
                 cfg.metodeKoneksi.equals("BT", ignoreCase = true)
 
@@ -678,8 +790,8 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
 
             if (isBt) {
                 val target = cfg.alamatPerangkat.ifBlank { cfg.namaPrinter }.ifBlank { null }
-                manager.cetakTeksMentahViaBluetooth(
-                    teksStruk = teksStruk,
+                manager.cetakBarisViaBluetooth(
+                    barisList = barisBold,
                     logoBitmap = logoBitmap,
                     namaPerangkatTujuan = target,
                     lebarKertasMm = lebarMm,
@@ -693,8 +805,8 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
                     }
                 )
             } else {
-                manager.cetakTeksMentahViaUsb(
-                    teksStruk = teksStruk,
+                manager.cetakBarisViaUsb(
+                    barisList = barisBold,
                     logoBitmap = logoBitmap,
                     namaPrinterDefault = cfg.namaPrinter.ifBlank { "USB Printer" },
                     lebarKertasMm = lebarMm,
@@ -714,6 +826,8 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             hasilPesan
         } catch (e: Exception) {
             "Gagal test print: ${e.message ?: "error"}"
+        } finally {
+            manager.tutupExecutor()
         }
     }
 
@@ -1369,104 +1483,8 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
     }
 
     private fun perbaruiPreview(custom: CustomTemplateStruk) {
-        val nowCal = Calendar.getInstance()
-        val waktuMasukStr = rakitTanggalWaktu(
-            etTglMasuk, etBlnMasuk, etThnMasuk, etJamMasuk, etMenitMasuk, etDetikMasuk, nowCal
-        )
-        val waktuKeluarStr = rakitTanggalWaktu(
-            etTglKeluar, etBlnKeluar, etThnKeluar, etJamKeluar, etMenitKeluar, etDetikKeluar, nowCal
-        )
-
-        val (durasiTeks, biayaSampel) = hitungDurasiDanBiayaPreview(waktuMasukStr, waktuKeluarStr, custom.extra)
-        val dendaSampel = if (custom.extra.tampilkanDenda) 5000L else 0L
-        val totalSampel = biayaSampel + dendaSampel
-
-        val uangTunaiInput = etUangTunaiSampel?.text?.toString()?.trim()?.toLongOrNull()
-        val uangDiterimaSampel = when {
-            uangTunaiInput != null && uangTunaiInput > 0L -> uangTunaiInput
-            totalSampel > 0L -> ((totalSampel / 5000L) + 1L) * 5000L
-            else -> 0L
-        }
-        val kembalianSampel = (uangDiterimaSampel - totalSampel).coerceAtLeast(0L)
-        tvKembalianTunaiSampel?.text = "Kembalian Sampel: Rp ${rupiahFmt.format(kembalianSampel)}"
-
-        val saldoAwalSampel = custom.extra.saldoAwalDefault.takeIf { it > 0L } ?: 50000L
-        val terpotongInput = etNominalTerpotongSampel?.text?.toString()?.trim()?.toLongOrNull()
-        val nominalTerpotong = (terpotongInput ?: totalSampel).coerceAtLeast(0L)
-        val sisaSaldoSampel = (saldoAwalSampel - nominalTerpotong).coerceAtLeast(0L)
-        tvSisaSaldoSampel?.text = "Sisa Saldo Kartu Sampel: Rp ${rupiahFmt.format(sisaSaldoSampel)}"
-
-        val metodeDefaultSync = templateStore.ambilMetodeDefaultTersinkron(userScopeKey)
-        val metodeAktif = when {
-            metodeDefaultSync == MetodePembayaranKeluar.TUNAI && custom.extra.tampilkanMetodeTunai -> MetodePembayaranKeluar.TUNAI
-            metodeDefaultSync == MetodePembayaranKeluar.QRIS && custom.extra.tampilkanMetodeQris -> MetodePembayaranKeluar.QRIS
-            metodeDefaultSync == MetodePembayaranKeluar.UANG_ELEKTRONIK && custom.extra.tampilkanMetodeUangElektronik -> MetodePembayaranKeluar.UANG_ELEKTRONIK
-            custom.extra.tampilkanMetodeTunai -> MetodePembayaranKeluar.TUNAI
-            custom.extra.tampilkanMetodeQris -> MetodePembayaranKeluar.QRIS
-            custom.extra.tampilkanMetodeUangElektronik -> MetodePembayaranKeluar.UANG_ELEKTRONIK
-            else -> MetodePembayaranKeluar.TUNAI
-        }
-
-        val merchantQrisSampel = etNamaMerchantQris?.text?.toString()?.trim()?.ifBlank { null }
-            ?: templateStore.ambilMerchantQrisTersinkron(
-                kodeGate = custom.kodeGate,
-                namaLokasi = custom.labelLokasi
-            ).ifBlank { custom.labelLokasi.ifBlank { "E-PARKIR" } }
-        val refQrisSampel = etRefQrisSampel?.text?.toString()?.trim()?.ifBlank { "QRIS-20261225-001" }
-            ?: "QRIS-20261225-001"
-        val jenisKartu = etJenisKartuSampel?.text?.toString()?.trim().orEmpty()
-
-        val pembayaranSampel = when (metodeAktif) {
-            MetodePembayaranKeluar.UANG_ELEKTRONIK -> DetailPembayaranKeluar(
-                metode = MetodePembayaranKeluar.UANG_ELEKTRONIK,
-                nomorKartu = buildString {
-                    if (jenisKartu.isNotBlank()) append("$jenisKartu ")
-                    append(custom.extra.nomorKartuDefault.ifBlank { "603298******1234" })
-                },
-                saldoAwal = saldoAwalSampel,
-                saldoTersisa = sisaSaldoSampel,
-                saldoTersisaDieditManual = terpotongInput != null
-            )
-            MetodePembayaranKeluar.QRIS -> DetailPembayaranKeluar(
-                metode = MetodePembayaranKeluar.QRIS,
-                nomorReferensiQris = refQrisSampel,
-                namaMerchantQris = merchantQrisSampel,
-                qrisTersedia = true
-            )
-            MetodePembayaranKeluar.TUNAI -> DetailPembayaranKeluar(
-                metode = MetodePembayaranKeluar.TUNAI,
-                tagihanParkir = totalSampel,
-                uangDiterima = uangDiterimaSampel,
-                kembalian = kembalianSampel
-            )
-        }
-
-        val contohKode = if (custom.modeGenerateTiket == "ANGKA") "${custom.prefixTiket}000123" else "${custom.prefixTiket}A1B2C3"
-        val gateMasuk = custom.kodeGate.ifBlank { "GATE-01" }.take(12).trim()
-        val gateKeluar = custom.extra.gateKeluarDefault.ifBlank { "GATE-OUT" }.take(12).trim()
-        val platSampel = etPlatNomorSampel.text?.toString()?.trim()?.uppercase(Locale.ROOT).orEmpty().ifBlank { "B 1234 XYZ" }
-        val lebarChars = if (custom.extra.lebarKertasMm == 80) 48 else 32
-        val sampel = DataStrukKeluar(
-            namaLokasi = custom.labelLokasi,
-            alamatLokasi = custom.alamatGedung,
-            kodeGate = gateMasuk,
-            gateKeluar = gateKeluar,
-            namaOperator = custom.extra.namaOperatorDefault.ifBlank {
-                if (custom.extra.tampilkanOperator) "Kasir" else ""
-            },
-            labelTiket = custom.labelTiket,
-            kodeTiket = contohKode,
-            platNomor = if (custom.extra.tampilkanPlatNomor) platSampel else "",
-            jenisKendaraan = "MOTOR",
-            waktuMasuk = waktuMasukStr,
-            waktuKeluar = waktuKeluarStr,
-            durasiTeks = if (custom.extra.tampilkanDurasi) durasiTeks else "",
-            biayaParkir = biayaSampel,
-            biayaDenda = dendaSampel,
-            lebarKarakter = lebarChars,
-            pembayaran = pembayaranSampel
-        )
-
+        val (sampel, _) = rakitSampelDanBaris(custom)
+        val lebarChars = sampel.lebarKarakter
         val teksFormatted = formatter.format(custom, sampel, rataFooter = rataFooter)
         val spannable = SpannableStringBuilder(teksFormatted)
         val lines = teksFormatted.lines()
