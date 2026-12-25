@@ -57,6 +57,7 @@ import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.ceil
 
 class KeluarParkirActivity : AppCompatActivity() {
@@ -119,6 +120,7 @@ class KeluarParkirActivity : AppCompatActivity() {
     private var pendingPlatCetak: String = ""
     private var uriFotoPlatSementara: Uri? = null
     private var bitmapFotoPlatKeluarTerakhir: Bitmap? = null
+    private var sedangMengunggahFoto: Boolean = false
     private var menungguAksiFotoSetelahIzin: Boolean = false
 
     private val rupiahFmt = NumberFormat.getNumberInstance(Locale("id", "ID"))
@@ -171,9 +173,14 @@ class KeluarParkirActivity : AppCompatActivity() {
         perbaruiStatusHalamanAktif("Status: Barcode terbaca ($konten), mencari tiket...")
         keluarParkirManager.cariTiketAktifByBarcode(
             hasilScan = konten,
-            onDitemukan = { ringkasan -> runOnUiThread { terapkanTiketDitemukan(sinkronkanTarif(ringkasan)) } },
+            onDitemukan = { ringkasan ->
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed) terapkanTiketDitemukan(sinkronkanTarif(ringkasan))
+                }
+            },
             onGagal = { pesan ->
                 runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
                     ringkasanAktif = null
                     binding.btnKonfirmasiKeluar.isEnabled = false
                     perbaruiStatusHalamanAktif("Status: $pesan")
@@ -252,7 +259,7 @@ class KeluarParkirActivity : AppCompatActivity() {
 
     private fun siapkanKoneksiBluetoothOtomatis() {
         val cfg = printerConfigStore.muat()
-        val jalur = cfg.metodeKoneksi.trim().uppercase()
+        val jalur = cfg.metodeKoneksi.trim().uppercase(Locale.ROOT)
         if (!jalur.contains("BT") && !jalur.contains("BLUETOOTH")) return
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -293,6 +300,7 @@ class KeluarParkirActivity : AppCompatActivity() {
         tarifStore.muat(
             onSukses = { aturan ->
                 runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
                     aturanTarifAktif = aturan
                     keluarParkirManager.terapkanAturanTarif(aturan)
                     ringkasanAktif?.let { current ->
@@ -346,6 +354,7 @@ class KeluarParkirActivity : AppCompatActivity() {
             namaLokasiAktif = nama
             alamatLokasiAktif = alamat
             runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
                 headerController.updateSubtitle(namaLokasiAktif.ifBlank { "Hitung durasi, tarif & cetak struk" })
                 headerController.updateBadge(kodeGateAktif.trim().ifBlank { "CHECK-OUT" })
                 tampilkanInfoQris()
@@ -359,6 +368,7 @@ class KeluarParkirActivity : AppCompatActivity() {
         val (listener, ref) = keluarParkirManager.amatiKendaraanMasukAktif(
             onUpdate = { daftar ->
                 runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
                     daftarMasukAktif = daftar
                     if (daftar.isEmpty()) {
                         binding.tvDaftarMasukKeluar.text = "Kendaraan Masuk Aktif: (0) — Belum ada kendaraan masuk."
@@ -372,7 +382,13 @@ class KeluarParkirActivity : AppCompatActivity() {
                     }
                 }
             },
-            onError = { pesan -> runOnUiThread { binding.tvDaftarMasukKeluar.text = "Kendaraan Masuk Aktif: Gagal memuat ($pesan)" } }
+            onError = { pesan ->
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed) {
+                        binding.tvDaftarMasukKeluar.text = "Kendaraan Masuk Aktif: Gagal memuat ($pesan)"
+                    }
+                }
+            }
         )
         transaksiListener = listener
         transaksiRef = ref
@@ -399,7 +415,7 @@ class KeluarParkirActivity : AppCompatActivity() {
         return when (mode) {
             "ANGKA" -> {
                 val digits = bersih.filter { it.isDigit() }.ifEmpty {
-                    Math.abs(bersih.hashCode()).toString().take(6).padStart(6, '0')
+                    abs(bersih.hashCode()).toString().take(6).padStart(6, '0')
                 }
                 if (prefix.isNotEmpty()) "$prefix$digits" else digits
             }
@@ -1037,21 +1053,29 @@ class KeluarParkirActivity : AppCompatActivity() {
             onSelesai("")
             return
         }
+        val snapshot = bmp.copy(bmp.config ?: Bitmap.Config.ARGB_8888, false) ?: bmp
         val platAman = platNomor.replace(Regex("[^A-Za-z0-9]"), "").ifBlank { "KEND" }
         val idAman = transaksiId.replace(Regex("[^A-Za-z0-9_-]"), "_").ifBlank { System.currentTimeMillis().toString() }
         val namaFile = "keluar_${platAman}_$idAman"
 
+        sedangMengunggahFoto = true
         Thread {
             val hasil = FotoStorageClient.uploadBitmap(
-                bitmap = bmp,
+                bitmap = snapshot,
                 type = FotoType.KELUAR,
                 namaFileTanpaEkstensi = namaFile
             )
+            if (snapshot !== bmp && !snapshot.isRecycled) {
+                snapshot.recycle()
+            }
             val url = if (hasil.ok) hasil.url else ""
             if (url.isNotBlank()) {
                 keluarStore.simpanFotoKeluarUrl(transaksiId, url)
             }
-            runOnUiThread { onSelesai(url) }
+            runOnUiThread {
+                sedangMengunggahFoto = false
+                if (!isFinishing && !isDestroyed) onSelesai(url)
+            }
         }.start()
     }
 
@@ -1068,12 +1092,14 @@ class KeluarParkirActivity : AppCompatActivity() {
                 platNomor = plat,
                 onDitemukan = { ringkasan ->
                     runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
                         binding.btnCariTiket.isEnabled = true
                         terapkanTiketDitemukan(sinkronkanTarif(ringkasan))
                     }
                 },
                 onGagal = { pesan ->
                     runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
                         binding.btnCariTiket.isEnabled = true
                         ringkasanAktif = null
                         binding.btnKonfirmasiKeluar.isEnabled = false
@@ -1140,6 +1166,7 @@ class KeluarParkirActivity : AppCompatActivity() {
                 waktuKeluarKustom = waktuKeluarDipakai,
                 onSukses = { hasilMentah ->
                     runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
                         val waktuKeluarEfektif = if (hasilMentah.waktuKeluar > 0L) hasilMentah.waktuKeluar else waktuKeluarDipakai
                         val hasil = sinkronkanTarif(
                             hasilMentah.copy(
@@ -1248,6 +1275,7 @@ class KeluarParkirActivity : AppCompatActivity() {
                 },
                 onGagal = { pesan ->
                     runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
                         binding.btnKonfirmasiKeluar.isEnabled = true
                         binding.tvStatusKeluar.text = "Status: $pesan"
                     }
@@ -1260,7 +1288,7 @@ class KeluarParkirActivity : AppCompatActivity() {
         binding.ivPreviewFotoPlatKeluar.setImageDrawable(null)
         val lama = bitmapFotoPlatKeluarTerakhir
         bitmapFotoPlatKeluarTerakhir = null
-        if (lama != null && !lama.isRecycled) {
+        if (lama != null && !lama.isRecycled && !sedangMengunggahFoto) {
             lama.recycle()
         }
     }
@@ -1322,12 +1350,14 @@ class KeluarParkirActivity : AppCompatActivity() {
                     daftarAktif = daftarMasukAktif,
                     onDitemukan = { ringkasan ->
                         runOnUiThread {
+                            if (isFinishing || isDestroyed) return@runOnUiThread
                             binding.etPlatKeluar.setText(ringkasan.tiket.platNomor)
                             terapkanTiketDitemukan(sinkronkanTarif(ringkasan))
                         }
                     },
                     onGagal = { pesan ->
                         runOnUiThread {
+                            if (isFinishing || isDestroyed) return@runOnUiThread
                             ringkasanAktif = null
                             binding.btnKonfirmasiKeluar.isEnabled = false
                             perbaruiStatusHalamanAktif("Status: $pesan")
@@ -1336,7 +1366,11 @@ class KeluarParkirActivity : AppCompatActivity() {
                 )
             }
             .addOnFailureListener { err ->
-                runOnUiThread { perbaruiStatusHalamanAktif("Status: Gagal mengenali teks plat (${err.localizedMessage ?: "error"}).") }
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed) {
+                        perbaruiStatusHalamanAktif("Status: Gagal mengenali teks plat (${err.localizedMessage ?: "error"}).")
+                    }
+                }
             }
     }
 
@@ -1396,7 +1430,7 @@ class KeluarParkirActivity : AppCompatActivity() {
         platNomor: String
     ) {
         val cfg = printerConfigStore.muat()
-        val jalur = cfg.metodeKoneksi.trim().uppercase()
+        val jalur = cfg.metodeKoneksi.trim().uppercase(Locale.ROOT)
         val target = cfg.alamatPerangkat.ifBlank { cfg.namaPrinter }.ifBlank { null }
         val lebarMm = cfg.lebarKertasMm.takeIf { it > 0 } ?: 58
 
@@ -1418,8 +1452,20 @@ class KeluarParkirActivity : AppCompatActivity() {
                 barisList = barisList,
                 namaPrinterDefault = cfg.namaPrinter.ifBlank { "USB Printer" },
                 lebarKertasMm = lebarMm,
-                onSukses = { namaPrinter -> runOnUiThread { binding.tvStatusKeluar.text = "Status: Struk keluar $platNomor tercetak ke USB ($namaPrinter)" } },
-                onGagal = { pesanUsb -> runOnUiThread { binding.tvStatusKeluar.text = "Status: Keluar tersimpan, cetak USB gagal ($pesanUsb)" } }
+                onSukses = { namaPrinter ->
+                    runOnUiThread {
+                        if (!isFinishing && !isDestroyed) {
+                            binding.tvStatusKeluar.text = "Status: Struk keluar $platNomor tercetak ke USB ($namaPrinter)"
+                        }
+                    }
+                },
+                onGagal = { pesanUsb ->
+                    runOnUiThread {
+                        if (!isFinishing && !isDestroyed) {
+                            binding.tvStatusKeluar.text = "Status: Keluar tersimpan, cetak USB gagal ($pesanUsb)"
+                        }
+                    }
+                }
             )
         }
     }
@@ -1434,9 +1480,16 @@ class KeluarParkirActivity : AppCompatActivity() {
             barisList = barisList,
             namaPerangkatTujuan = target,
             lebarKertasMm = lebarMm,
-            onSukses = { namaPrinter -> runOnUiThread { binding.tvStatusKeluar.text = "Status: Struk keluar $platNomor tercetak ke BT ($namaPrinter)" } },
+            onSukses = { namaPrinter ->
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed) {
+                        binding.tvStatusKeluar.text = "Status: Struk keluar $platNomor tercetak ke BT ($namaPrinter)"
+                    }
+                }
+            },
             onGagal = { pesanBt ->
                 runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
                     binding.tvStatusKeluar.text = "Status: Keluar tersimpan, cetak BT gagal ($pesanBt)"
                     if (pesanBt.contains("belum dipilih", true) || pesanBt.contains("tidak ditemukan", true)) {
                         bukaBottomSheetPrinterKeluar()
@@ -1478,7 +1531,7 @@ class KeluarParkirActivity : AppCompatActivity() {
         val idTiket = hasil.tiket.id
         val lokasiStr = namaLokasiAktif.ifBlank { keluarStore.ambilNamaLokasi(idTiket).ifBlank { "-" } }
         val gateStr = kodeGateAktif.ifBlank { keluarStore.ambilKodeGate(idTiket).ifBlank { "-" } }
-        val infoBayar = when (detailBayar.metode.name.uppercase()) {
+        val infoBayar = when (detailBayar.metode.name.uppercase(Locale.ROOT)) {
             "QRIS" -> "Bayar   : QRIS (Ref: ${detailBayar.nomorReferensiQris.ifBlank { "-" }})"
             "UANG_ELEKTRONIK", "E_MONEY", "EMONEY", "KARTU", "CARD" ->
                 "Bayar   : ${detailBayar.metode.name}\nKartu   : ${detailBayar.nomorKartu.ifBlank { "-" }}\nSaldo   : Rp ${rupiahFmt.format(detailBayar.saldoAwal)} -> Rp ${rupiahFmt.format(detailBayar.saldoTersisa)}"
