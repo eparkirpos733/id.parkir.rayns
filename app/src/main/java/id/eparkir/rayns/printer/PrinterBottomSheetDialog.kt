@@ -5,6 +5,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.LinearLayout
 import android.widget.TextView
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import id.eparkir.rayns.perangkat.config.PrinterConfigStore
@@ -12,6 +13,7 @@ import id.eparkir.rayns.perangkat.config.PrinterConfigStore
 class PrinterBottomSheetDialog(
     private val teksStruk: String,
     private val labelKonteks: String = "Printer",
+    private val barisTerformat: List<PrinterManager.BarisCetakEscPos>? = null,
     private val onHasilCetak: (String) -> Unit = {}
 ) : BottomSheetDialogFragment() {
 
@@ -63,56 +65,68 @@ class PrinterBottomSheetDialog(
             btnCetak.isEnabled = false
             btnCetak.text = "Mencetak..."
 
+            val onSukses: (String) -> Unit = { nama ->
+                val jalur = if (isBt) "BT" else "USB"
+                activity?.runOnUiThread {
+                    onHasilCetak("Tercetak ke $jalur ($nama)")
+                    dismissAllowingStateLoss()
+                }
+            }
+            val onGagal: (String) -> Unit = { err ->
+                val jalur = if (isBt) "BT" else "USB"
+                activity?.runOnUiThread {
+                    if (isAdded) {
+                        btnCetak.isEnabled = true
+                        btnCetak.text = "Cetak Sekarang"
+                        tvStatus.text = "Gagal $jalur: $err"
+                    }
+                    onHasilCetak("Gagal $jalur: $err")
+                }
+            }
+
             if (isBt) {
                 val target = cfg.alamatPerangkat.ifBlank { cfg.namaPrinter }.ifBlank { null }
-                manager.cetakTeksMentahViaBluetooth(
-                    teksStruk = teksStruk,
-                    namaPerangkatTujuan = target,
-                    lebarKertasMm = lebar,
-                    onSukses = { nama ->
-                        activity?.runOnUiThread {
-                            onHasilCetak("Tercetak ke BT ($nama)")
-                            dismissAllowingStateLoss()
-                        }
-                    },
-                    onGagal = { err ->
-                        activity?.runOnUiThread {
-                            if (isAdded) {
-                                btnCetak.isEnabled = true
-                                btnCetak.text = "Cetak Sekarang"
-                                tvStatus.text = "Gagal BT: $err"
-                            }
-                            onHasilCetak("Gagal BT: $err")
-                        }
-                    }
-                )
+                if (barisTerformat != null) {
+                    manager.cetakBarisViaBluetooth(
+                        barisList = barisTerformat,
+                        namaPerangkatTujuan = target,
+                        lebarKertasMm = lebar,
+                        onSukses = onSukses,
+                        onGagal = onGagal
+                    )
+                } else {
+                    manager.cetakTeksMentahViaBluetooth(
+                        teksStruk = teksStruk,
+                        namaPerangkatTujuan = target,
+                        lebarKertasMm = lebar,
+                        onSukses = onSukses,
+                        onGagal = onGagal
+                    )
+                }
             } else {
-                manager.cetakTeksMentahViaUsb(
-                    teksStruk = teksStruk,
-                    namaPrinterDefault = cfg.namaPrinter.ifBlank { "USB Printer" },
-                    lebarKertasMm = lebar,
-                    onSukses = { nama ->
-                        activity?.runOnUiThread {
-                            onHasilCetak("Tercetak ke USB ($nama)")
-                            dismissAllowingStateLoss()
-                        }
-                    },
-                    onGagal = { err ->
-                        activity?.runOnUiThread {
-                            if (isAdded) {
-                                btnCetak.isEnabled = true
-                                btnCetak.text = "Cetak Sekarang"
-                                tvStatus.text = "Gagal USB: $err"
-                            }
-                            onHasilCetak("Gagal USB: $err")
-                        }
-                    }
-                )
+                val namaDefault = cfg.namaPrinter.ifBlank { "USB Printer" }
+                if (barisTerformat != null) {
+                    manager.cetakBarisViaUsb(
+                        barisList = barisTerformat,
+                        namaPrinterDefault = namaDefault,
+                        lebarKertasMm = lebar,
+                        onSukses = onSukses,
+                        onGagal = onGagal
+                    )
+                } else {
+                    manager.cetakTeksMentahViaUsb(
+                        teksStruk = teksStruk,
+                        namaPrinterDefault = namaDefault,
+                        lebarKertasMm = lebar,
+                        onSukses = onSukses,
+                        onGagal = onGagal
+                    )
+                }
             }
         }
 
-        return android.widget.LinearLayout(ctx).apply {
-            orientation = android.widget.LinearLayout.VERTICAL
+        return LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
             setPadding(48, 40, 48, 56)
 
             addView(TextView(ctx).apply {
