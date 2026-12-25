@@ -38,7 +38,7 @@
                 app:boxBackgroundColor="#0F172A"
                 app:boxStrokeColor="#334155">
 
-                <EditText
+                <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etKodeGateTemplate"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -59,7 +59,7 @@
                 app:boxBackgroundColor="#0F172A"
                 app:boxStrokeColor="#334155">
 
-                <EditText
+                <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etGateKeluarTemplate"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -89,7 +89,7 @@
             app:boxBackgroundColor="#0F172A"
             app:boxStrokeColor="#334155">
 
-            <EditText
+            <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etPlatNomorSampel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -359,7 +359,7 @@
             app:boxBackgroundColor="#0F172A"
             app:boxStrokeColor="#334155">
 
-            <EditText
+            <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etLabelTiketTemplate"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -387,7 +387,7 @@
                 app:boxBackgroundColor="#0F172A"
                 app:boxStrokeColor="#334155">
 
-                <EditText
+                <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etPrefixTiketTemplate"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
