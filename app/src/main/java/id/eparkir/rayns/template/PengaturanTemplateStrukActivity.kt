@@ -1406,6 +1406,8 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
 
         val fontHeader = templateStore.normalisasiFontSize(etFontHeader.text.toString().toIntOrNull() ?: 16, 16)
         val fontBody = templateStore.normalisasiFontSize(etFontBody.text.toString().toIntOrNull() ?: 12, 12)
+        val boldHeader = swTebalHeader.isChecked
+        val boldBody = swTebalBody.isChecked
 
         val lebarMm = actvLebarKertas.text?.toString()?.toIntOrNull()?.let { if (it == 80) 80 else 58 }
             ?: extraAktif.lebarKertasMm
@@ -1428,16 +1430,21 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             tampilkanSubJudul = swTampilkanSubJudul.isChecked,
             tampilkanTiket = swTampilkanTiket.isChecked,
             tampilkanFooter = swTampilkanFooter.isChecked,
-            fontJudul = etFontJudul?.text?.toString()?.trim()?.toIntOrNull()?.coerceIn(10, 28) ?: extraAktif.fontJudul,
-            tebalJudul = swTebalJudul?.isChecked ?: extraAktif.tebalJudul,
-            fontSubHeader = etFontSubHeader?.text?.toString()?.trim()?.toIntOrNull()?.coerceIn(10, 28) ?: extraAktif.fontSubHeader,
-            tebalSubHeader = swTebalSubHeader?.isChecked ?: extraAktif.tebalSubHeader,
-            fontLokasi = etFontLokasi?.text?.toString()?.trim()?.toIntOrNull()?.coerceIn(10, 28) ?: extraAktif.fontLokasi,
-            tebalLokasi = swTebalLokasi?.isChecked ?: extraAktif.tebalLokasi,
-            fontAlamat = etFontAlamat?.text?.toString()?.trim()?.toIntOrNull()?.coerceIn(10, 28) ?: extraAktif.fontAlamat,
-            tebalAlamat = swTebalAlamat?.isChecked ?: extraAktif.tebalAlamat,
-            fontSubJudul = etFontSubJudul?.text?.toString()?.trim()?.toIntOrNull()?.coerceIn(10, 28) ?: extraAktif.fontSubJudul,
-            tebalSubJudul = swTebalSubJudul?.isChecked ?: extraAktif.tebalSubJudul,
+            fontJudul = etFontJudul?.text?.toString()?.trim()?.toIntOrNull()?.coerceIn(10, 28)
+                ?: extraAktif.fontJudul ?: fontHeader,
+            tebalJudul = swTebalJudul?.isChecked ?: extraAktif.tebalJudul ?: boldHeader,
+            fontSubHeader = etFontSubHeader?.text?.toString()?.trim()?.toIntOrNull()?.coerceIn(10, 28)
+                ?: extraAktif.fontSubHeader ?: ((fontHeader + fontBody) / 2),
+            tebalSubHeader = swTebalSubHeader?.isChecked ?: extraAktif.tebalSubHeader ?: boldHeader,
+            fontLokasi = etFontLokasi?.text?.toString()?.trim()?.toIntOrNull()?.coerceIn(10, 28)
+                ?: extraAktif.fontLokasi ?: ((fontHeader + fontBody) / 2),
+            tebalLokasi = swTebalLokasi?.isChecked ?: extraAktif.tebalLokasi ?: boldHeader,
+            fontAlamat = etFontAlamat?.text?.toString()?.trim()?.toIntOrNull()?.coerceIn(10, 28)
+                ?: extraAktif.fontAlamat ?: fontBody,
+            tebalAlamat = swTebalAlamat?.isChecked ?: extraAktif.tebalAlamat ?: boldBody,
+            fontSubJudul = etFontSubJudul?.text?.toString()?.trim()?.toIntOrNull()?.coerceIn(10, 28)
+                ?: extraAktif.fontSubJudul ?: fontBody,
+            tebalSubJudul = swTebalSubJudul?.isChecked ?: extraAktif.tebalSubJudul ?: true,
             spasiFooter = spasiFooter,
             spasiBaris = spasiBaris,
             lebarKertasMm = lebarMm,
@@ -1494,8 +1501,8 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             tampilkanLogo = swTampilkanLogo.isChecked,
             ukuranFontHeader = fontHeader,
             ukuranFontBody = fontBody,
-            tebalHeader = swTebalHeader.isChecked,
-            tebalBody = swTebalBody.isChecked,
+            tebalHeader = boldHeader,
+            tebalBody = boldBody,
             tampilkanGaris = swTampilkanGaris.isChecked,
             footer = etFooterTemplate.text.toString().trim(),
             rataJudul = rataJudul,
