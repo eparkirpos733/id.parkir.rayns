@@ -4,7 +4,7 @@
     android:id="@+id/groupFormExtraTemplate"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginTop="14dp"
+    android:layout_marginTop="12dp"
     android:orientation="vertical">
 
     <TextView
@@ -27,20 +27,26 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="6dp"
             android:layout_weight="1"
-            android:hint="Lebar Kertas (mm)"
-            android:textColorHint="#94A3B8"
-            app:boxBackgroundColor="#0F172A"
-            app:boxStrokeColor="#334155">
+            android:textColorHint="#64748B"
+            app:boxBackgroundColor="#0F2038"
+            app:boxCornerRadiusBottomEnd="8dp"
+            app:boxCornerRadiusBottomStart="8dp"
+            app:boxCornerRadiusTopEnd="8dp"
+            app:boxCornerRadiusTopStart="8dp"
+            app:boxStrokeColor="#2A3F5F"
+            app:hintEnabled="false">
 
             <AutoCompleteTextView
                 android:id="@+id/actvLebarKertas"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:hint="Lebar (mm)"
                 android:inputType="none"
                 android:paddingStart="12dp"
                 android:paddingEnd="28dp"
-                android:popupBackground="#1E293B"
+                android:popupBackground="#162A47"
                 android:textColor="#F8FAFC"
+                android:textColorHint="#64748B"
                 android:textSize="13sp" />
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -50,18 +56,24 @@
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="3dp"
             android:layout_weight="1"
-            android:hint="Jumlah Copy"
-            android:textColorHint="#94A3B8"
-            app:boxBackgroundColor="#0F172A"
-            app:boxStrokeColor="#334155">
+            android:textColorHint="#64748B"
+            app:boxBackgroundColor="#0F2038"
+            app:boxCornerRadiusBottomEnd="8dp"
+            app:boxCornerRadiusBottomStart="8dp"
+            app:boxCornerRadiusTopEnd="8dp"
+            app:boxCornerRadiusTopStart="8dp"
+            app:boxStrokeColor="#2A3F5F"
+            app:hintEnabled="false">
 
             <EditText
                 android:id="@+id/etJumlahCopy"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:hint="Copy"
                 android:inputType="number"
                 android:maxLength="2"
                 android:textColor="#F8FAFC"
+                android:textColorHint="#64748B"
                 android:textSize="13sp" />
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -71,18 +83,24 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="6dp"
             android:layout_weight="1"
-            android:hint="Feed Lines"
-            android:textColorHint="#94A3B8"
-            app:boxBackgroundColor="#0F172A"
-            app:boxStrokeColor="#334155">
+            android:textColorHint="#64748B"
+            app:boxBackgroundColor="#0F2038"
+            app:boxCornerRadiusBottomEnd="8dp"
+            app:boxCornerRadiusBottomStart="8dp"
+            app:boxCornerRadiusTopEnd="8dp"
+            app:boxCornerRadiusTopStart="8dp"
+            app:boxStrokeColor="#2A3F5F"
+            app:hintEnabled="false">
 
             <EditText
                 android:id="@+id/etFeedLines"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:hint="Feed Lines"
                 android:inputType="number"
                 android:maxLength="2"
                 android:textColor="#F8FAFC"
+                android:textColorHint="#64748B"
                 android:textSize="13sp" />
         </com.google.android.material.textfield.TextInputLayout>
     </LinearLayout>
@@ -99,18 +117,24 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="6dp"
             android:layout_weight="1"
-            android:hint="Karakter Garis (-, =, *, #)"
-            android:textColorHint="#94A3B8"
-            app:boxBackgroundColor="#0F172A"
-            app:boxStrokeColor="#334155">
+            android:textColorHint="#64748B"
+            app:boxBackgroundColor="#0F2038"
+            app:boxCornerRadiusBottomEnd="8dp"
+            app:boxCornerRadiusBottomStart="8dp"
+            app:boxCornerRadiusTopEnd="8dp"
+            app:boxCornerRadiusTopStart="8dp"
+            app:boxStrokeColor="#2A3F5F"
+            app:hintEnabled="false">
 
             <EditText
                 android:id="@+id/etKarakterGaris"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:hint="Garis (-, =, *)"
                 android:inputType="textNoSuggestions"
                 android:maxLength="2"
                 android:textColor="#F8FAFC"
+                android:textColorHint="#64748B"
                 android:textSize="13sp" />
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -120,18 +144,24 @@
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="3dp"
             android:layout_weight="1"
-            android:hint="Spasi Footer (1-5)"
-            android:textColorHint="#94A3B8"
-            app:boxBackgroundColor="#0F172A"
-            app:boxStrokeColor="#334155">
+            android:textColorHint="#64748B"
+            app:boxBackgroundColor="#0F2038"
+            app:boxCornerRadiusBottomEnd="8dp"
+            app:boxCornerRadiusBottomStart="8dp"
+            app:boxCornerRadiusTopEnd="8dp"
+            app:boxCornerRadiusTopStart="8dp"
+            app:boxStrokeColor="#2A3F5F"
+            app:hintEnabled="false">
 
             <EditText
                 android:id="@+id/etSpasiFooter"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:hint="Spasi Footer"
                 android:inputType="number"
                 android:maxLength="1"
                 android:textColor="#F8FAFC"
+                android:textColorHint="#64748B"
                 android:textSize="13sp" />
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -141,45 +171,69 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="6dp"
             android:layout_weight="1"
-            android:hint="Spasi Baris (1-3)"
-            android:textColorHint="#94A3B8"
-            app:boxBackgroundColor="#0F172A"
-            app:boxStrokeColor="#334155">
+            android:textColorHint="#64748B"
+            app:boxBackgroundColor="#0F2038"
+            app:boxCornerRadiusBottomEnd="8dp"
+            app:boxCornerRadiusBottomStart="8dp"
+            app:boxCornerRadiusTopEnd="8dp"
+            app:boxCornerRadiusTopStart="8dp"
+            app:boxStrokeColor="#2A3F5F"
+            app:hintEnabled="false">
 
             <EditText
                 android:id="@+id/etSpasiBaris"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:hint="Spasi Baris"
                 android:inputType="number"
                 android:maxLength="1"
                 android:textColor="#F8FAFC"
+                android:textColorHint="#64748B"
                 android:textSize="13sp" />
         </com.google.android.material.textfield.TextInputLayout>
     </LinearLayout>
 
-    <com.google.android.material.switchmaterial.SwitchMaterial
-        android:id="@+id/swGarisSetelahLokasi"
+    <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:checked="true"
-        android:text="Garis Pemisah Setelah Lokasi"
-        android:textColor="#E2E8F0"
-        android:textSize="13sp" />
+        android:layout_marginTop="10dp"
+        app:cardBackgroundColor="#0B192E"
+        app:cardCornerRadius="10dp"
+        app:cardElevation="0dp"
+        app:strokeColor="#2A3F5F"
+        app:strokeWidth="1dp">
 
-    <com.google.android.material.switchmaterial.SwitchMaterial
-        android:id="@+id/swGarisSetelahDurasi"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:checked="true"
-        android:text="Garis Pemisah Setelah Durasi"
-        android:textColor="#E2E8F0"
-        android:textSize="13sp" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="6dp">
+
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/swGarisSetelahLokasi"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="Garis Pemisah Setelah Lokasi"
+                android:textColor="#E2E8F0"
+                android:textSize="13sp" />
+
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/swGarisSetelahDurasi"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="Garis Pemisah Setelah Durasi"
+                android:textColor="#E2E8F0"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
 
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="14dp"
         android:text="Ukuran Font &amp; Tebal Header s.d. Sub-Judul"
         android:textColor="#38BDF8"
         android:textSize="12sp"
@@ -199,18 +253,23 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="8dp"
             android:layout_weight="1"
-            android:hint="Font Judul (sp)"
-            android:textColorHint="#94A3B8"
-            app:boxBackgroundColor="#0F172A"
-            app:boxStrokeColor="#334155">
+            app:boxBackgroundColor="#0F2038"
+            app:boxCornerRadiusBottomEnd="8dp"
+            app:boxCornerRadiusBottomStart="8dp"
+            app:boxCornerRadiusTopEnd="8dp"
+            app:boxCornerRadiusTopStart="8dp"
+            app:boxStrokeColor="#2A3F5F"
+            app:hintEnabled="false">
 
             <EditText
                 android:id="@+id/etFontJudul"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:hint="Font Judul (sp)"
                 android:inputType="number"
                 android:maxLength="2"
                 android:textColor="#F8FAFC"
+                android:textColorHint="#64748B"
                 android:textSize="13sp" />
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -237,18 +296,23 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="8dp"
             android:layout_weight="1"
-            android:hint="Font Sub Header (sp)"
-            android:textColorHint="#94A3B8"
-            app:boxBackgroundColor="#0F172A"
-            app:boxStrokeColor="#334155">
+            app:boxBackgroundColor="#0F2038"
+            app:boxCornerRadiusBottomEnd="8dp"
+            app:boxCornerRadiusBottomStart="8dp"
+            app:boxCornerRadiusTopEnd="8dp"
+            app:boxCornerRadiusTopStart="8dp"
+            app:boxStrokeColor="#2A3F5F"
+            app:hintEnabled="false">
 
             <EditText
                 android:id="@+id/etFontSubHeader"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:hint="Font Sub Header (sp)"
                 android:inputType="number"
                 android:maxLength="2"
                 android:textColor="#F8FAFC"
+                android:textColorHint="#64748B"
                 android:textSize="13sp" />
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -275,18 +339,23 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="8dp"
             android:layout_weight="1"
-            android:hint="Font Lokasi (sp)"
-            android:textColorHint="#94A3B8"
-            app:boxBackgroundColor="#0F172A"
-            app:boxStrokeColor="#334155">
+            app:boxBackgroundColor="#0F2038"
+            app:boxCornerRadiusBottomEnd="8dp"
+            app:boxCornerRadiusBottomStart="8dp"
+            app:boxCornerRadiusTopEnd="8dp"
+            app:boxCornerRadiusTopStart="8dp"
+            app:boxStrokeColor="#2A3F5F"
+            app:hintEnabled="false">
 
             <EditText
                 android:id="@+id/etFontLokasi"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:hint="Font Lokasi (sp)"
                 android:inputType="number"
                 android:maxLength="2"
                 android:textColor="#F8FAFC"
+                android:textColorHint="#64748B"
                 android:textSize="13sp" />
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -313,18 +382,23 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="8dp"
             android:layout_weight="1"
-            android:hint="Font Alamat (sp)"
-            android:textColorHint="#94A3B8"
-            app:boxBackgroundColor="#0F172A"
-            app:boxStrokeColor="#334155">
+            app:boxBackgroundColor="#0F2038"
+            app:boxCornerRadiusBottomEnd="8dp"
+            app:boxCornerRadiusBottomStart="8dp"
+            app:boxCornerRadiusTopEnd="8dp"
+            app:boxCornerRadiusTopStart="8dp"
+            app:boxStrokeColor="#2A3F5F"
+            app:hintEnabled="false">
 
             <EditText
                 android:id="@+id/etFontAlamat"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:hint="Font Alamat (sp)"
                 android:inputType="number"
                 android:maxLength="2"
                 android:textColor="#F8FAFC"
+                android:textColorHint="#64748B"
                 android:textSize="13sp" />
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -351,18 +425,23 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="8dp"
             android:layout_weight="1"
-            android:hint="Font Sub-Judul (sp)"
-            android:textColorHint="#94A3B8"
-            app:boxBackgroundColor="#0F172A"
-            app:boxStrokeColor="#334155">
+            app:boxBackgroundColor="#0F2038"
+            app:boxCornerRadiusBottomEnd="8dp"
+            app:boxCornerRadiusBottomStart="8dp"
+            app:boxCornerRadiusTopEnd="8dp"
+            app:boxCornerRadiusTopStart="8dp"
+            app:boxStrokeColor="#2A3F5F"
+            app:hintEnabled="false">
 
             <EditText
                 android:id="@+id/etFontSubJudul"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:hint="Font Sub-Judul (sp)"
                 android:inputType="number"
                 android:maxLength="2"
                 android:textColor="#F8FAFC"
+                android:textColorHint="#64748B"
                 android:textSize="13sp" />
         </com.google.android.material.textfield.TextInputLayout>
 
