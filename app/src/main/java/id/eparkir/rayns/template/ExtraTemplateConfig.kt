@@ -268,6 +268,30 @@ data class ExtraTemplateConfig(
         private fun optNullableBool(o: JSONObject, key: String): Boolean? =
             if (o.has(key) && !o.isNull(key)) o.optBoolean(key) else null
 
+        private fun parseKolomMetode(
+            kolomObj: JSONObject?,
+            o: JSONObject,
+            key: String,
+            aktifKey: String,
+            labelKey: String,
+            catatanKey: String,
+            defaultLabel: String
+        ): ConfigMetodePembayaran {
+            val fallbackAktif = o.optBoolean(aktifKey, true)
+            val fallbackLabel = o.optString(labelKey, defaultLabel).ifBlank { defaultLabel }
+            val fallbackCatatan = o.optString(catatanKey, "")
+            val sub = kolomObj?.optJSONObject(key) ?: return ConfigMetodePembayaran(
+                aktif = fallbackAktif,
+                label = fallbackLabel,
+                catatanTambahan = fallbackCatatan
+            )
+            return ConfigMetodePembayaran(
+                aktif = sub.optBoolean("aktif", fallbackAktif),
+                label = sub.optString("label", fallbackLabel).ifBlank { fallbackLabel },
+                catatanTambahan = sub.optString("catatanTambahan", fallbackCatatan)
+            )
+        }
+
         fun fromJson(raw: String?): ExtraTemplateConfig {
             if (raw.isNullOrBlank()) return ExtraTemplateConfig()
             return try {
@@ -277,34 +301,17 @@ data class ExtraTemplateConfig(
                 val gateDefault = o.optBoolean("tampilkanGate", true)
                 val kolomObj = o.optJSONObject("kolomPembayaran")
 
-                val tunaiCfg = ConfigMetodePembayaran.fromJson(
-                    kolomObj?.optJSONObject("TUNAI"),
-                    o.optString("labelMetodeTunai", "Tunai").ifBlank { "Tunai" }
-                ).copy(
-                    aktif = kolomObj?.optJSONObject("TUNAI")?.optBoolean("aktif", o.optBoolean("tampilkanMetodeTunai", true))
-                        ?: o.optBoolean("tampilkanMetodeTunai", true),
-                    catatanTambahan = kolomObj?.optJSONObject("TUNAI")?.optString("catatanTambahan", o.optString("catatanMetodeTunai", ""))
-                        ?: o.optString("catatanMetodeTunai", "")
+                val tunaiCfg = parseKolomMetode(
+                    kolomObj, o, "TUNAI",
+                    "tampilkanMetodeTunai", "labelMetodeTunai", "catatanMetodeTunai", "Tunai"
                 )
-
-                val qrisCfg = ConfigMetodePembayaran.fromJson(
-                    kolomObj?.optJSONObject("QRIS"),
-                    o.optString("labelMetodeQris", "QRIS").ifBlank { "QRIS" }
-                ).copy(
-                    aktif = kolomObj?.optJSONObject("QRIS")?.optBoolean("aktif", o.optBoolean("tampilkanMetodeQris", true))
-                        ?: o.optBoolean("tampilkanMetodeQris", true),
-                    catatanTambahan = kolomObj?.optJSONObject("QRIS")?.optString("catatanTambahan", o.optString("catatanMetodeQris", ""))
-                        ?: o.optString("catatanMetodeQris", "")
+                val qrisCfg = parseKolomMetode(
+                    kolomObj, o, "QRIS",
+                    "tampilkanMetodeQris", "labelMetodeQris", "catatanMetodeQris", "QRIS"
                 )
-
-                val emoneyCfg = ConfigMetodePembayaran.fromJson(
-                    kolomObj?.optJSONObject("UANG_ELEKTRONIK"),
-                    o.optString("labelMetodeUangElektronik", "Uang Elektronik").ifBlank { "Uang Elektronik" }
-                ).copy(
-                    aktif = kolomObj?.optJSONObject("UANG_ELEKTRONIK")?.optBoolean("aktif", o.optBoolean("tampilkanMetodeUangElektronik", true))
-                        ?: o.optBoolean("tampilkanMetodeUangElektronik", true),
-                    catatanTambahan = kolomObj?.optJSONObject("UANG_ELEKTRONIK")?.optString("catatanTambahan", o.optString("catatanMetodeUangElektronik", ""))
-                        ?: o.optString("catatanMetodeUangElektronik", "")
+                val emoneyCfg = parseKolomMetode(
+                    kolomObj, o, "UANG_ELEKTRONIK",
+                    "tampilkanMetodeUangElektronik", "labelMetodeUangElektronik", "catatanMetodeUangElektronik", "Uang Elektronik"
                 )
 
                 ExtraTemplateConfig(
