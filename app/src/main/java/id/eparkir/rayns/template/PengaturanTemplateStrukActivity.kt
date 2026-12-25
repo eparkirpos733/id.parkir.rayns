@@ -302,7 +302,6 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         tabIcons.forEachIndexed { index, iconRes ->
             tabLayout.getTabAt(index)?.setIcon(iconRes)
         }
-        tabLayout.setTabIconTintResource(null)
         tabLayout.tabIconTint = android.content.res.ColorStateList(
             arrayOf(intArrayOf(android.R.attr.state_selected), intArrayOf()),
             intArrayOf(Color.parseColor("#38BDF8"), Color.parseColor("#94A3B8"))
