@@ -46,6 +46,7 @@ data class ExtraTemplateConfig(
     val tampilkanSubHeader: Boolean = true,
     val tampilkanTiket: Boolean = true,
     val tampilkanFooter: Boolean = true,
+    val rataFooter: PerataanTeksStruk = PerataanTeksStruk.CENTER,
 
     // Gate & Petugas
     val tampilkanGate: Boolean = true,
@@ -153,6 +154,7 @@ data class ExtraTemplateConfig(
         put("tampilkanSubHeader", tampilkanSubHeader)
         put("tampilkanTiket", tampilkanTiket)
         put("tampilkanFooter", tampilkanFooter)
+        put("rataFooter", rataFooter.kode)
         put("tampilkanGate", tampilkanGate)
         put("tampilkanGateInOut", tampilkanGateInOut)
         put("labelGateMasuk", labelGateMasuk)
@@ -259,6 +261,9 @@ data class ExtraTemplateConfig(
                     tampilkanSubHeader = o.optBoolean("tampilkanSubHeader", true),
                     tampilkanTiket = o.optBoolean("tampilkanTiket", true),
                     tampilkanFooter = o.optBoolean("tampilkanFooter", true),
+                    rataFooter = PerataanTeksStruk.fromKode(
+                        o.optString("rataFooter", PerataanTeksStruk.CENTER.kode)
+                    ),
                     tampilkanGate = gateDefault,
                     tampilkanGateInOut = o.optBoolean("tampilkanGateInOut", gateDefault),
                     labelGateMasuk = o.optString("labelGateMasuk", "Gate In"),
