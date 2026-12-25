@@ -110,7 +110,9 @@ class DaftarTemplateStrukActivity : BaseActivity() {
                 if (id.isBlank()) continue
                 val jenis = TemplateStrukKeluar.fromKode(obj.optString("jenisKode"))
                 val extra = ExtraTemplateConfig.fromJson(
-                    obj.optString("extraJson").ifBlank { templateStore.ambilExtraTemplate(id).toJson() }
+                    obj.optString("extraJson").ifBlank {
+                        templateStore.ambilExtraTemplate(id, userScopeKey).toJson()
+                    }
                 )
                 hasil.add(
                     ItemTemplateStruk(
@@ -141,7 +143,7 @@ class DaftarTemplateStrukActivity : BaseActivity() {
                         isDefaultItem = obj.optBoolean("isDefaultItem", false),
                         rataJudul = PerataanTeksStruk.fromKode(obj.optString("rataJudul")),
                         rataLabelLokasi = PerataanTeksStruk.fromKode(obj.optString("rataLabelLokasi")),
-                        rataSubJudul = PerataanTeksStruk.fromKode(obj.optString("rataSubJudul", PerataanTeksStruk.CENTER.kode)),
+                        rataSubJudul = PerataanTeksStruk.fromKode(obj.optString("rataSubJudul", PerataanTeksStruk.LEFT.kode)),
                         rataAlamat = PerataanTeksStruk.fromKode(obj.optString("rataAlamat")),
                         extra = extra
                     )
@@ -153,13 +155,13 @@ class DaftarTemplateStrukActivity : BaseActivity() {
     }
 
     private fun muatDaftarLokal() {
-        val aktifKode = templateStore.ambilTemplateAktif().kode
-        val aktifId = templateStore.ambilIdTemplateAktif()
+        val aktifKode = templateStore.ambilTemplateAktif(userScopeKey).kode
+        val aktifId = templateStore.ambilIdTemplateAktif(userScopeKey)
 
         val baseItems = TemplateStrukKeluar.entries.map { enumVal ->
             val itemId = "bawaan_${enumVal.kode}"
-            val custom = templateStore.ambilCustomTemplate(enumVal)
-            val extra = templateStore.ambilExtraTemplate(itemId).takeIf {
+            val custom = templateStore.ambilCustomTemplate(enumVal, userScopeKey)
+            val extra = templateStore.ambilExtraTemplate(itemId, userScopeKey).takeIf {
                 prefsList().contains("extra_present_$itemId") || custom.extra != ExtraTemplateConfig()
             } ?: custom.extra
 
@@ -222,7 +224,7 @@ class DaftarTemplateStrukActivity : BaseActivity() {
     private fun simpanCustomItemsKeLokal(customOnly: List<ItemTemplateStruk>) {
         val arr = JSONArray()
         for (item in customOnly) {
-            templateStore.simpanExtraTemplate(item.id, item.extra)
+            templateStore.simpanExtraTemplate(item.id, item.extra, userScopeKey)
             val obj = JSONObject().apply {
                 put("id", item.id)
                 put("namaTemplate", item.namaTemplate)
@@ -260,8 +262,9 @@ class DaftarTemplateStrukActivity : BaseActivity() {
 
     private fun sinkronDariDbApi() {
         if (syncExecutor.isShutdown) return
+        val scope = userScopeKey
         syncExecutor.execute {
-            val rootObj = TemplateDbSyncClient.fetchTemplatesJson(userScopeKey) ?: return@execute
+            val rootObj = TemplateDbSyncClient.fetchTemplatesJson(scope, scope) ?: return@execute
             val state = TemplateDbSyncClient.parseTemplatesResponse(rootObj) ?: return@execute
 
             val remoteCustom = state.items.map { remote ->
@@ -305,11 +308,11 @@ class DaftarTemplateStrukActivity : BaseActivity() {
                 val activeCustom = state.activeCustom
                 if (activeCustom != null) {
                     if (state.activeTemplateId.isNotBlank()) {
-                        templateStore.simpanIdTemplateAktif(state.activeTemplateId)
-                        templateStore.simpanExtraTemplate(state.activeTemplateId, activeCustom.extra)
+                        templateStore.simpanIdTemplateAktif(state.activeTemplateId, scope)
+                        templateStore.simpanExtraTemplate(state.activeTemplateId, activeCustom.extra, scope)
                     }
-                    templateStore.simpanTemplateAktif(activeCustom.template)
-                    templateStore.simpanCustomTemplate(activeCustom)
+                    templateStore.simpanTemplateAktif(activeCustom.template, scope)
+                    templateStore.simpanCustomTemplate(activeCustom, scope)
                 }
                 simpanCustomItemsKeLokal(remoteCustom)
                 muatDaftarLokal()
@@ -432,6 +435,7 @@ class DaftarTemplateStrukActivity : BaseActivity() {
 
     private fun jadikanAktif(item: ItemTemplateStruk) {
         val nowMillis = System.currentTimeMillis()
+        val scope = userScopeKey
         val custom = CustomTemplateStruk(
             template = item.jenisTemplate,
             judul = item.judul,
@@ -459,21 +463,23 @@ class DaftarTemplateStrukActivity : BaseActivity() {
             rataAlamat = item.rataAlamat,
             extra = item.extra
         )
-        templateStore.simpanTemplateAktif(item.jenisTemplate)
-        templateStore.simpanIdTemplateAktif(item.id)
-        templateStore.simpanCustomTemplate(custom)
-        templateStore.simpanExtraTemplate(item.id, item.extra)
+        templateStore.simpanTemplateAktif(item.jenisTemplate, scope)
+        templateStore.simpanIdTemplateAktif(item.id, scope)
+        templateStore.simpanCustomTemplate(custom, scope)
+        templateStore.simpanExtraTemplate(item.id, item.extra, scope)
         prefsList().edit().putBoolean("extra_present_${item.id}", true).apply()
 
         val payload = TemplateDbSyncClient.buildActivePayload(
-            lokasiKey = userScopeKey,
+            lokasiKey = scope,
             namaLokasi = custom.labelLokasi.ifBlank { item.namaTemplate },
             custom = custom,
             updatedAt = nowMillis,
             activeTemplateId = item.id
         )
-        syncExecutor.execute {
-            TemplateDbSyncClient.postActivePayload(userScopeKey, payload)
+        if (!syncExecutor.isShutdown) {
+            syncExecutor.execute {
+                TemplateDbSyncClient.postActivePayload(scope, payload, scope)
+            }
         }
 
         muatDaftarLokal()
@@ -526,29 +532,31 @@ class DaftarTemplateStrukActivity : BaseActivity() {
     private fun hapusItem(item: ItemTemplateStruk) {
         val currentCustom = bacaCustomItemsDariPrefs()
         val scopePrefs = prefsList()
+        val scope = userScopeKey
 
         if (item.id.startsWith("bawaan_")) {
-            templateStore.resetTemplateKeDefault(item.jenisTemplate)
-            templateStore.hapusExtraTemplate(item.id)
-            templateStore.hapusExtraTemplate("override_${item.jenisTemplate.kode}")
+            templateStore.resetTemplateKeDefault(item.jenisTemplate, scope)
+            templateStore.hapusExtraTemplate(item.id, scope)
+            templateStore.hapusExtraTemplate("override_${item.jenisTemplate.kode}", scope)
             scopePrefs.edit().remove("extra_present_${item.id}").apply()
             val sisaCustom = currentCustom.filterNot { it.id == "override_${item.jenisTemplate.kode}" }
             simpanCustomItemsKeLokal(sisaCustom)
-            if (templateStore.ambilIdTemplateAktif() == item.id) {
-                templateStore.simpanIdTemplateAktif("")
+            if (templateStore.ambilIdTemplateAktif(scope) == item.id) {
+                templateStore.simpanIdTemplateAktif("", scope)
             }
         } else {
             val sisaCustom = currentCustom.filterNot { it.id == item.id }
             simpanCustomItemsKeLokal(sisaCustom)
-            templateStore.hapusExtraTemplate(item.id)
+            templateStore.hapusExtraTemplate(item.id, scope)
             scopePrefs.edit().remove("extra_present_${item.id}").apply()
-            if (templateStore.ambilIdTemplateAktif() == item.id) {
-                templateStore.simpanIdTemplateAktif("")
+            if (templateStore.ambilIdTemplateAktif(scope) == item.id) {
+                templateStore.simpanIdTemplateAktif("", scope)
             }
-            val scope = userScopeKey
             val idHapus = item.id
-            syncExecutor.execute {
-                TemplateDbSyncClient.deleteItem(scope, idHapus)
+            if (!syncExecutor.isShutdown) {
+                syncExecutor.execute {
+                    TemplateDbSyncClient.deleteItem(scope, idHapus, scope)
+                }
             }
         }
         muatDaftarLokal()
