@@ -296,202 +296,316 @@
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:text="Metode Pembayaran (Tunai, QRIS, Uang Elektronik)"
+        android:layout_marginTop="12dp"
+        android:text="Metode Pembayaran (Pisah per Rincian)"
         android:textColor="#38BDF8"
         android:textSize="12sp"
         android:textStyle="bold" />
 
-    <com.google.android.material.switchmaterial.SwitchMaterial
-        android:id="@+id/swTampilkanMetodeTunai"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:checked="true"
-        android:text="Aktifkan Pembayaran Tunai"
-        android:textColor="#E2E8F0"
-        android:textSize="13sp" />
-
-    <com.google.android.material.switchmaterial.SwitchMaterial
-        android:id="@+id/swTampilkanMetodeQris"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:checked="true"
-        android:text="Aktifkan Pembayaran QRIS"
-        android:textColor="#E2E8F0"
-        android:textSize="13sp" />
-
-    <com.google.android.material.switchmaterial.SwitchMaterial
-        android:id="@+id/swTampilkanMetodeUangElektronik"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:checked="true"
-        android:text="Aktifkan Pembayaran Uang Elektronik"
-        android:textColor="#E2E8F0"
-        android:textSize="13sp" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:orientation="vertical">
-
-        <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="Label Pembayaran Tunai"
-            android:textColorHint="#94A3B8"
-            app:boxBackgroundColor="#0F172A"
-            app:boxStrokeColor="#334155">
-
-            <EditText
-                android:id="@+id/etLabelMetodeTunai"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="textCapWords"
-                android:maxLines="1"
-                android:textColor="#F8FAFC"
-                android:textSize="13sp" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:hint="Label Pembayaran QRIS"
-            android:textColorHint="#94A3B8"
-            app:boxBackgroundColor="#0F172A"
-            app:boxStrokeColor="#334155">
-
-            <EditText
-                android:id="@+id/etLabelMetodeQris"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="textCapWords"
-                android:maxLines="1"
-                android:textColor="#F8FAFC"
-                android:textSize="13sp" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:hint="Label Pembayaran Uang Elektronik (e-Money)"
-            android:textColorHint="#94A3B8"
-            app:boxBackgroundColor="#0F172A"
-            app:boxStrokeColor="#334155">
-
-            <EditText
-                android:id="@+id/etLabelMetodeUangElektronik"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="textCapWords"
-                android:maxLines="1"
-                android:textColor="#F8FAFC"
-                android:textSize="13sp" />
-        </com.google.android.material.textfield.TextInputLayout>
-    </LinearLayout>
-
-    <LinearLayout
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/cardRincianTunai"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:orientation="horizontal">
+        app:cardBackgroundColor="#0B1220"
+        app:cardCornerRadius="12dp"
+        app:cardElevation="0dp"
+        app:strokeColor="#1E293B"
+        app:strokeWidth="1dp">
 
-        <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-            android:layout_width="0dp"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="6dp"
-            android:layout_weight="1"
-            android:hint="Merchant QRIS Sampel"
-            android:textColorHint="#94A3B8"
-            app:boxBackgroundColor="#0F172A"
-            app:boxStrokeColor="#334155">
+            android:orientation="vertical"
+            android:padding="12dp">
 
-            <EditText
-                android:id="@+id/etNamaMerchantQris"
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/swTampilkanMetodeTunai"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:inputType="textCapWords"
-                android:maxLines="1"
+                android:checked="true"
+                android:text="Aktifkan Pembayaran Tunai"
                 android:textColor="#F8FAFC"
-                android:textSize="13sp" />
-        </com.google.android.material.textfield.TextInputLayout>
+                android:textSize="13sp"
+                android:textStyle="bold" />
 
-        <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
-            android:layout_weight="1"
-            android:hint="No. Ref QRIS Sampel"
-            android:textColorHint="#94A3B8"
-            app:boxBackgroundColor="#0F172A"
-            app:boxStrokeColor="#334155">
-
-            <EditText
-                android:id="@+id/etRefQrisSampel"
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:inputType="textNoSuggestions"
-                android:maxLines="1"
-                android:textColor="#F8FAFC"
-                android:textSize="13sp" />
-        </com.google.android.material.textfield.TextInputLayout>
-    </LinearLayout>
+                android:layout_marginTop="8dp"
+                android:hint="Label Pembayaran Tunai"
+                android:textColorHint="#94A3B8"
+                app:boxBackgroundColor="#0F172A"
+                app:boxStrokeColor="#334155">
 
-    <LinearLayout
+                <EditText
+                    android:id="@+id/etLabelMetodeTunai"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="textCapWords"
+                    android:maxLines="1"
+                    android:textColor="#F8FAFC"
+                    android:textSize="13sp" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:hint="Uang Diterima Sampel (Rp)"
+                android:textColorHint="#94A3B8"
+                app:boxBackgroundColor="#0F172A"
+                app:boxStrokeColor="#334155">
+
+                <EditText
+                    android:id="@+id/etUangTunaiSampel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="number"
+                    android:maxLines="1"
+                    android:textColor="#F8FAFC"
+                    android:textSize="13sp" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <TextView
+                android:id="@+id/tvKembalianTunaiSampel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="Kembalian Sampel: otomatis dari Total Biaya"
+                android:textColor="#38BDF8"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/cardRincianQris"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:orientation="horizontal">
+        android:layout_marginTop="10dp"
+        app:cardBackgroundColor="#0B1220"
+        app:cardCornerRadius="12dp"
+        app:cardElevation="0dp"
+        app:strokeColor="#1E293B"
+        app:strokeWidth="1dp">
 
-        <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-            android:layout_width="0dp"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="6dp"
-            android:layout_weight="1"
-            android:hint="No. Kartu Sampel"
-            android:textColorHint="#94A3B8"
-            app:boxBackgroundColor="#0F172A"
-            app:boxStrokeColor="#334155">
+            android:orientation="vertical"
+            android:padding="12dp">
 
-            <EditText
-                android:id="@+id/etNomorKartuDefault"
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/swTampilkanMetodeQris"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:inputType="text"
-                android:maxLines="1"
+                android:checked="true"
+                android:text="Aktifkan Pembayaran QRIS"
                 android:textColor="#F8FAFC"
-                android:textSize="13sp" />
-        </com.google.android.material.textfield.TextInputLayout>
+                android:textSize="13sp"
+                android:textStyle="bold" />
 
-        <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
-            android:layout_weight="1"
-            android:hint="Saldo Awal Sampel"
-            android:textColorHint="#94A3B8"
-            app:boxBackgroundColor="#0F172A"
-            app:boxStrokeColor="#334155">
-
-            <EditText
-                android:id="@+id/etSaldoAwalDefault"
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:inputType="number"
-                android:maxLines="1"
+                android:layout_marginTop="8dp"
+                android:hint="Label Pembayaran QRIS"
+                android:textColorHint="#94A3B8"
+                app:boxBackgroundColor="#0F172A"
+                app:boxStrokeColor="#334155">
+
+                <EditText
+                    android:id="@+id/etLabelMetodeQris"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="textCapWords"
+                    android:maxLines="1"
+                    android:textColor="#F8FAFC"
+                    android:textSize="13sp" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:hint="Merchant QRIS Sampel"
+                android:textColorHint="#94A3B8"
+                app:boxBackgroundColor="#0F172A"
+                app:boxStrokeColor="#334155">
+
+                <EditText
+                    android:id="@+id/etNamaMerchantQris"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="textCapWords"
+                    android:maxLines="1"
+                    android:textColor="#F8FAFC"
+                    android:textSize="13sp" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:hint="Nomor Referensi / RRN QRIS (Sampel)"
+                android:textColorHint="#94A3B8"
+                app:boxBackgroundColor="#0F172A"
+                app:boxStrokeColor="#334155">
+
+                <EditText
+                    android:id="@+id/etRefQrisSampel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="textNoSuggestions"
+                    android:maxLines="1"
+                    android:textColor="#F8FAFC"
+                    android:textSize="13sp" />
+            </com.google.android.material.textfield.TextInputLayout>
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/cardRincianUangElektronik"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        app:cardBackgroundColor="#0B1220"
+        app:cardCornerRadius="12dp"
+        app:cardElevation="0dp"
+        app:strokeColor="#1E293B"
+        app:strokeWidth="1dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="12dp">
+
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/swTampilkanMetodeUangElektronik"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="Aktifkan Pembayaran Uang Elektronik"
                 android:textColor="#F8FAFC"
-                android:textSize="13sp" />
-        </com.google.android.material.textfield.TextInputLayout>
-    </LinearLayout>
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:hint="Label Pembayaran Uang Elektronik (e-Money)"
+                android:textColorHint="#94A3B8"
+                app:boxBackgroundColor="#0F172A"
+                app:boxStrokeColor="#334155">
+
+                <EditText
+                    android:id="@+id/etLabelMetodeUangElektronik"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="textCapWords"
+                    android:maxLines="1"
+                    android:textColor="#F8FAFC"
+                    android:textSize="13sp" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:hint="Jenis / Nama Kartu (e-Money / Flazz / TapCash)"
+                android:textColorHint="#94A3B8"
+                app:boxBackgroundColor="#0F172A"
+                app:boxStrokeColor="#334155">
+
+                <EditText
+                    android:id="@+id/etJenisKartuSampel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="textCapWords"
+                    android:maxLines="1"
+                    android:textColor="#F8FAFC"
+                    android:textSize="13sp" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:hint="Nomor Kartu Sampel"
+                android:textColorHint="#94A3B8"
+                app:boxBackgroundColor="#0F172A"
+                app:boxStrokeColor="#334155">
+
+                <EditText
+                    android:id="@+id/etNomorKartuDefault"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="text"
+                    android:maxLines="1"
+                    android:textColor="#F8FAFC"
+                    android:textSize="13sp" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:hint="Saldo Awal Kartu Sampel (Rp)"
+                android:textColorHint="#94A3B8"
+                app:boxBackgroundColor="#0F172A"
+                app:boxStrokeColor="#334155">
+
+                <EditText
+                    android:id="@+id/etSaldoAwalDefault"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="number"
+                    android:maxLines="1"
+                    android:textColor="#F8FAFC"
+                    android:textSize="13sp" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:hint="Nominal Terpotong Kartu Sampel (Rp)"
+                android:textColorHint="#94A3B8"
+                app:boxBackgroundColor="#0F172A"
+                app:boxStrokeColor="#334155">
+
+                <EditText
+                    android:id="@+id/etNominalTerpotongSampel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="number"
+                    android:maxLines="1"
+                    android:textColor="#F8FAFC"
+                    android:textSize="13sp" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <TextView
+                android:id="@+id/tvSisaSaldoSampel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="Sisa Saldo Kartu Sampel: otomatis (Saldo Awal - Total)"
+                android:textColor="#38BDF8"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
 
     <com.google.android.material.textfield.TextInputLayout
         style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
