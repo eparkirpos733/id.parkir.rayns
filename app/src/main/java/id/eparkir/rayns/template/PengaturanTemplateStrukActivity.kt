@@ -594,17 +594,14 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         etLabelMetodeTunai.setText(extra.labelMetodeTunai)
         etLabelMetodeQris.setText(extra.labelMetodeQris)
         etLabelMetodeUangElektronik.setText(extra.labelMetodeUangElektronik)
+
+        // Biarkan field sampel kosong agar tidak memunculkan nilai dummy saat belum diisi
         etUangTunaiSampel?.setText("")
-        etNamaMerchantQris?.setText(
-            templateStore.ambilMerchantQrisTersinkron(
-                kodeGate = etKodeGateTemplate.text?.toString().orEmpty(),
-                namaLokasi = etLabelLokasiTemplate.text?.toString().orEmpty()
-            ).ifBlank { "QRIS Parkir" }
-        )
-        etRefQrisSampel?.setText("QRIS-20261225-001")
-        etJenisKartuSampel?.setText("e-Money")
+        etNamaMerchantQris?.setText("")
+        etRefQrisSampel?.setText("")
+        etJenisKartuSampel?.setText("")
         etNomorKartuDefault.setText(extra.nomorKartuDefault)
-        etSaldoAwalDefault.setText(if (extra.saldoAwalDefault > 0L) extra.saldoAwalDefault.toString() else "50000")
+        etSaldoAwalDefault.setText(if (extra.saldoAwalDefault > 0L) extra.saldoAwalDefault.toString() else "")
         etNominalTerpotongSampel?.setText("")
 
         etNamaOperator.setText(extra.namaOperatorDefault)
@@ -645,19 +642,32 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         val totalSampel = biayaSampel + dendaSampel
 
         val uangTunaiInput = etUangTunaiSampel?.text?.toString()?.trim()?.toLongOrNull()
-        val uangDiterimaSampel = when {
-            uangTunaiInput != null && uangTunaiInput > 0L -> uangTunaiInput
-            totalSampel > 0L -> ((totalSampel / 5000L) + 1L) * 5000L
-            else -> 0L
+        val uangDiterimaSampel: Long? = if (uangTunaiInput != null && uangTunaiInput > 0L) uangTunaiInput else null
+        val kembalianSampel = if (uangDiterimaSampel != null) {
+            (uangDiterimaSampel - totalSampel).coerceAtLeast(0L)
+        } else {
+            0L
         }
-        val kembalianSampel = (uangDiterimaSampel - totalSampel).coerceAtLeast(0L)
-        tvKembalianTunaiSampel?.text = "Kembalian Sampel: Rp ${rupiahFmt.format(kembalianSampel)}"
+        tvKembalianTunaiSampel?.text = if (uangDiterimaSampel != null) {
+            "Kembalian Sampel: Rp ${rupiahFmt.format(kembalianSampel)}"
+        } else {
+            "Kembalian Sampel: -"
+        }
 
-        val saldoAwalSampel = custom.extra.saldoAwalDefault.takeIf { it > 0L } ?: 50000L
+        val saldoAwalInput = etSaldoAwalDefault.text?.toString()?.trim()?.toLongOrNull()
+        val saldoAwalSampel = (saldoAwalInput ?: custom.extra.saldoAwalDefault).coerceAtLeast(0L)
         val terpotongInput = etNominalTerpotongSampel?.text?.toString()?.trim()?.toLongOrNull()
-        val nominalTerpotong = (terpotongInput ?: totalSampel).coerceAtLeast(0L)
-        val sisaSaldoSampel = (saldoAwalSampel - nominalTerpotong).coerceAtLeast(0L)
-        tvSisaSaldoSampel?.text = "Sisa Saldo Kartu Sampel: Rp ${rupiahFmt.format(sisaSaldoSampel)}"
+        val adaPotongan = terpotongInput != null && terpotongInput > 0L
+        val sisaSaldoSampel = if (adaPotongan) {
+            (saldoAwalSampel - terpotongInput!!).coerceAtLeast(0L)
+        } else {
+            (saldoAwalSampel - totalSampel).coerceAtLeast(0L)
+        }
+        tvSisaSaldoSampel?.text = if (saldoAwalSampel > 0L || adaPotongan) {
+            "Sisa Saldo Kartu Sampel: Rp ${rupiahFmt.format(sisaSaldoSampel)}"
+        } else {
+            "Sisa Saldo Kartu Sampel: -"
+        }
 
         val metodeDefaultSync = templateStore.ambilMetodeDefaultTersinkron(userScopeKey)
         val metodeAktif = when {
@@ -670,31 +680,27 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             else -> MetodePembayaranKeluar.TUNAI
         }
 
-        val merchantQrisSampel = etNamaMerchantQris?.text?.toString()?.trim()?.ifBlank { null }
-            ?: templateStore.ambilMerchantQrisTersinkron(
-                kodeGate = custom.kodeGate,
-                namaLokasi = custom.labelLokasi
-            ).ifBlank { custom.labelLokasi.ifBlank { "E-PARKIR" } }
-        val refQrisSampel = etRefQrisSampel?.text?.toString()?.trim()?.ifBlank { "QRIS-20261225-001" }
-            ?: "QRIS-20261225-001"
+        val merchantQrisSampel = etNamaMerchantQris?.text?.toString()?.trim().orEmpty()
+        val refQrisSampel = etRefQrisSampel?.text?.toString()?.trim().orEmpty()
         val jenisKartu = etJenisKartuSampel?.text?.toString()?.trim().orEmpty()
+        val nomorKartuEfektif = buildString {
+            if (jenisKartu.isNotBlank()) append("$jenisKartu ")
+            if (custom.extra.nomorKartuDefault.isNotBlank()) append(custom.extra.nomorKartuDefault)
+        }.trim()
 
         val pembayaranSampel = when (metodeAktif) {
             MetodePembayaranKeluar.UANG_ELEKTRONIK -> DetailPembayaranKeluar(
                 metode = MetodePembayaranKeluar.UANG_ELEKTRONIK,
-                nomorKartu = buildString {
-                    if (jenisKartu.isNotBlank()) append("$jenisKartu ")
-                    append(custom.extra.nomorKartuDefault.ifBlank { "603298******1234" })
-                },
+                nomorKartu = nomorKartuEfektif,
                 saldoAwal = saldoAwalSampel,
                 saldoTersisa = sisaSaldoSampel,
-                saldoTersisaDieditManual = terpotongInput != null
+                saldoTersisaDieditManual = adaPotongan
             )
             MetodePembayaranKeluar.QRIS -> DetailPembayaranKeluar(
                 metode = MetodePembayaranKeluar.QRIS,
                 nomorReferensiQris = refQrisSampel,
                 namaMerchantQris = merchantQrisSampel,
-                qrisTersedia = true
+                qrisTersedia = merchantQrisSampel.isNotBlank() || refQrisSampel.isNotBlank()
             )
             MetodePembayaranKeluar.TUNAI -> DetailPembayaranKeluar(
                 metode = MetodePembayaranKeluar.TUNAI,
@@ -1535,10 +1541,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         tvPreviewTemplate.includeFontPadding = false
         tvPreviewTemplate.letterSpacing = 0f
         tvPreviewTemplate.setLineSpacing(4f * resources.displayMetrics.density, 1.2f)
-        tvPreviewTemplate.setTypeface(
-            Typeface.MONOSPACE,
-            if (custom.tebalBody) Typeface.BOLD else Typeface.NORMAL
-        )
+        tvPreviewTemplate.setTypeface(Typeface.MONOSPACE, Typeface.NORMAL)
     }
 
     private fun prefsList() = getSharedPreferences("eparkir_template_list_$userScopeKey", MODE_PRIVATE)
