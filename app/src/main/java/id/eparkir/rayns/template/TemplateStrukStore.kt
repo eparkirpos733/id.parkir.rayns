@@ -56,10 +56,17 @@ class TemplateStrukStore(private val context: Context) {
     ): CustomTemplateStruk {
         val raw = prefs(userKey).getString("custom_template_${template.kode}", null)
         val base = CustomTemplateStruk.dariDefault(template)
-        if (raw.isNullOrBlank()) return base
+        if (raw.isNullOrBlank()) {
+            val extraFallback = ambilExtraTemplate(template.kode, userKey)
+            return base.copy(extra = extraFallback)
+        }
         return try {
             val o = JSONObject(raw)
-            val extra = ExtraTemplateConfig.fromJson(o.optString("extraJson"))
+            val extraRaw = o.optString("extraJson").ifBlank {
+                prefs(userKey).getString("extra_template_override_${template.kode}", null)
+                    ?: prefs(userKey).getString("extra_template_${template.kode}", null)
+            }
+            val extra = ExtraTemplateConfig.fromJson(extraRaw)
             base.copy(
                 judul = o.optString("judul", base.judul),
                 labelLokasi = o.optString("labelLokasi", base.labelLokasi),
@@ -170,13 +177,15 @@ class TemplateStrukStore(private val context: Context) {
         }
         val out = ByteArrayOutputStream()
         scaled.compress(Bitmap.CompressFormat.JPEG, safeQuality, out)
+        if (scaled !== bitmap && !scaled.isRecycled) scaled.recycle()
         return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
     }
 
     fun decodeFotoGedungBitmap(base64: String?): Bitmap? {
         if (base64.isNullOrBlank()) return null
         return try {
-            val bytes = Base64.decode(base64, Base64.DEFAULT)
+            val clean = if (base64.startsWith("data:image", true)) base64.substringAfter(",", "") else base64
+            val bytes = Base64.decode(clean, Base64.DEFAULT)
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
         } catch (_: Exception) {
             null
@@ -212,6 +221,25 @@ class TemplateStrukStore(private val context: Context) {
         val raw = prefs(userKey).getString("metode_bayar_default", MetodePembayaranKeluar.TUNAI.name)
         return runCatching { MetodePembayaranKeluar.valueOf(raw.orEmpty()) }
             .getOrDefault(MetodePembayaranKeluar.TUNAI)
+    }
+
+    fun ambilLabelPembayaranOverride(
+        lokasiKey: String = "default",
+        userKey: String = getCurrentUserKey()
+    ): Map<MetodePembayaranKeluar, String> {
+        val safeLokasi = lokasiKey.trim().ifBlank { "default" }
+        val raw = prefs(userKey).getString("label_pembayaran_override_$safeLokasi", null) ?: return emptyMap()
+        return try {
+            val obj = JSONObject(raw)
+            buildMap {
+                MetodePembayaranKeluar.entries.forEach { metode ->
+                    val label = obj.optString(metode.name, "").trim()
+                    if (label.isNotBlank()) put(metode, label)
+                }
+            }
+        } catch (_: Exception) {
+            emptyMap()
+        }
     }
 
     fun simpanSinkronisasiPembayaran(
