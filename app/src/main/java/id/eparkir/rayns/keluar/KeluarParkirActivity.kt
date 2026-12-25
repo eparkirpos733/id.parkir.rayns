@@ -292,7 +292,7 @@ class KeluarParkirActivity : AppCompatActivity() {
                             tarifAwal = updated.tarifAwal,
                             tarifPerJam = updated.tarifPerJam,
                             biayaParkir = updated.totalBiaya,
-                            totalBiaya = updated.totalBiaya
+                            totalBiaya = (updated.totalBiaya + stateKeluar.biayaDenda).coerceAtLeast(0L)
                         )
                         tampilkanRingkasan(updated)
                         hitungKembalianTunai()
@@ -921,7 +921,7 @@ class KeluarParkirActivity : AppCompatActivity() {
             tarifAwal = ringkasanBaru.tarifAwal,
             tarifPerJam = ringkasanBaru.tarifPerJam,
             biayaParkir = ringkasanBaru.totalBiaya,
-            totalBiaya = ringkasanBaru.totalBiaya
+            totalBiaya = (ringkasanBaru.totalBiaya + stateKeluar.biayaDenda).coerceAtLeast(0L)
         )
         bayarKartuDieditManual = false
         sisaSaldoKartuDieditManual = false
@@ -1179,6 +1179,7 @@ class KeluarParkirActivity : AppCompatActivity() {
     }
 
     private fun bersihkanBitmapFotoPlatKeluar() {
+        binding.ivPreviewFotoPlatKeluar.setImageDrawable(null)
         val lama = bitmapFotoPlatKeluarTerakhir
         bitmapFotoPlatKeluarTerakhir = null
         if (lama != null && !lama.isRecycled) {
@@ -1226,6 +1227,8 @@ class KeluarParkirActivity : AppCompatActivity() {
         } else if (bmpAsli != null) {
             bersihkanBitmapFotoPlatKeluar()
             bitmapFotoPlatKeluarTerakhir = bmpAsli
+            binding.containerBingkaiPlatKeluar.visibility = View.VISIBLE
+            binding.ivPreviewFotoPlatKeluar.setImageBitmap(bmpAsli)
         }
 
         perbaruiStatusHalamanAktif("Status: Membaca plat nomor dari area crop...")
