@@ -32,7 +32,6 @@ data class GayaBarisHeader(
 )
 
 data class ExtraTemplateConfig(
-    // Visibilitas Blok Utama (Switch On/Off untuk semua template)
     val tampilkanJudul: Boolean = true,
     val tampilkanLokasi: Boolean = true,
     val tampilkanAlamat: Boolean = true,
@@ -44,7 +43,6 @@ data class ExtraTemplateConfig(
     val tampilkanFooter: Boolean = true,
     val rataFooter: PerataanTeksStruk = PerataanTeksStruk.CENTER,
 
-    // Ukuran Font & Tebal per Kolom (Header s.d. Sub-Judul)
     val fontJudul: Int? = null,
     val tebalJudul: Boolean? = null,
     val fontSubHeader: Int? = null,
@@ -56,7 +54,6 @@ data class ExtraTemplateConfig(
     val fontSubJudul: Int? = null,
     val tebalSubJudul: Boolean? = null,
 
-    // Gate & Petugas
     val tampilkanGate: Boolean = true,
     val tampilkanGateInOut: Boolean = true,
     val labelGateMasuk: String = "Gate In",
@@ -66,7 +63,6 @@ data class ExtraTemplateConfig(
     val labelOperator: String = "Kasir",
     val namaOperatorDefault: String = "",
 
-    // Kendaraan & Waktu
     val labelKendaraan: String = "Kendaraan",
     val tampilkanPlatNomor: Boolean = true,
     val labelPlatNomor: String = "No. Polisi",
@@ -76,7 +72,6 @@ data class ExtraTemplateConfig(
     val tampilkanDurasi: Boolean = true,
     val formatJamSajaKeluar: Boolean = false,
 
-    // Tarif & Pembayaran
     val tampilkanBiayaParkir: Boolean = true,
     val labelBiayaParkir: String = "Biaya Parkir",
     val tampilkanDenda: Boolean = false,
@@ -87,7 +82,6 @@ data class ExtraTemplateConfig(
     val labelSaldoAkhir: String = "Sisa Saldo",
     val tampilkanInfoKartu: Boolean = true,
 
-    // Switch & Kolom Metode Pembayaran (Tunai, QRIS, Uang Elektronik)
     val tampilkanMetodeTunai: Boolean = true,
     val labelMetodeTunai: String = "Tunai",
     val catatanMetodeTunai: String = "",
@@ -102,7 +96,6 @@ data class ExtraTemplateConfig(
     val nomorKartuDefault: String = "",
     val saldoAwalDefault: Long = 0L,
 
-    // Tata Letak & Cetak
     val spasiSetelahHeader: Int = 1,
     val spasiFooter: Int = 2,
     val spasiBaris: Int = 1,
