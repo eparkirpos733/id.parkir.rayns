@@ -21,4 +21,16 @@ data class DataStrukKeluar(
     val catatanPajak: String = "",
     val lebarKarakter: Int = 32,
     val pembayaran: DetailPembayaranKeluar = DetailPembayaranKeluar()
-)
+) {
+    val biayaParkirAman: Long
+        get() = biayaParkir.coerceAtLeast(0L)
+
+    val biayaDendaAman: Long
+        get() = biayaDenda.coerceAtLeast(0L)
+
+    val totalTagihan: Long
+        get() = biayaParkirAman + biayaDendaAman
+
+    val lebarKarakterEfektif: Int
+        get() = if (lebarKarakter >= 40) 48 else 32
+}
