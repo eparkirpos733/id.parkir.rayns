@@ -90,6 +90,7 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
     private var metodePembayaranAktif: MetodePembayaranKeluar = MetodePembayaranKeluar.TUNAI
 
     private var terakhirAutoConnectBtMs: Long = 0L
+    private var pendingBarisCetak: List<PrinterManager.BarisCetakEscPos>? = null
     private var pendingTeksCetak: String? = null
     private var sedangMengisiForm: Boolean = false
     private var sedangMengisiTarifOtomatis: Boolean = false
@@ -116,14 +117,21 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
         val connectGranted = grants[Manifest.permission.BLUETOOTH_CONNECT] == true ||
             ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) ==
             android.content.pm.PackageManager.PERMISSION_GRANTED
+        val baris = pendingBarisCetak
         val teks = pendingTeksCetak
+        pendingBarisCetak = null
         pendingTeksCetak = null
-        if (connectGranted && teks != null) {
+        if (connectGranted && baris != null) {
+            val cfg = printerConfigStore.muat()
+            val target = cfg.alamatPerangkat.ifBlank { cfg.namaPrinter }.ifBlank { null }
+            val lebarMm = cfg.lebarKertasMm.takeIf { it > 0 } ?: 58
+            kirimBarisKePrinterBluetooth(baris, target, lebarMm)
+        } else if (connectGranted && teks != null) {
             val cfg = printerConfigStore.muat()
             val target = cfg.alamatPerangkat.ifBlank { cfg.namaPrinter }.ifBlank { null }
             val lebarMm = cfg.lebarKertasMm.takeIf { it > 0 } ?: 58
             kirimKePrinterBluetooth(teks, target, lebarMm)
-        } else if (teks != null) {
+        } else if (baris != null || teks != null) {
             binding.tvStatusDetailKeluar.text = "Status: Izin Bluetooth belum diberikan."
         }
     }
@@ -195,6 +203,9 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
         templateStore = TemplateStrukStore(this)
         refreshDropdownTemplate(pertahankanPilihanSaatIni = true)
         if (metodePembayaranAktif == MetodePembayaranKeluar.QRIS) muatGambarQrisDetail()
+        if (halamanAktif == HalamanDetail.TIGA_PREVIEW) {
+            binding.tvPreviewStrukDetail.text = bangunStrukTerformat().first
+        }
         siapkanKoneksiBluetoothOtomatis()
     }
 
@@ -595,7 +606,7 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
                 perbaruiInfoHalamanSatu()
                 if (metodePembayaranAktif == MetodePembayaranKeluar.QRIS) muatGambarQrisDetail()
                 if (halamanAktif == HalamanDetail.TIGA_PREVIEW) {
-                    binding.tvPreviewStrukDetail.text = bangunTeksPreviewStruk()
+                    binding.tvPreviewStrukDetail.text = bangunStrukTerformat().first
                 }
             }
         }
@@ -793,22 +804,7 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
                     OpsiTemplateDetail(
                         labelTampilan = item.namaTemplate,
                         jenisEnum = jenis,
-                        custom = CustomTemplateStruk(
-                            template = jenis,
-                            judul = item.judul.ifBlank { jenis.judulDefault },
-                            labelLokasi = item.labelLokasi.ifBlank { jenis.labelLokasiDefault },
-                            alamatGedung = item.alamatGedung,
-                            kodeGate = kodeGateItem,
-                            labelTiket = labelTiketItem,
-                            prefixTiket = prefixTiketItem,
-                            modeGenerateTiket = modeTiketItem,
-                            catatanTambahan = item.catatanTambahan,
-                            fotoGedungBase64 = item.fotoGedungBase64,
-                            footer = item.footer.ifBlank { jenis.footerDefault },
-                            rataJudul = item.rataJudul,
-                            rataLabelLokasi = item.rataLabelLokasi,
-                            rataAlamat = item.rataAlamat
-                        )
+                        custom = item.toCustomTemplateStruk()
                     )
                 )
             }
@@ -854,7 +850,7 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
             templateTerpilih = dipilih.jenisEnum
             templateStore.simpanTemplateAktif(dipilih.jenisEnum)
             if (halamanAktif == HalamanDetail.TIGA_PREVIEW) {
-                binding.tvPreviewStrukDetail.text = bangunTeksPreviewStruk()
+                binding.tvPreviewStrukDetail.text = bangunStrukTerformat().first
             }
         }
     }
@@ -975,7 +971,7 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
         binding.tvInfoStatusKeluarDetail.text = "Alamat: ${alamatLokasi.ifBlank { "-" }}"
     }
 
-    private fun bangunTeksPreviewStruk(): String {
+    private fun bangunStrukTerformat(): Pair<String, List<PrinterManager.BarisCetakEscPos>> {
         val platTerbaru = binding.etPlatKeluarDetail.text?.toString()?.trim()?.uppercase().orEmpty().ifBlank { platNomor }
         val jenisTerbaru = if (binding.rbMobilKeluarDetail.isChecked) "Mobil" else "Motor"
         val masukTerbaru = binding.etWaktuMasukKeluarDetail.text?.toString()?.trim().orEmpty().ifBlank { waktuMasuk }
@@ -988,7 +984,8 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
         templateTerpilih = opsiDipakai.jenisEnum
         val customTemplate = opsiDipakai.custom
         val printerCfg = printerConfigStore.muat()
-        val lebarKarakter = if (printerCfg.lebarKertasMm >= 80) 42 else 32
+        val lebarMm = printerCfg.lebarKertasMm.takeIf { it > 0 } ?: 58
+        val lebarKarakter = if (lebarMm >= 80) 48 else 32
 
         val labelTiketEfektif = customTemplate.labelTiket.trim().ifBlank { templateTerpilih.labelTiketDefault }
         val kodeMentah = store.ambilKodeBarcode(transaksiId).ifBlank { transaksiId }
@@ -1008,15 +1005,28 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
             waktuKeluar = keluarTerbaru,
             durasiTeks = durasiTerbaru,
             biayaParkir = tarifTerbaru,
+            biayaDenda = 0L,
             catatanPajak = customTemplate.catatanTambahan,
             lebarKarakter = lebarKarakter,
             pembayaran = detailBayar
         )
-        return formatter.format(customTemplate, dataStruk)
+        val barisFormatted = formatter.formatDenganGaya(customTemplate, dataStruk)
+        val teks = barisFormatted.joinToString("\n") { it.teks }
+        val barisEscPos = barisFormatted.map { PrinterManager.BarisCetakEscPos(it.teks, it.bold) }
+        return teks to barisEscPos
     }
 
+    private fun bangunTeksPreviewStruk(): String = bangunStrukTerformat().first
+
     private fun cetakStrukDetail(teksStruk: String) {
-        val bersih = teksStruk.ifBlank { bangunTeksPreviewStruk() }
+        val (teksBuilt, barisBuilt) = bangunStrukTerformat()
+        val bersih = teksStruk.ifBlank { teksBuilt }
+        val baris = if (teksStruk.isBlank() || teksStruk == teksBuilt) {
+            barisBuilt
+        } else {
+            bersih.lines().map { PrinterManager.BarisCetakEscPos(it, bold = false) }
+        }
+
         val cfg = printerConfigStore.muat()
         val jalur = cfg.metodeKoneksi.trim().uppercase()
         val target = cfg.alamatPerangkat.ifBlank { cfg.namaPrinter }.ifBlank { null }
@@ -1029,15 +1039,16 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
                 val needed = listOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN)
                     .filter { ContextCompat.checkSelfPermission(this, it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
                 if (needed.isNotEmpty()) {
+                    pendingBarisCetak = baris
                     pendingTeksCetak = bersih
                     bluetoothPermissionLauncher.launch(needed.toTypedArray())
                     return
                 }
             }
-            kirimKePrinterBluetooth(bersih, target, lebarMm)
+            kirimBarisKePrinterBluetooth(baris, target, lebarMm)
         } else {
-            printerManager.cetakTeksMentahViaUsb(
-                teksStruk = bersih,
+            printerManager.cetakBarisViaUsb(
+                barisList = baris,
                 namaPrinterDefault = cfg.namaPrinter.ifBlank { "USB Printer" },
                 lebarKertasMm = lebarMm,
                 onSukses = { nama -> runOnUiThread { binding.tvStatusDetailKeluar.text = "Status: Struk $platNomor tercetak ke USB ($nama)." } },
@@ -1046,9 +1057,13 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
         }
     }
 
-    private fun kirimKePrinterBluetooth(teksStruk: String, target: String? = null, lebarMm: Int = 58) {
-        printerManager.cetakTeksMentahViaBluetooth(
-            teksStruk = teksStruk,
+    private fun kirimBarisKePrinterBluetooth(
+        barisList: List<PrinterManager.BarisCetakEscPos>,
+        target: String? = null,
+        lebarMm: Int = 58
+    ) {
+        printerManager.cetakBarisViaBluetooth(
+            barisList = barisList,
             namaPerangkatTujuan = target,
             lebarKertasMm = lebarMm,
             onSukses = { nama -> runOnUiThread { binding.tvStatusDetailKeluar.text = "Status: Struk $platNomor tercetak ke BT ($nama)." } },
@@ -1063,11 +1078,18 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
         )
     }
 
+    private fun kirimKePrinterBluetooth(teksStruk: String, target: String? = null, lebarMm: Int = 58) {
+        val baris = teksStruk.lines().map { PrinterManager.BarisCetakEscPos(it, bold = false) }
+        kirimBarisKePrinterBluetooth(baris, target, lebarMm)
+    }
+
     private fun bukaBottomSheetPrinterDetailKeluar() {
-        val teks = binding.tvPreviewStrukDetail.text?.toString().orEmpty().ifBlank { bangunTeksPreviewStruk() }
+        val (teksBuilt, barisBuilt) = bangunStrukTerformat()
+        val teks = binding.tvPreviewStrukDetail.text?.toString().orEmpty().ifBlank { teksBuilt }
         PrinterBottomSheetDialog(
             teksStruk = teks,
             labelKonteks = "Detail Keluar",
+            barisTerformat = barisBuilt,
             onHasilCetak = { pesan -> binding.tvStatusDetailKeluar.text = "Status: $pesan" }
         ).show(supportFragmentManager, "printer_sheet_detail_keluar")
     }
@@ -1080,7 +1102,7 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
         }
         binding.btnCetakStrukKeluar.setOnClickListener {
             val labelDipakai = ambilOpsiTemplateTerpilih().labelTampilan
-            binding.tvPreviewStrukDetail.text = bangunTeksPreviewStruk()
+            binding.tvPreviewStrukDetail.text = bangunStrukTerformat().first
             tampilkanHalaman(HalamanDetail.TIGA_PREVIEW)
             binding.tvStatusDetailKeluar.text = "Status: Preview struk siap ($labelDipakai). Tekan Cetak Sekarang untuk mencetak."
         }
@@ -1092,7 +1114,7 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
         binding.btnSimpanEditKeluar.setOnClickListener { simpanPerubahanKeluar() }
         binding.btnPreviewStrukEdit.setOnClickListener {
             val labelDipakai = ambilOpsiTemplateTerpilih().labelTampilan
-            binding.tvPreviewStrukDetail.text = bangunTeksPreviewStruk()
+            binding.tvPreviewStrukDetail.text = bangunStrukTerformat().first
             tampilkanHalaman(HalamanDetail.TIGA_PREVIEW)
             binding.tvStatusDetailKeluar.text = "Status: Menampilkan preview struk ($labelDipakai)."
         }
