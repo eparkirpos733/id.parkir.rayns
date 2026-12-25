@@ -26,6 +26,7 @@ import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.switchmaterial.SwitchMaterial
+import com.google.android.material.tabs.TabLayout
 import com.google.android.material.textfield.TextInputLayout
 import id.eparkir.rayns.BaseActivity
 import id.eparkir.rayns.PosHeaderController
@@ -196,6 +197,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
     private var sedangMengisiForm: Boolean = false
     private var sedangTestPrint: Boolean = false
     private var sedangMenyimpan: Boolean = false
+    private var tabAktifIndex: Int = 0
     private val formatter = StrukKeluarFormatter()
     private val rupiahFmt = NumberFormat.getNumberInstance(Locale("in", "ID"))
     private val ioExecutor = Executors.newSingleThreadExecutor()
@@ -244,6 +246,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         )
 
         bindViews()
+        setupTabEditor()
         bacaIntentAwal()
         terapkanVisibilitasKolom(templateAktif)
         setupDropdowns()
@@ -284,6 +287,33 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
     override fun onDestroy() {
         ioExecutor.shutdownNow()
         super.onDestroy()
+    }
+
+    private fun setupTabEditor() {
+        val tabLayout = findViewById<TabLayout>(R.id.tabLayoutTemplate) ?: return
+        tampilkanTabEditor(tabAktifIndex)
+        tabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: TabLayout.Tab) = tampilkanTabEditor(tab.position)
+            override fun onTabUnselected(tab: TabLayout.Tab) = Unit
+            override fun onTabReselected(tab: TabLayout.Tab) = Unit
+        })
+    }
+
+    private fun tampilkanTabEditor(index: Int) {
+        tabAktifIndex = index.coerceIn(0, 4)
+        val panels = listOf(
+            findViewById<View>(R.id.tabIdentitasGate),
+            findViewById<View>(R.id.tabTiketLogo),
+            findViewById<View>(R.id.tabTampilanFont),
+            findViewById<View>(R.id.tabKolomBayar),
+            findViewById<View>(R.id.tabPreviewCetak)
+        )
+        panels.forEachIndexed { i, v -> v?.isVisible = (i == tabAktifIndex) }
+        findViewById<View>(R.id.scrollPengaturanTemplate)?.scrollTo(0, 0)
+        if (tabAktifIndex == 4) {
+            perbaruiPreviewFotoGedung()
+            perbaruiPreview(ambilCustomDariForm())
+        }
     }
 
     private fun findOptionalEditText(vararg names: String): EditText? {
@@ -342,11 +372,11 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
     }
 
     private fun terapkanInsets() {
-        val scroll = findViewById<View>(R.id.scrollPengaturanTemplate)
-        val baseLeft = scroll.paddingLeft
-        val baseRight = scroll.paddingRight
-        val baseBottom = scroll.paddingBottom
-        ViewCompat.setOnApplyWindowInsetsListener(scroll) { v, insets ->
+        val bottomBar = findViewById<View>(R.id.barAksiTemplate) ?: return
+        val baseLeft = bottomBar.paddingLeft
+        val baseRight = bottomBar.paddingRight
+        val baseBottom = bottomBar.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(bottomBar) { v, insets ->
             val nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
             v.updatePadding(
                 left = baseLeft + nav.left,
@@ -479,7 +509,6 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         val qrisAktif = swTampilkanMetodeQris.isChecked
         val emoneyAktif = swTampilkanMetodeUangElektronik.isChecked
 
-        // Card tetap terlihat agar switch ON/OFF tidak ikut menghilang saat di-OFF
         cardRincianTunai?.isVisible = true
         cardRincianQris?.isVisible = true
         cardRincianUangElektronik?.isVisible = true
@@ -778,13 +807,12 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
 
     private fun cetakTestPreview() {
         if (sedangTestPrint) return
-        val teksStruk = tvPreviewTemplate.text?.toString().orEmpty()
-        if (teksStruk.isBlank()) {
+        val custom = ambilCustomDariForm()
+        val (_, barisBold) = rakitSampelDanBaris(custom)
+        if (barisBold.isEmpty()) {
             Toast.makeText(this, "Preview struk masih kosong", Toast.LENGTH_SHORT).show()
             return
         }
-        val custom = ambilCustomDariForm()
-        val (_, barisBold) = rakitSampelDanBaris(custom)
         val logoBitmap = if (custom.tampilkanLogo) {
             pendingLogoBitmap
                 ?: templateStore.decodeFotoGedungBitmap(fotoGedungBase64Edit)
