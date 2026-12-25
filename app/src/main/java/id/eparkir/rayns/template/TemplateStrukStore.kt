@@ -19,10 +19,11 @@ class TemplateStrukStore(private val context: Context) {
     private val random = SecureRandom()
 
     fun getCurrentUserKey(): String {
-        val sessionPrefs = appContext.getSharedPreferences("eparkir_session", Context.MODE_PRIVATE)
-        val raw = sessionPrefs.getString("user_key", null)
-            ?: sessionPrefs.getString("username", null)
+        val sessionPrefs = appContext.getSharedPreferences("eparkir_auth_session", Context.MODE_PRIVATE)
+        val raw = sessionPrefs.getString("uid", null)
             ?: sessionPrefs.getString("email", null)
+            ?: appContext.getSharedPreferences("eparkir_session", Context.MODE_PRIVATE)
+                .getString("user_key", null)
             ?: "guest"
         return raw.trim()
             .lowercase(Locale.ROOT)
@@ -190,11 +191,19 @@ class TemplateStrukStore(private val context: Context) {
         namaLokasi: String = "",
         userKey: String = getCurrentUserKey()
     ): String {
-        val saved = prefs(userKey).getString("qris_merchant", "").orEmpty()
+        val scopedKey = if (kodeGate.isNotBlank()) "qris_merchant_${kodeGate.trim()}" else "qris_merchant"
+        val saved = prefs(userKey).getString(scopedKey, null)
+            ?: prefs(userKey).getString("qris_merchant", "").orEmpty()
         if (saved.isNotBlank()) return saved
-        val qrisCfg = runCatching { QrisConfigStore(appContext).muat() }.getOrNull()
-        return qrisCfg?.namaMerchant?.ifBlank { null }
-            ?: namaLokasi.ifBlank { kodeGate.ifBlank { "E-PARKIR" } }
+
+        val resolved = runCatching {
+            QrisConfigStore(appContext).resolveQrisConfig(kodeGate, namaLokasi)
+        }.getOrNull()
+        val merchant = resolved?.merchant.orEmpty()
+        if (merchant.isNotBlank() && !merchant.equals("QRIS Parkir", ignoreCase = true)) {
+            return merchant
+        }
+        return namaLokasi.ifBlank { kodeGate.ifBlank { merchant.ifBlank { "E-PARKIR" } } }
     }
 
     fun ambilMetodeDefaultTersinkron(userKey: String = getCurrentUserKey()): MetodePembayaranKeluar {
@@ -204,20 +213,38 @@ class TemplateStrukStore(private val context: Context) {
     }
 
     fun simpanSinkronisasiPembayaran(
+        lokasiKey: String = "default",
         metodeDefault: MetodePembayaranKeluar,
-        merchantQris: String = "",
+        namaMerchantQris: String = "",
+        labelOverride: Map<MetodePembayaranKeluar, String> = emptyMap(),
         userKey: String = getCurrentUserKey()
     ) {
-        prefs(userKey).edit()
+        val safeLokasi = lokasiKey.trim().ifBlank { "default" }
+        val editor = prefs(userKey).edit()
             .putString("metode_bayar_default", metodeDefault.name)
-            .putString("qris_merchant", merchantQris.trim())
-            .apply()
+            .putString("metode_bayar_default_$safeLokasi", metodeDefault.name)
+        if (namaMerchantQris.isNotBlank()) {
+            editor.putString("qris_merchant", namaMerchantQris.trim())
+            editor.putString("qris_merchant_$safeLokasi", namaMerchantQris.trim())
+        }
+        if (labelOverride.isNotEmpty()) {
+            val obj = JSONObject()
+            labelOverride.forEach { (metode, label) ->
+                if (label.isNotBlank()) obj.put(metode.name, label.trim())
+            }
+            editor.putString("label_pembayaran_override_$safeLokasi", obj.toString())
+        }
+        editor.apply()
     }
 
-    fun generateKodeTiket(prefix: String, mode: String, panjangAcak: Int = 6): String {
-        val p = normalisasiPrefixTiket(prefix, "TKT")
+    fun generateKodeTiket(
+        prefixRaw: String,
+        modeRaw: String,
+        panjangAcak: Int = 6
+    ): String {
+        val p = normalisasiPrefixTiket(prefixRaw, "TKT")
         val n = panjangAcak.coerceIn(4, 10)
-        val suffix = if (normalisasiModeTiket(mode) == "ANGKA") {
+        val suffix = if (normalisasiModeTiket(modeRaw) == "ANGKA") {
             val max = 10.0.pow(n).toInt().coerceAtLeast(1000)
             String.format(Locale.ROOT, "%0${n}d", random.nextInt(max))
         } else {
