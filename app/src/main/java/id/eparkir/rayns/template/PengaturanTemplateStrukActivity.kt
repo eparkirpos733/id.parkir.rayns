@@ -157,6 +157,8 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
     private lateinit var swTebalHeader: SwitchMaterial
     private lateinit var swTebalBody: SwitchMaterial
     private lateinit var swTampilkanGaris: SwitchMaterial
+    private var swGarisSetelahLokasi: SwitchMaterial? = null
+    private var swGarisSetelahDurasi: SwitchMaterial? = null
 
     private lateinit var actvPilihTemplate: AutoCompleteTextView
     private lateinit var actvRataJudul: AutoCompleteTextView
@@ -454,6 +456,8 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         swTebalHeader = findViewById(R.id.swTebalHeader)
         swTebalBody = findViewById(R.id.swTebalBody)
         swTampilkanGaris = findViewById(R.id.swTampilkanGaris)
+        swGarisSetelahLokasi = findOptionalSwitch("swGarisSetelahLokasi")
+        swGarisSetelahDurasi = findOptionalSwitch("swGarisSetelahDurasi")
 
         actvPilihTemplate = findViewById(R.id.actvPilihTemplate)
         actvRataJudul = findViewById(R.id.actvRataJudul)
@@ -499,6 +503,32 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             etNominalTerpotongSampel?.parent?.parent as? View,
             tvSisaSaldoSampel
         ).forEach { it.isVisible = emoneyAktif }
+    }
+
+    private fun kunciWaktuPreview(idOrKode: String) = "waktu_preview_$idOrKode"
+
+    private fun simpanWaktuPreview(idOrKode: String) {
+        if (idOrKode.isBlank()) return
+        val data = listOf(
+            etTglMasuk.text.toString(), etBlnMasuk.text.toString(), etThnMasuk.text.toString(),
+            etJamMasuk.text.toString(), etMenitMasuk.text.toString(), etDetikMasuk.text.toString(),
+            etTglKeluar.text.toString(), etBlnKeluar.text.toString(), etThnKeluar.text.toString(),
+            etJamKeluar.text.toString(), etMenitKeluar.text.toString(), etDetikKeluar.text.toString()
+        ).joinToString("|")
+        prefsList().edit().putString(kunciWaktuPreview(idOrKode), data).apply()
+    }
+
+    private fun muatWaktuPreview(vararg keys: String): Boolean {
+        val raw = keys.firstNotNullOfOrNull { k ->
+            if (k.isBlank()) null else prefsList().getString(kunciWaktuPreview(k), null)
+        } ?: return false
+        val parts = raw.split("|")
+        if (parts.size != 12) return false
+        etTglMasuk.setText(parts[0]); etBlnMasuk.setText(parts[1]); etThnMasuk.setText(parts[2])
+        etJamMasuk.setText(parts[3]); etMenitMasuk.setText(parts[4]); etDetikMasuk.setText(parts[5])
+        etTglKeluar.setText(parts[6]); etBlnKeluar.setText(parts[7]); etThnKeluar.setText(parts[8])
+        etJamKeluar.setText(parts[9]); etMenitKeluar.setText(parts[10]); etDetikKeluar.setText(parts[11])
+        return true
     }
 
     private fun isiWaktuPreviewSekarang(cal: Calendar = Calendar.getInstance()) {
@@ -570,6 +600,8 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         etJumlahCopy.setText(extra.jumlahCopy.coerceIn(1, 5).toString())
         etFeedLines.setText(extra.feedLines.coerceIn(0, 10).toString())
         etKarakterGaris.setText(extra.karakterGaris.ifBlank { "-" })
+        swGarisSetelahLokasi?.isChecked = extra.garisSetelahLokasi
+        swGarisSetelahDurasi?.isChecked = extra.garisSetelahDurasi
         etSpasiFooter.setText(extra.spasiFooter.coerceIn(1, 5).toString())
         etSpasiBaris.setText(extra.spasiBaris.coerceIn(1, 3).toString())
 
@@ -595,7 +627,6 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         etLabelMetodeQris.setText(extra.labelMetodeQris)
         etLabelMetodeUangElektronik.setText(extra.labelMetodeUangElektronik)
 
-        // Biarkan field sampel kosong agar tidak memunculkan nilai dummy saat belum diisi
         etUangTunaiSampel?.setText("")
         etNamaMerchantQris?.setText("")
         etRefQrisSampel?.setText("")
@@ -975,18 +1006,25 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
 
         isiFormExtra(extraAktif)
 
-        val cal = Calendar.getInstance()
-        val tgl = String.format(Locale.ROOT, "%02d", cal.get(Calendar.DAY_OF_MONTH))
-        val bln = String.format(Locale.ROOT, "%02d", cal.get(Calendar.MONTH) + 1)
-        val thn = String.format(Locale.ROOT, "%04d", cal.get(Calendar.YEAR))
-        val jam = String.format(Locale.ROOT, "%02d", cal.get(Calendar.HOUR_OF_DAY))
-        val mnt = String.format(Locale.ROOT, "%02d", cal.get(Calendar.MINUTE))
-        val dtk = String.format(Locale.ROOT, "%02d", cal.get(Calendar.SECOND))
+        val dimuat = muatWaktuPreview(
+            itemIdEdit ?: "",
+            "override_${templateAktif.kode}",
+            templateAktif.kode
+        )
+        if (!dimuat) {
+            val cal = Calendar.getInstance()
+            val tgl = String.format(Locale.ROOT, "%02d", cal.get(Calendar.DAY_OF_MONTH))
+            val bln = String.format(Locale.ROOT, "%02d", cal.get(Calendar.MONTH) + 1)
+            val thn = String.format(Locale.ROOT, "%04d", cal.get(Calendar.YEAR))
+            val jam = String.format(Locale.ROOT, "%02d", cal.get(Calendar.HOUR_OF_DAY))
+            val mnt = String.format(Locale.ROOT, "%02d", cal.get(Calendar.MINUTE))
+            val dtk = String.format(Locale.ROOT, "%02d", cal.get(Calendar.SECOND))
 
-        etTglMasuk.setText(tgl); etBlnMasuk.setText(bln); etThnMasuk.setText(thn)
-        etJamMasuk.setText(jam); etMenitMasuk.setText(mnt); etDetikMasuk.setText(dtk)
-        etTglKeluar.setText(tgl); etBlnKeluar.setText(bln); etThnKeluar.setText(thn)
-        etJamKeluar.setText(jam); etMenitKeluar.setText(mnt); etDetikKeluar.setText(dtk)
+            etTglMasuk.setText(tgl); etBlnMasuk.setText(bln); etThnMasuk.setText(thn)
+            etJamMasuk.setText(jam); etMenitMasuk.setText(mnt); etDetikMasuk.setText(dtk)
+            etTglKeluar.setText(tgl); etBlnKeluar.setText(bln); etThnKeluar.setText(thn)
+            etJamKeluar.setText(jam); etMenitKeluar.setText(mnt); etDetikKeluar.setText(dtk)
+        }
 
         sedangMengisiForm = false
     }
@@ -1067,6 +1105,19 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
                 actvRataFooter?.setText(rataFooter.label, false)
                 actvModeTiketTemplate.setText(modeTiketAktif, false)
                 isiFormExtra(extraAktif)
+                if (!muatWaktuPreview("override_${dipilih.kode}", dipilih.kode)) {
+                    val cal = Calendar.getInstance()
+                    val tgl = String.format(Locale.ROOT, "%02d", cal.get(Calendar.DAY_OF_MONTH))
+                    val bln = String.format(Locale.ROOT, "%02d", cal.get(Calendar.MONTH) + 1)
+                    val thn = String.format(Locale.ROOT, "%04d", cal.get(Calendar.YEAR))
+                    val jam = String.format(Locale.ROOT, "%02d", cal.get(Calendar.HOUR_OF_DAY))
+                    val mnt = String.format(Locale.ROOT, "%02d", cal.get(Calendar.MINUTE))
+                    val dtk = String.format(Locale.ROOT, "%02d", cal.get(Calendar.SECOND))
+                    etTglMasuk.setText(tgl); etBlnMasuk.setText(bln); etThnMasuk.setText(thn)
+                    etJamMasuk.setText(jam); etMenitMasuk.setText(mnt); etDetikMasuk.setText(dtk)
+                    etTglKeluar.setText(tgl); etBlnKeluar.setText(bln); etThnKeluar.setText(thn)
+                    etJamKeluar.setText(jam); etMenitKeluar.setText(mnt); etDetikKeluar.setText(dtk)
+                }
                 sedangMengisiForm = false
 
                 perbaruiPreviewFotoGedung()
@@ -1179,7 +1230,14 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             override fun afterTextChanged(s: Editable?) = Unit
         })
 
-        listOf(swTampilkanLogo, swTebalHeader, swTebalBody, swTampilkanGaris).forEach { sw ->
+        listOfNotNull(
+            swTampilkanLogo,
+            swTebalHeader,
+            swTebalBody,
+            swTampilkanGaris,
+            swGarisSetelahLokasi,
+            swGarisSetelahDurasi
+        ).forEach { sw ->
             sw.setOnCheckedChangeListener { _, _ ->
                 if (!sedangMengisiForm) {
                     perbaruiPreviewFotoGedung()
@@ -1232,6 +1290,10 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         templateStore.resetTemplateKeDefault(templateAktif)
         itemIdEdit?.let { templateStore.hapusExtraTemplate(it) }
         templateStore.hapusExtraTemplate("override_${templateAktif.kode}")
+        prefsList().edit()
+            .remove(kunciWaktuPreview("override_${templateAktif.kode}"))
+            .remove(kunciWaktuPreview(templateAktif.kode))
+            .apply()
         val daftar = muatCustomItemsLokal().filterNot {
             it.jenisTemplate == templateAktif && (it.id == "override_${templateAktif.kode}" || it.id == "bawaan_${templateAktif.kode}")
         }
@@ -1336,6 +1398,8 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             jumlahCopy = copyCount,
             feedLines = feedCount,
             karakterGaris = charGaris,
+            garisSetelahLokasi = swGarisSetelahLokasi?.isChecked ?: extraAktif.garisSetelahLokasi,
+            garisSetelahDurasi = swGarisSetelahDurasi?.isChecked ?: extraAktif.garisSetelahDurasi,
             tampilkanGate = swTampilkanGateInOut.isChecked,
             tampilkanGateInOut = swTampilkanGateInOut.isChecked,
             gateKeluarDefault = gateKeluarInput,
@@ -1722,6 +1786,9 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
 
                         simpanRataFooterTersimpan(targetId, rataFooter)
                         simpanRataFooterTersimpan(templateAktif.kode, rataFooter)
+                        simpanWaktuPreview(targetId)
+                        simpanWaktuPreview("override_${templateAktif.kode}")
+                        simpanWaktuPreview(templateAktif.kode)
 
                         templateStore.simpanCustomTemplate(finalCustom)
                         templateStore.simpanExtraTemplate(targetId, finalCustom.extra)
