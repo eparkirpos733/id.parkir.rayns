@@ -112,6 +112,7 @@ class KeluarParkirActivity : AppCompatActivity() {
     private var waktuKeluarManualMillis: Long? = null
 
     private var terakhirAutoConnectBtMs: Long = 0L
+    private var pendingBarisCetak: List<PrinterManager.BarisCetakEscPos>? = null
     private var pendingTeksCetak: String? = null
     private var pendingPlatCetak: String = ""
     private var uriFotoPlatSementara: Uri? = null
@@ -127,17 +128,24 @@ class KeluarParkirActivity : AppCompatActivity() {
         val connectGranted = grants[Manifest.permission.BLUETOOTH_CONNECT] == true ||
             ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) ==
             PackageManager.PERMISSION_GRANTED
+        val baris = pendingBarisCetak
         val teks = pendingTeksCetak
         val plat = pendingPlatCetak
+        pendingBarisCetak = null
         pendingTeksCetak = null
         pendingPlatCetak = ""
 
-        if (connectGranted && teks != null) {
+        if (connectGranted && baris != null) {
+            val cfg = printerConfigStore.muat()
+            val target = cfg.alamatPerangkat.ifBlank { cfg.namaPrinter }.ifBlank { null }
+            val lebarMm = cfg.lebarKertasMm.takeIf { it > 0 } ?: 58
+            kirimBarisKePrinterBluetooth(baris, plat, target, lebarMm)
+        } else if (connectGranted && teks != null) {
             val cfg = printerConfigStore.muat()
             val target = cfg.alamatPerangkat.ifBlank { cfg.namaPrinter }.ifBlank { null }
             val lebarMm = cfg.lebarKertasMm.takeIf { it > 0 } ?: 58
             kirimKePrinterBluetooth(teks, plat, target, lebarMm)
-        } else if (teks != null) {
+        } else if (baris != null || teks != null) {
             binding.tvStatusKeluar.text = "Status: Struk tampil, namun izin Bluetooth belum diberikan."
         }
     }
@@ -450,22 +458,7 @@ class KeluarParkirActivity : AppCompatActivity() {
                     OpsiTemplateDropdown(
                         labelTampilan = item.namaTemplate,
                         jenisEnum = jenis,
-                        custom = CustomTemplateStruk(
-                            template = jenis,
-                            judul = item.judul.ifBlank { jenis.judulDefault },
-                            labelLokasi = item.labelLokasi.ifBlank { jenis.labelLokasiDefault },
-                            alamatGedung = item.alamatGedung,
-                            kodeGate = kodeGateItem,
-                            labelTiket = labelTiketItem,
-                            prefixTiket = prefixTiketItem,
-                            modeGenerateTiket = modeTiketItem,
-                            catatanTambahan = item.catatanTambahan,
-                            fotoGedungBase64 = item.fotoGedungBase64,
-                            footer = item.footer.ifBlank { jenis.footerDefault },
-                            rataJudul = item.rataJudul,
-                            rataLabelLokasi = item.rataLabelLokasi,
-                            rataAlamat = item.rataAlamat
-                        )
+                        custom = item.toCustomTemplateStruk()
                     )
                 )
             }
@@ -785,16 +778,26 @@ class KeluarParkirActivity : AppCompatActivity() {
     }
 
     private fun bukaBottomSheetPrinterKeluar() {
+        val (teksBuilt, barisBuilt) = ringkasanAktif?.let {
+            susunStrukTerformatDariState(
+                it,
+                susunDetailPembayaranSaatIni(it.totalBiaya),
+                ambilOpsiTemplateTerpilih().jenisEnum,
+                ambilOpsiTemplateTerpilih().custom
+            )
+        } ?: run {
+            val fallback = stateKeluar.strukSiapCetak.ifBlank {
+                binding.etPreviewStrukKeluar.text?.toString().orEmpty()
+            }
+            fallback to fallback.lines().map { PrinterManager.BarisCetakEscPos(it, bold = false) }
+        }
         val teks = binding.etPreviewStrukKeluar.text?.toString().orEmpty()
             .ifBlank { stateKeluar.strukSiapCetak }
-            .ifBlank {
-                ringkasanAktif?.let {
-                    susunStrukFallback(it, susunDetailPembayaranSaatIni(it.totalBiaya), it.totalBiaya, 0L)
-                }.orEmpty()
-            }
+            .ifBlank { teksBuilt }
         PrinterBottomSheetDialog(
             teksStruk = teks,
             labelKonteks = "Gate Keluar",
+            barisTerformat = barisBuilt,
             onHasilCetak = { pesan -> binding.tvStatusKeluar.text = "Status: $pesan" }
         ).show(supportFragmentManager, "printer_sheet_keluar")
     }
@@ -834,14 +837,15 @@ class KeluarParkirActivity : AppCompatActivity() {
         )
     }
 
-    private fun susunTeksStrukDariState(
+    private fun susunStrukTerformatDariState(
         ringkasan: RingkasanKeluar,
         detailBayar: DetailPembayaranKeluar,
         templateAktif: TemplateStrukKeluar,
         customOverride: CustomTemplateStruk? = null
-    ): String {
+    ): Pair<String, List<PrinterManager.BarisCetakEscPos>> {
         val customTemplate = customOverride ?: templateStrukStore.ambilCustomTemplate(templateAktif)
-        val lebarKarakter = if (printerConfigStore.muat().lebarKertasMm >= 80) 42 else 32
+        val lebarMm = printerConfigStore.muat().lebarKertasMm.takeIf { it > 0 } ?: 58
+        val lebarKarakter = if (lebarMm >= 80) 48 else 32
         val idTiket = ringkasan.tiket.id
         val lokasiStr = namaLokasiAktif.ifBlank { keluarStore.ambilNamaLokasi(idTiket) }
         val gateStr = kodeGateAktif.ifBlank { keluarStore.ambilKodeGate(idTiket) }
@@ -867,10 +871,21 @@ class KeluarParkirActivity : AppCompatActivity() {
             lebarKarakter = lebarKarakter,
             pembayaran = detailBayar
         )
-        return strukFormatter.format(customTemplate, dataStruk).ifBlank {
+        val barisFormatted = strukFormatter.formatDenganGaya(customTemplate, dataStruk)
+        val teks = barisFormatted.joinToString("\n") { it.teks }.ifBlank {
             susunStrukFallback(ringkasan, detailBayar, detailBayar.uangDiterima ?: ringkasan.totalBiaya, detailBayar.kembalian)
         }
+        val barisEscPos = barisFormatted.map { PrinterManager.BarisCetakEscPos(it.teks, it.bold) }
+            .ifEmpty { teks.lines().map { PrinterManager.BarisCetakEscPos(it, bold = false) } }
+        return teks to barisEscPos
     }
+
+    private fun susunTeksStrukDariState(
+        ringkasan: RingkasanKeluar,
+        detailBayar: DetailPembayaranKeluar,
+        templateAktif: TemplateStrukKeluar,
+        customOverride: CustomTemplateStruk? = null
+    ): String = susunStrukTerformatDariState(ringkasan, detailBayar, templateAktif, customOverride).first
 
     private fun muatUlangPreviewStruk(ringkasan: RingkasanKeluar, paksaTimpaManual: Boolean) {
         if (previewDieditManual && !paksaTimpaManual) return
@@ -1081,9 +1096,15 @@ class KeluarParkirActivity : AppCompatActivity() {
 
                         val opsiDipakai = ambilOpsiTemplateTerpilih()
                         val detailBayarBaru = susunDetailPembayaranSaatIni(hasil.totalBiaya)
-                        val teksStruk = if (pakaiTeksPreview) teksPreviewManual else susunTeksStrukDariState(
+                        val (teksBuilt, barisBuilt) = susunStrukTerformatDariState(
                             hasil, detailBayarBaru, opsiDipakai.jenisEnum, opsiDipakai.custom
                         )
+                        val teksStruk = if (pakaiTeksPreview) teksPreviewManual else teksBuilt
+                        val barisStruk = if (pakaiTeksPreview) {
+                            teksPreviewManual.lines().map { PrinterManager.BarisCetakEscPos(it, bold = false) }
+                        } else {
+                            barisBuilt
+                        }
 
                         val session = keluarStore.getOperatorSession()
                         val gateEfektif = kodeGateAktif.ifBlank { keluarStore.ambilKodeGate(hasil.tiket.id) }
@@ -1164,7 +1185,7 @@ class KeluarParkirActivity : AppCompatActivity() {
                             binding.tvStatusKeluar.text =
                                 "Status: Kendaraan ${hasil.tiket.platNomor} keluar (Rp ${rupiahFmt.format(hasil.totalBiaya)}). Mengirim ke printer..."
 
-                            kirimStrukKePrinterKonfigurasi(teksStruk, hasil.tiket.platNomor)
+                            kirimBarisKePrinterKonfigurasi(barisStruk, teksStruk, hasil.tiket.platNomor)
                         }
                     }
                 },
@@ -1312,7 +1333,11 @@ class KeluarParkirActivity : AppCompatActivity() {
             "Status: Tiket ${ringkasan.tiket.platNomor} ditemukan. Silakan periksa/edit jam masuk & keluar, pembayaran & preview struk."
     }
 
-    private fun kirimStrukKePrinterKonfigurasi(teksStruk: String, platNomor: String) {
+    private fun kirimBarisKePrinterKonfigurasi(
+        barisList: List<PrinterManager.BarisCetakEscPos>,
+        teksStruk: String,
+        platNomor: String
+    ) {
         val cfg = printerConfigStore.muat()
         val jalur = cfg.metodeKoneksi.trim().uppercase()
         val target = cfg.alamatPerangkat.ifBlank { cfg.namaPrinter }.ifBlank { null }
@@ -1323,16 +1348,17 @@ class KeluarParkirActivity : AppCompatActivity() {
                 val needed = listOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN)
                     .filter { ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED }
                 if (needed.isNotEmpty()) {
+                    pendingBarisCetak = barisList
                     pendingTeksCetak = teksStruk
                     pendingPlatCetak = platNomor
                     bluetoothPermissionLauncher.launch(needed.toTypedArray())
                     return
                 }
             }
-            kirimKePrinterBluetooth(teksStruk, platNomor, target, lebarMm)
+            kirimBarisKePrinterBluetooth(barisList, platNomor, target, lebarMm)
         } else {
-            printerManager.cetakTeksMentahViaUsb(
-                teksStruk = teksStruk,
+            printerManager.cetakBarisViaUsb(
+                barisList = barisList,
                 namaPrinterDefault = cfg.namaPrinter.ifBlank { "USB Printer" },
                 lebarKertasMm = lebarMm,
                 onSukses = { namaPrinter -> runOnUiThread { binding.tvStatusKeluar.text = "Status: Struk keluar $platNomor tercetak ke USB ($namaPrinter)" } },
@@ -1341,14 +1367,14 @@ class KeluarParkirActivity : AppCompatActivity() {
         }
     }
 
-    private fun kirimKePrinterBluetooth(
-        teksStruk: String,
+    private fun kirimBarisKePrinterBluetooth(
+        barisList: List<PrinterManager.BarisCetakEscPos>,
         platNomor: String,
         target: String? = null,
         lebarMm: Int = 58
     ) {
-        printerManager.cetakTeksMentahViaBluetooth(
-            teksStruk = teksStruk,
+        printerManager.cetakBarisViaBluetooth(
+            barisList = barisList,
             namaPerangkatTujuan = target,
             lebarKertasMm = lebarMm,
             onSukses = { namaPrinter -> runOnUiThread { binding.tvStatusKeluar.text = "Status: Struk keluar $platNomor tercetak ke BT ($namaPrinter)" } },
@@ -1361,6 +1387,16 @@ class KeluarParkirActivity : AppCompatActivity() {
                 }
             }
         )
+    }
+
+    private fun kirimKePrinterBluetooth(
+        teksStruk: String,
+        platNomor: String,
+        target: String? = null,
+        lebarMm: Int = 58
+    ) {
+        val baris = teksStruk.lines().map { PrinterManager.BarisCetakEscPos(it, bold = false) }
+        kirimBarisKePrinterBluetooth(baris, platNomor, target, lebarMm)
     }
 
     private fun tampilkanRingkasan(ringkasan: RingkasanKeluar) {
