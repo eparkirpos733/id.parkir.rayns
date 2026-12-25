@@ -45,6 +45,7 @@ import java.util.Locale
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import kotlin.math.abs
 
 class PengaturanTemplateStrukActivity : BaseActivity() {
 
@@ -72,6 +73,17 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
     private lateinit var etFontHeader: EditText
     private lateinit var etFontBody: EditText
     private lateinit var etFooterTemplate: EditText
+
+    private var etFontJudul: EditText? = null
+    private var swTebalJudul: SwitchMaterial? = null
+    private var etFontSubHeader: EditText? = null
+    private var swTebalSubHeader: SwitchMaterial? = null
+    private var etFontLokasi: EditText? = null
+    private var swTebalLokasi: SwitchMaterial? = null
+    private var etFontAlamat: EditText? = null
+    private var swTebalAlamat: SwitchMaterial? = null
+    private var etFontSubJudul: EditText? = null
+    private var swTebalSubJudul: SwitchMaterial? = null
 
     private lateinit var etTglMasuk: EditText
     private lateinit var etBlnMasuk: EditText
@@ -283,6 +295,17 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         return null
     }
 
+    private fun findOptionalSwitch(vararg names: String): SwitchMaterial? {
+        for (name in names) {
+            val id = resources.getIdentifier(name, "id", packageName)
+            if (id != 0) {
+                val view = findViewById<View?>(id)
+                if (view is SwitchMaterial) return view
+            }
+        }
+        return null
+    }
+
     private fun findOptionalTextView(vararg names: String): TextView? {
         for (name in names) {
             val id = resources.getIdentifier(name, "id", packageName)
@@ -347,6 +370,17 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         etFontHeader = findViewById(R.id.etFontHeader)
         etFontBody = findViewById(R.id.etFontBody)
         etFooterTemplate = findViewById(R.id.etFooterTemplate)
+
+        etFontJudul = findOptionalEditText("etFontJudul")
+        swTebalJudul = findOptionalSwitch("swTebalJudul")
+        etFontSubHeader = findOptionalEditText("etFontSubHeader")
+        swTebalSubHeader = findOptionalSwitch("swTebalSubHeader")
+        etFontLokasi = findOptionalEditText("etFontLokasi")
+        swTebalLokasi = findOptionalSwitch("swTebalLokasi")
+        etFontAlamat = findOptionalEditText("etFontAlamat")
+        swTebalAlamat = findOptionalSwitch("swTebalAlamat")
+        etFontSubJudul = findOptionalEditText("etFontSubJudul")
+        swTebalSubJudul = findOptionalSwitch("swTebalSubJudul")
 
         etTglMasuk = findViewById(R.id.etTglMasuk)
         etBlnMasuk = findViewById(R.id.etBlnMasuk)
@@ -511,6 +545,26 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         rataSubHeader = extra.rataSubHeader
         actvRataSubHeader.setText(rataSubHeader.label, false)
         actvRataFooter?.setText(rataFooter.label, false)
+
+        val baseFontHeader = templateStore.normalisasiFontSize(etFontHeader.text?.toString()?.toIntOrNull() ?: 16, 16)
+        val baseFontBody = templateStore.normalisasiFontSize(etFontBody.text?.toString()?.toIntOrNull() ?: 12, 12)
+        val baseBoldHeader = swTebalHeader.isChecked
+        val baseBoldBody = swTebalBody.isChecked
+
+        etFontJudul?.setText((extra.fontJudul ?: baseFontHeader).toString())
+        swTebalJudul?.isChecked = extra.tebalJudul ?: baseBoldHeader
+
+        etFontSubHeader?.setText((extra.fontSubHeader ?: ((baseFontHeader + baseFontBody) / 2)).toString())
+        swTebalSubHeader?.isChecked = extra.tebalSubHeader ?: baseBoldHeader
+
+        etFontLokasi?.setText((extra.fontLokasi ?: ((baseFontHeader + baseFontBody) / 2)).toString())
+        swTebalLokasi?.isChecked = extra.tebalLokasi ?: baseBoldHeader
+
+        etFontAlamat?.setText((extra.fontAlamat ?: baseFontBody).toString())
+        swTebalAlamat?.isChecked = extra.tebalAlamat ?: baseBoldBody
+
+        etFontSubJudul?.setText((extra.fontSubJudul ?: baseFontBody).toString())
+        swTebalSubJudul?.isChecked = extra.tebalSubJudul ?: true
 
         actvLebarKertas.setText(if (extra.lebarKertasMm == 80) "80" else "58", false)
         etJumlahCopy.setText(extra.jumlahCopy.coerceIn(1, 5).toString())
@@ -988,7 +1042,12 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             etNamaMerchantQris,
             etRefQrisSampel,
             etJenisKartuSampel,
-            etNominalTerpotongSampel
+            etNominalTerpotongSampel,
+            etFontJudul,
+            etFontSubHeader,
+            etFontLokasi,
+            etFontAlamat,
+            etFontSubJudul
         ).forEach { it.addTextChangedListener(watcherUmum) }
 
         etAlamatGedungTemplate.addTextChangedListener(object : TextWatcher {
@@ -1006,6 +1065,18 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
                     perbaruiPreviewFotoGedung()
                     perbaruiPreview(ambilCustomDariForm())
                 }
+            }
+        }
+
+        listOfNotNull(
+            swTebalJudul,
+            swTebalSubHeader,
+            swTebalLokasi,
+            swTebalAlamat,
+            swTebalSubJudul
+        ).forEach { sw ->
+            sw.setOnCheckedChangeListener { _, _ ->
+                if (!sedangMengisiForm) perbaruiPreview(ambilCustomDariForm())
             }
         }
 
@@ -1129,6 +1200,16 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             tampilkanSubJudul = swTampilkanSubJudul.isChecked,
             tampilkanTiket = swTampilkanTiket.isChecked,
             tampilkanFooter = swTampilkanFooter.isChecked,
+            fontJudul = etFontJudul?.text?.toString()?.trim()?.toIntOrNull()?.coerceIn(10, 28),
+            tebalJudul = swTebalJudul?.isChecked,
+            fontSubHeader = etFontSubHeader?.text?.toString()?.trim()?.toIntOrNull()?.coerceIn(10, 28),
+            tebalSubHeader = swTebalSubHeader?.isChecked,
+            fontLokasi = etFontLokasi?.text?.toString()?.trim()?.toIntOrNull()?.coerceIn(10, 28),
+            tebalLokasi = swTebalLokasi?.isChecked,
+            fontAlamat = etFontAlamat?.text?.toString()?.trim()?.toIntOrNull()?.coerceIn(10, 28),
+            tebalAlamat = swTebalAlamat?.isChecked,
+            fontSubJudul = etFontSubJudul?.text?.toString()?.trim()?.toIntOrNull()?.coerceIn(10, 28),
+            tebalSubJudul = swTebalSubJudul?.isChecked,
             spasiFooter = spasiFooter,
             spasiBaris = spasiBaris,
             lebarKertasMm = lebarMm,
@@ -1389,36 +1470,45 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         val teksFormatted = formatter.format(custom, sampel, rataFooter = rataFooter)
         val spannable = SpannableStringBuilder(teksFormatted)
         val lines = teksFormatted.lines()
-        val firstNewline = teksFormatted.indexOf('\n')
-        val headerEnd = if (firstNewline > 0) firstNewline else teksFormatted.length
 
-        val headerLinesCount = listOfNotNull(
-            custom.judul.takeIf { custom.extra.tampilkanJudul && it.isNotBlank() },
-            custom.extra.subHeader.takeIf { custom.extra.tampilkanSubHeader && it.isNotBlank() },
-            custom.labelLokasi.takeIf { custom.extra.tampilkanLokasi && it.isNotBlank() },
-            custom.alamatGedung.takeIf { custom.extra.tampilkanAlamat && it.isNotBlank() }
-        ).size.coerceAtLeast(1)
+        val gayaJudul = custom.extra.gayaJudul(custom)
+        val gayaSubHeader = custom.extra.gayaSubHeader(custom)
+        val gayaLokasi = custom.extra.gayaLokasi(custom)
+        val gayaAlamat = custom.extra.gayaAlamat(custom)
+        val gayaSubJudul = custom.extra.gayaSubJudul(custom)
 
-        var blokHeaderEnd = 0
-        var offset = 0
-        for ((idx, line) in lines.withIndex()) {
-            blokHeaderEnd = offset + line.length
-            if (idx + 1 >= headerLinesCount) break
-            offset += line.length + 1
+        fun cocokkanBaris(line: String, teks: String, rata: PerataanTeksStruk): Boolean {
+            val clean = line.trim()
+            val target = teks.trim()
+            if (clean.isEmpty() || target.isEmpty()) return false
+            if (clean == target) return true
+            val formatted = formatter.ratakanBaris(target, lebarChars, rata).trim()
+            return clean == formatted || clean.contains(target, ignoreCase = true)
         }
-        blokHeaderEnd = blokHeaderEnd.coerceIn(0, spannable.length)
 
-        if (custom.tebalHeader && blokHeaderEnd > 0) {
-            spannable.setSpan(StyleSpan(Typeface.BOLD), 0, blokHeaderEnd, 0)
-        }
-        if (headerEnd > 0) {
-            val ratioJudul = (custom.ukuranFontHeader.toFloat() / custom.ukuranFontBody.toFloat()).coerceIn(1.05f, 1.8f)
-            spannable.setSpan(RelativeSizeSpan(ratioJudul), 0, headerEnd.coerceAtMost(spannable.length), 0)
-        }
-        if (blokHeaderEnd > headerEnd) {
-            val ratioSub = ((custom.ukuranFontHeader + custom.ukuranFontBody) / 2f / custom.ukuranFontBody.toFloat())
-                .coerceIn(1.0f, 1.35f)
-            spannable.setSpan(RelativeSizeSpan(ratioSub), headerEnd, blokHeaderEnd, 0)
+        var lineStart = 0
+        for (line in lines) {
+            val lineEnd = (lineStart + line.length).coerceAtMost(spannable.length)
+            if (lineEnd > lineStart) {
+                val gaya = when {
+                    custom.extra.tampilkanJudul && cocokkanBaris(line, custom.judul, custom.rataJudul) -> gayaJudul
+                    custom.extra.tampilkanSubHeader && cocokkanBaris(line, custom.extra.subHeader, custom.extra.rataSubHeader) -> gayaSubHeader
+                    custom.extra.tampilkanLokasi && cocokkanBaris(line, custom.labelLokasi, custom.rataLabelLokasi) -> gayaLokasi
+                    custom.extra.tampilkanAlamat && cocokkanBaris(line, custom.alamatGedung, custom.rataAlamat) -> gayaAlamat
+                    custom.extra.tampilkanSubJudul && cocokkanBaris(line, custom.subJudulDokumen, custom.rataSubJudul) -> gayaSubJudul
+                    else -> null
+                }
+                if (gaya != null) {
+                    if (gaya.tebal) {
+                        spannable.setSpan(StyleSpan(Typeface.BOLD), lineStart, lineEnd, 0)
+                    }
+                    val rasio = (gaya.ukuranSp.toFloat() / custom.ukuranFontBody.toFloat()).coerceIn(0.85f, 1.8f)
+                    if (abs(rasio - 1f) > 0.02f) {
+                        spannable.setSpan(RelativeSizeSpan(rasio), lineStart, lineEnd, 0)
+                    }
+                }
+            }
+            lineStart = lineEnd + 1
         }
 
         tvPreviewTemplate.text = spannable
