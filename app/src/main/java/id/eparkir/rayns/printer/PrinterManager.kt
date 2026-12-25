@@ -53,6 +53,11 @@ data class DataStrukKeluarParkir(
 
 class PrinterManager(private val context: Context) {
 
+    data class BarisCetakEscPos(
+        val teks: String,
+        val bold: Boolean = false
+    )
+
     private val appContext: Context = context.applicationContext
     private val sppUuid: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
     private var printExecutor: ExecutorService = Executors.newCachedThreadPool()
@@ -139,9 +144,9 @@ class PrinterManager(private val context: Context) {
         }
     }
 
-    private fun lebarDotsKertas(lebarKertasMm: Int): Int = if (lebarKertasMm >= 80) 512 else 384
+    private fun lebarDotsKertas(lebarKertasMm: Int): Int = if (lebarKertasMm >= 80) 576 else 384
 
-    private fun lebarKarakterKertas(lebarKertasMm: Int): Int = if (lebarKertasMm >= 80) 42 else 32
+    private fun lebarKarakterKertas(lebarKertasMm: Int): Int = if (lebarKertasMm >= 80) 48 else 32
 
     private fun formatDurasi(masukMillis: Long, keluarMillis: Long): String {
         if (masukMillis <= 0L || keluarMillis <= masukMillis) return "0j 0m"
@@ -341,7 +346,21 @@ class PrinterManager(private val context: Context) {
         barcodeBitmap: Bitmap? = null,
         maxWidthDots: Int = 384
     ): ByteArray {
-        val teksBersih = bersihkanTeksThermal(teksStruk)
+        val baris = bersihkanTeksThermal(teksStruk).lines().map { BarisCetakEscPos(it, bold = false) }
+        return susunPayloadStrukTerformat(
+            barisList = baris,
+            logoBitmap = logoBitmap,
+            barcodeBitmap = barcodeBitmap,
+            maxWidthDots = maxWidthDots
+        )
+    }
+
+    fun susunPayloadStrukTerformat(
+        barisList: List<BarisCetakEscPos>,
+        logoBitmap: Bitmap? = null,
+        barcodeBitmap: Bitmap? = null,
+        maxWidthDots: Int = 384
+    ): ByteArray {
         val out = ByteArrayOutputStream()
         out.write(byteArrayOf(0x1B, 0x40))
 
@@ -355,8 +374,19 @@ class PrinterManager(private val context: Context) {
         }
 
         out.write(byteArrayOf(0x1B, 0x61, 0x00))
-        out.write(teksBersih.toByteArray(Charsets.US_ASCII))
-        out.write("\n".toByteArray(Charsets.US_ASCII))
+        var boldAktif = false
+        for (baris in barisList) {
+            if (baris.bold != boldAktif) {
+                out.write(byteArrayOf(0x1B, 0x45, if (baris.bold) 0x01 else 0x00))
+                boldAktif = baris.bold
+            }
+            val bersih = bersihkanTeksThermal(baris.teks)
+            out.write(bersih.toByteArray(Charsets.US_ASCII))
+            out.write("\n".toByteArray(Charsets.US_ASCII))
+        }
+        if (boldAktif) {
+            out.write(byteArrayOf(0x1B, 0x45, 0x00))
+        }
 
         if (barcodeBitmap != null) {
             val rasterBarcode = bitmapKeEscPosRaster(barcodeBitmap, maxWidthDots)
@@ -447,6 +477,44 @@ class PrinterManager(private val context: Context) {
             onSukses = onSukses,
             onGagal = onGagal
         )
+    }
+
+    fun cetakBarisViaUsb(
+        barisList: List<BarisCetakEscPos>,
+        barcodeBitmap: Bitmap? = null,
+        logoBitmap: Bitmap? = null,
+        namaPrinterDefault: String = "USB Printer",
+        lebarKertasMm: Int = 58,
+        mintaIzinUsbOtomatis: Boolean = true,
+        onSukses: (namaPrinter: String) -> Unit,
+        onGagal: (pesan: String) -> Unit
+    ) {
+        val payload = susunPayloadStrukTerformat(
+            barisList = barisList,
+            logoBitmap = logoBitmap,
+            barcodeBitmap = barcodeBitmap,
+            maxWidthDots = lebarDotsKertas(lebarKertasMm)
+        )
+        kirimPayloadUsb(payload, namaPrinterDefault, mintaIzinUsbOtomatis, onSukses, onGagal)
+    }
+
+    @SuppressLint("MissingPermission")
+    fun cetakBarisViaBluetooth(
+        barisList: List<BarisCetakEscPos>,
+        barcodeBitmap: Bitmap? = null,
+        logoBitmap: Bitmap? = null,
+        namaPerangkatTujuan: String? = null,
+        lebarKertasMm: Int = 58,
+        onSukses: (namaPrinter: String) -> Unit,
+        onGagal: (pesan: String) -> Unit
+    ) {
+        val payload = susunPayloadStrukTerformat(
+            barisList = barisList,
+            logoBitmap = logoBitmap,
+            barcodeBitmap = barcodeBitmap,
+            maxWidthDots = lebarDotsKertas(lebarKertasMm)
+        )
+        kirimPayloadBluetooth(payload, namaPerangkatTujuan, onSukses, onGagal)
     }
 
     fun cetakTeksMentahViaUsb(
