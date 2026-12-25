@@ -6,8 +6,10 @@ enum class PerataanTeksStruk(val kode: String, val label: String) {
     RIGHT("RIGHT", "Rata Kanan");
 
     companion object {
-        fun fromKode(kode: String?): PerataanTeksStruk {
-            return entries.firstOrNull { it.kode.equals(kode, ignoreCase = true) } ?: LEFT
+        fun fromKode(kode: String?, fallback: PerataanTeksStruk = CENTER): PerataanTeksStruk {
+            val clean = kode?.trim().orEmpty()
+            if (clean.isBlank()) return fallback
+            return entries.firstOrNull { it.kode.equals(clean, ignoreCase = true) } ?: fallback
         }
     }
 }
@@ -33,10 +35,10 @@ data class CustomTemplateStruk(
     val tebalBody: Boolean = false,
     val tampilkanGaris: Boolean = defaultTampilkanGaris(template),
     val footer: String = "",
-    val rataJudul: PerataanTeksStruk = PerataanTeksStruk.LEFT,
-    val rataLabelLokasi: PerataanTeksStruk = PerataanTeksStruk.LEFT,
-    val rataSubJudul: PerataanTeksStruk = PerataanTeksStruk.CENTER,
-    val rataAlamat: PerataanTeksStruk = PerataanTeksStruk.LEFT,
+    val rataJudul: PerataanTeksStruk = PerataanTeksStruk.CENTER,
+    val rataLabelLokasi: PerataanTeksStruk = PerataanTeksStruk.CENTER,
+    val rataSubJudul: PerataanTeksStruk = PerataanTeksStruk.LEFT,
+    val rataAlamat: PerataanTeksStruk = PerataanTeksStruk.CENTER,
     val extra: ExtraTemplateConfig = ExtraTemplateConfig()
 ) {
     companion object {
@@ -65,6 +67,7 @@ data class CustomTemplateStruk(
                 judul = template.judulDefault,
                 labelLokasi = template.labelLokasiDefault,
                 subJudulDokumen = "",
+                alamatGedung = "",
                 kodeGate = template.kodeGateDefault,
                 labelTiket = template.labelTiketDefault,
                 prefixTiket = template.prefixTiketDefault,
@@ -76,6 +79,10 @@ data class CustomTemplateStruk(
                 tebalBody = false,
                 tampilkanGaris = defaultTampilkanGaris(template),
                 footer = template.footerDefault,
+                rataJudul = PerataanTeksStruk.CENTER,
+                rataLabelLokasi = PerataanTeksStruk.CENTER,
+                rataSubJudul = PerataanTeksStruk.LEFT,
+                rataAlamat = PerataanTeksStruk.CENTER,
                 extra = ExtraTemplateConfig()
             )
         }
