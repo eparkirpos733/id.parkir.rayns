@@ -479,9 +479,10 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         val qrisAktif = swTampilkanMetodeQris.isChecked
         val emoneyAktif = swTampilkanMetodeUangElektronik.isChecked
 
-        cardRincianTunai?.isVisible = tunaiAktif
-        cardRincianQris?.isVisible = qrisAktif
-        cardRincianUangElektronik?.isVisible = emoneyAktif
+        // Card tetap terlihat agar switch ON/OFF tidak ikut menghilang saat di-OFF
+        cardRincianTunai?.isVisible = true
+        cardRincianQris?.isVisible = true
+        cardRincianUangElektronik?.isVisible = true
 
         listOfNotNull(
             etLabelMetodeTunai.parent?.parent as? View,
