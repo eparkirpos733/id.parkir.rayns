@@ -41,6 +41,7 @@ import id.eparkir.rayns.tarif.controller.KalkulatorTarifController
 import id.eparkir.rayns.tarif.model.AturanTarifParkir
 import id.eparkir.rayns.template.CustomTemplateStruk
 import id.eparkir.rayns.template.DataStrukKeluar
+import id.eparkir.rayns.template.ExtraTemplateConfig
 import id.eparkir.rayns.template.ItemTemplateStruk
 import id.eparkir.rayns.template.PerataanTeksStruk
 import id.eparkir.rayns.template.StrukKeluarFormatter
@@ -63,7 +64,8 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
     private data class OpsiTemplateDetail(
         val labelTampilan: String,
         val jenisEnum: TemplateStrukKeluar,
-        val custom: CustomTemplateStruk
+        val custom: CustomTemplateStruk,
+        val rataFooter: PerataanTeksStruk = PerataanTeksStruk.CENTER
     )
 
     private data class QrisFallbackData(
@@ -752,30 +754,35 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
 
     private fun bangunDaftarOpsiTemplate(): List<OpsiTemplateDetail> {
         val userKey = templateStore.getCurrentUserKey()
+        val templatePrefs = getSharedPreferences("eparkir_template_list_$userKey", MODE_PRIVATE)
+        val rawJson = templatePrefs.getString("items_$userKey", "[]").orEmpty()
+
         val hasil = mutableListOf<OpsiTemplateDetail>()
-
-        TemplateStrukKeluar.entries.forEach { enumTpl ->
-            hasil.add(
-                OpsiTemplateDetail(
-                    labelTampilan = enumTpl.labelTampilan,
-                    jenisEnum = enumTpl,
-                    custom = templateStore.ambilCustomTemplate(enumTpl)
-                )
-            )
-        }
-
-        val rawJson = getSharedPreferences("eparkir_template_list_$userKey", MODE_PRIVATE)
-            .getString("items_$userKey", "[]")
-            .orEmpty()
+        val idSudahMasuk = mutableSetOf<String>()
 
         try {
             val arr = JSONArray(rawJson)
             for (i in 0 until arr.length()) {
                 val obj = arr.optJSONObject(i) ?: continue
                 val id = obj.optString("id").trim()
-                if (id.isBlank()) continue
-                val jenis = TemplateStrukKeluar.fromKode(obj.optString("jenisKode"))
-                val namaTpl = obj.optString("namaTemplate").trim().ifBlank { jenis.labelTampilan }
+                if (id.isBlank() || !idSudahMasuk.add(id)) continue
+
+                val kodeJenis = obj.optString("jenisKode").ifBlank {
+                    obj.optString("jenisTemplate", TemplateStrukKeluar.STANDAR_POS.kode)
+                }
+                val jenis = TemplateStrukKeluar.fromKode(kodeJenis)
+
+                val extraRaw = obj.optString("extraJson").ifBlank {
+                    templateStore.ambilExtraTemplate(id, userKey).toJson()
+                }
+                val extra = ExtraTemplateConfig.fromJson(extraRaw)
+
+                val rataFooterItem = templatePrefs.getString("rata_footer_$id", null)
+                    ?.let { PerataanTeksStruk.fromKode(it) }
+                    ?: templatePrefs.getString("rata_footer_${jenis.kode}", null)
+                        ?.let { PerataanTeksStruk.fromKode(it) }
+                    ?: PerataanTeksStruk.CENTER
+
                 val kodeGateItem = obj.optString("kodeGate").trim().ifBlank { jenis.kodeGateDefault }
                 val labelTiketItem = obj.optString("labelTiket").trim().ifBlank { jenis.labelTiketDefault }
                 val prefixTiketItem = obj.optString("prefixTiket").trim().ifBlank { jenis.prefixTiketDefault }
@@ -786,9 +793,9 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
 
                 val item = ItemTemplateStruk(
                     id = id,
-                    namaTemplate = namaTpl,
+                    namaTemplate = obj.optString("namaTemplate").trim().ifBlank { jenis.labelTampilan },
                     jenisTemplate = jenis,
-                    judul = obj.optString("judul"),
+                    judul = obj.optString("judul").ifBlank { obj.optString("judulStruk") },
                     labelLokasi = obj.optString("labelLokasi"),
                     alamatGedung = obj.optString("alamatGedung"),
                     kodeGate = kodeGateItem,
@@ -797,21 +804,39 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
                     modeGenerateTiket = modeTiketItem,
                     catatanTambahan = obj.optString("catatanTambahan"),
                     fotoGedungBase64 = obj.optString("fotoGedungBase64"),
-                    footer = obj.optString("footer"),
+                    footer = obj.optString("footer").ifBlank { obj.optString("footerStruk") },
                     isDefaultItem = obj.optBoolean("isDefaultItem", false),
                     rataJudul = PerataanTeksStruk.fromKode(obj.optString("rataJudul")),
                     rataLabelLokasi = PerataanTeksStruk.fromKode(obj.optString("rataLabelLokasi")),
-                    rataAlamat = PerataanTeksStruk.fromKode(obj.optString("rataAlamat"))
+                    rataAlamat = PerataanTeksStruk.fromKode(obj.optString("rataAlamat")),
+                    extra = extra
                 )
                 hasil.add(
                     OpsiTemplateDetail(
                         labelTampilan = item.namaTemplate,
                         jenisEnum = jenis,
-                        custom = item.toCustomTemplateStruk()
+                        custom = item.toCustomTemplateStruk(),
+                        rataFooter = rataFooterItem
                     )
                 )
             }
         } catch (_: Exception) {
+        }
+
+        if (hasil.isEmpty()) {
+            TemplateStrukKeluar.entries.forEach { enumTpl ->
+                val rataFooter = templatePrefs.getString("rata_footer_${enumTpl.kode}", null)
+                    ?.let { PerataanTeksStruk.fromKode(it) }
+                    ?: PerataanTeksStruk.CENTER
+                hasil.add(
+                    OpsiTemplateDetail(
+                        labelTampilan = enumTpl.labelTampilan,
+                        jenisEnum = enumTpl,
+                        custom = templateStore.ambilCustomTemplate(enumTpl),
+                        rataFooter = rataFooter
+                    )
+                )
+            }
         }
         return hasil
     }
@@ -820,19 +845,20 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
         val daftarBaru = bangunDaftarOpsiTemplate()
         daftarOpsiTemplate = daftarBaru
 
+        val aktifStore = templateStore.ambilTemplateAktif()
         val targetLabel = if (pertahankanPilihanSaatIni) {
-            binding.actvTemplateKeluarDetail.text?.toString()?.trim().orEmpty()
-                .ifBlank { opsiTemplateTerpilih?.labelTampilan.orEmpty() }
-                .ifBlank { templateTerpilih.labelTampilan }
+            opsiTemplateTerpilih?.labelTampilan.orEmpty()
+                .ifBlank { binding.actvTemplateKeluarDetail.text?.toString()?.trim().orEmpty() }
+                .ifBlank { aktifStore.labelTampilan }
         } else {
-            templateTerpilih.labelTampilan
+            aktifStore.labelTampilan
         }
 
         val terpilih = daftarBaru.firstOrNull {
             it.labelTampilan.equals(targetLabel, ignoreCase = true) ||
                 it.jenisEnum.name.equals(targetLabel, ignoreCase = true) ||
                 it.jenisEnum.kode.equals(targetLabel, ignoreCase = true)
-        } ?: daftarBaru.firstOrNull { it.jenisEnum == templateTerpilih } ?: daftarBaru.first()
+        } ?: daftarBaru.firstOrNull { it.jenisEnum == aktifStore } ?: daftarBaru.first()
 
         opsiTemplateTerpilih = terpilih
         templateTerpilih = terpilih.jenisEnum
@@ -847,7 +873,8 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
         refreshDropdownTemplate(pertahankanPilihanSaatIni = false)
         binding.actvTemplateKeluarDetail.setOnItemClickListener { _, _, position, _ ->
             val dipilih = daftarOpsiTemplate.getOrElse(position) {
-                OpsiTemplateDetail(templateTerpilih.labelTampilan, templateTerpilih, templateStore.ambilCustomTemplate(templateTerpilih))
+                val aktif = templateStore.ambilTemplateAktif()
+                OpsiTemplateDetail(aktif.labelTampilan, aktif, templateStore.ambilCustomTemplate(aktif))
             }
             opsiTemplateTerpilih = dipilih
             templateTerpilih = dipilih.jenisEnum
@@ -987,21 +1014,32 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
         templateTerpilih = opsiDipakai.jenisEnum
         val customTemplate = opsiDipakai.custom
         val printerCfg = printerConfigStore.muat()
-        val lebarMm = printerCfg.lebarKertasMm.takeIf { it > 0 } ?: 58
-        val lebarKarakter = if (lebarMm >= 80) 48 else 32
+        val lebarKarakter = when (customTemplate.extra.lebarKertasMm) {
+            58 -> 32
+            80 -> 48
+            else -> if (printerCfg.lebarKertasMm.takeIf { it > 0 } ?: 58 >= 80) 48 else 32
+        }
+
+        // Prioritas: template terpilih -> data aktif/DB -> default
+        val lokasiEfektif = customTemplate.labelLokasi.trim().ifBlank { namaLokasi.trim() }
+        val alamatEfektif = customTemplate.alamatGedung.trim().ifBlank { alamatLokasi.trim() }
+        val gateKeluarEfektif = customTemplate.extra.gateKeluarDefault.trim()
+            .ifBlank { customTemplate.kodeGate.trim().ifBlank { kodeGate.trim().ifBlank { templateTerpilih.kodeGateDefault } } }
+        val gateMasukEfektif = customTemplate.kodeGate.trim().ifBlank { gateKeluarEfektif }
 
         val labelTiketEfektif = customTemplate.labelTiket.trim().ifBlank { templateTerpilih.labelTiketDefault }
         val kodeMentah = store.ambilKodeBarcode(transaksiId).ifBlank { transaksiId }
         val kodeTiketTerformat = formatKodeTiketDenganTemplate(kodeMentah, customTemplate)
-        val gateEfektif = kodeGate.ifBlank { customTemplate.kodeGate.ifBlank { templateTerpilih.kodeGateDefault } }
 
         val dataStruk = DataStrukKeluar(
-            namaLokasi = namaLokasi,
-            alamatLokasi = alamatLokasi.ifBlank { customTemplate.alamatGedung },
-            kodeGate = gateEfektif,
-            gateKeluar = gateEfektif,
+            namaLokasi = lokasiEfektif,
+            alamatLokasi = alamatEfektif,
+            kodeGate = gateMasukEfektif,
+            gateKeluar = gateKeluarEfektif,
+            namaOperator = customTemplate.extra.namaOperatorDefault.trim(),
             labelTiket = labelTiketEfektif,
             kodeTiket = kodeTiketTerformat,
+            labelPlatNomor = customTemplate.extra.labelPlatNomor.ifBlank { "No. Polisi" },
             platNomor = platTerbaru,
             jenisKendaraan = jenisTerbaru,
             waktuMasuk = masukTerbaru,
@@ -1013,7 +1051,11 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
             lebarKarakter = lebarKarakter,
             pembayaran = detailBayar
         )
-        val barisFormatted = formatter.formatDenganGaya(customTemplate, dataStruk)
+        val barisFormatted = formatter.formatDenganGaya(
+            customTemplate,
+            dataStruk,
+            rataFooter = opsiDipakai.rataFooter
+        )
         val teks = barisFormatted.joinToString("\n") { it.teks }
         val barisEscPos = barisFormatted.map { PrinterManager.BarisCetakEscPos(it.teks, it.bold) }
         return teks to barisEscPos
