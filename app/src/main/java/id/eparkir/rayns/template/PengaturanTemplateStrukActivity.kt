@@ -1,4 +1,4 @@
-package id.eparkir.rayns.template
+lpackage id.eparkir.rayns.template
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -990,8 +990,6 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
 
         val gateKeluarInput = etGateKeluarTemplate.text?.toString()?.trim()?.uppercase(Locale.ROOT).orEmpty()
             .ifBlank { "GATE-OUT" }
-        val platInput = etPlatNomorSampel.text?.toString()?.trim()?.uppercase(Locale.ROOT).orEmpty()
-            .ifBlank { "B 1234 XYZ" }
 
         val extraBaru = extraAktif.copy(
             tampilkanJudul = swTampilkanJudul.isChecked,
@@ -1012,7 +1010,6 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             tampilkanGate = swTampilkanGateInOut.isChecked,
             tampilkanGateInOut = swTampilkanGateInOut.isChecked,
             gateKeluarDefault = gateKeluarInput,
-            platNomorSampel = platInput,
             tampilkanOperator = swTampilkanOperator.isChecked,
             tampilkanPlatNomor = swTampilkanPlatNomor.isChecked,
             tampilkanDurasi = swTampilkanDurasi.isChecked,
