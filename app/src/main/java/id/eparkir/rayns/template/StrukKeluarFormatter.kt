@@ -211,7 +211,6 @@ class StrukKeluarFormatter {
         spasiSetelahLokasi: Int = 1
     ) {
         val extra = custom.extra
-        val judulBersih = custom.judul.trim().uppercase(Locale("id", "ID"))
 
         if (extra.tampilkanJudul && judul.isNotBlank()) {
             sb.appendLine(judul)
@@ -222,8 +221,8 @@ class StrukKeluarFormatter {
             sb.appendLine(ratakanBaris(subHeader, lebar, extra.rataSubHeader))
         }
 
-        val lokasiTampil = data.namaLokasi.trim().ifBlank { labelLokasi.trim() }
-        if (extra.tampilkanLokasi && lokasiTampil.isNotBlank() && lokasiTampil.uppercase(Locale("id", "ID")) != judulBersih) {
+        val lokasiTampil = labelLokasi.trim().ifBlank { data.namaLokasi.trim() }
+        if (extra.tampilkanLokasi && lokasiTampil.isNotBlank()) {
             sb.appendLine(formatLokasiBaris(lokasiTampil, lebar, custom.rataLabelLokasi))
         }
         if (extra.tampilkanAlamat && alamat.isNotBlank()) {
@@ -368,7 +367,8 @@ class StrukKeluarFormatter {
         val judul = if (judulRaw.isNotBlank()) ratakanBaris(judulRaw, lebar, custom.rataJudul) else ""
 
         val labelLokasi = samarkanTeksLokasi(custom.labelLokasi.trim(), samarkanLokasi)
-        val namaLokasiRaw = data.namaLokasi.trim().ifBlank { labelLokasi }
+        // Prioritas: template terpilih -> data aktif -> default
+        val namaLokasiRaw = labelLokasi.ifBlank { data.namaLokasi.trim() }
         val namaLokasiEfektif = samarkanTeksLokasi(namaLokasiRaw, samarkanLokasi)
 
         val alamatSumber = samarkanTeksLokasi(
@@ -377,9 +377,13 @@ class StrukKeluarFormatter {
         )
         val alamat = formatMultilineRataan(alamatSumber, lebar, custom.rataAlamat)
 
-        val gateMasukEfektif = if (extra.tampilkanGate) data.kodeGate.ifBlank { custom.kodeGate.ifBlank { template.kodeGateDefault } } else ""
-        val gateKeluarEfektif = if (extra.tampilkanGate) data.gateKeluar.ifBlank {
-            extra.gateKeluarDefault.ifBlank { gateMasukEfektif }
+        val gateMasukEfektif = if (extra.tampilkanGate) {
+            custom.kodeGate.trim().ifBlank { data.kodeGate.trim().ifBlank { template.kodeGateDefault } }
+        } else ""
+        val gateKeluarEfektif = if (extra.tampilkanGate) {
+            extra.gateKeluarDefault.trim().ifBlank {
+                custom.kodeGate.trim().ifBlank { data.gateKeluar.trim().ifBlank { gateMasukEfektif } }
+            }
         } else ""
         val labelTiketFinal = data.labelTiket.trim().ifBlank {
             custom.labelTiket.trim().ifBlank { template.labelTiketDefault }
