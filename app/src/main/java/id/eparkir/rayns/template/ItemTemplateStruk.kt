@@ -24,9 +24,37 @@ data class ItemTemplateStruk(
     val tampilkanGaris: Boolean = CustomTemplateStruk.defaultTampilkanGaris(jenisTemplate),
     val footer: String,
     val isDefaultItem: Boolean = false,
-    val rataJudul: PerataanTeksStruk = PerataanTeksStruk.LEFT,
-    val rataLabelLokasi: PerataanTeksStruk = PerataanTeksStruk.LEFT,
-    val rataSubJudul: PerataanTeksStruk = PerataanTeksStruk.CENTER,
-    val rataAlamat: PerataanTeksStruk = PerataanTeksStruk.LEFT,
+    val rataJudul: PerataanTeksStruk = PerataanTeksStruk.CENTER,
+    val rataLabelLokasi: PerataanTeksStruk = PerataanTeksStruk.CENTER,
+    val rataSubJudul: PerataanTeksStruk = PerataanTeksStruk.LEFT,
+    val rataAlamat: PerataanTeksStruk = PerataanTeksStruk.CENTER,
     val extra: ExtraTemplateConfig = ExtraTemplateConfig()
-)
+) {
+    fun toCustomTemplateStruk(): CustomTemplateStruk = CustomTemplateStruk(
+        template = jenisTemplate,
+        judul = judul,
+        labelLokasi = labelLokasi,
+        subJudulDokumen = subJudulDokumen,
+        alamatGedung = alamatGedung,
+        kodeGate = kodeGate.ifBlank { jenisTemplate.kodeGateDefault },
+        labelTiket = labelTiket.ifBlank { jenisTemplate.labelTiketDefault },
+        prefixTiket = prefixTiket.ifBlank { jenisTemplate.prefixTiketDefault },
+        modeGenerateTiket = modeGenerateTiket.ifBlank { jenisTemplate.modeTiketDefault },
+        catatanTambahan = catatanTambahan,
+        fotoGedungBase64 = fotoGedungBase64,
+        fotoGedungUrl = fotoGedungUrl,
+        fotoGedungFileId = fotoGedungFileId,
+        tampilkanLogo = tampilkanLogo,
+        ukuranFontHeader = ukuranFontHeader.coerceIn(10, 28),
+        ukuranFontBody = ukuranFontBody.coerceIn(10, 28),
+        tebalHeader = tebalHeader,
+        tebalBody = tebalBody,
+        tampilkanGaris = tampilkanGaris,
+        footer = footer,
+        rataJudul = rataJudul,
+        rataLabelLokasi = rataLabelLokasi,
+        rataSubJudul = rataSubJudul,
+        rataAlamat = rataAlamat,
+        extra = extra
+    )
+}
