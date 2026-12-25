@@ -6,7 +6,9 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
 import android.os.Build
 import android.os.Bundle
 import android.text.Editable
@@ -51,6 +53,7 @@ import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.ceil
 
 class DetailKendaraanKeluarActivity : AppCompatActivity() {
@@ -211,7 +214,7 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
 
     private fun siapkanKoneksiBluetoothOtomatis() {
         val cfg = printerConfigStore.muat()
-        val jalur = cfg.metodeKoneksi.trim().uppercase()
+        val jalur = cfg.metodeKoneksi.trim().uppercase(Locale.ROOT)
         if (!jalur.contains("BT") && !jalur.contains("BLUETOOTH")) return
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -290,9 +293,7 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
                         }
                     }
                 }
-                if (base64.isNotBlank() || url.isNotBlank() || payloadStatis.isNotBlank()) break
             }
-            if (base64.isNotBlank() || url.isNotBlank() || payloadStatis.isNotBlank()) break
         }
 
         return QrisFallbackData(merchant, base64, url, payloadStatis)
@@ -332,20 +333,20 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
         val w = 360
         val h = 360
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        val canvas = android.graphics.Canvas(bmp)
+        val canvas = Canvas(bmp)
         canvas.drawColor(Color.WHITE)
 
-        val borderPaint = android.graphics.Paint().apply {
+        val borderPaint = Paint().apply {
             color = Color.parseColor("#CBD5E1")
-            style = android.graphics.Paint.Style.STROKE
+            style = Paint.Style.STROKE
             strokeWidth = 4f
         }
         canvas.drawRect(8f, 8f, w - 8f, h - 8f, borderPaint)
 
-        val textPaint = android.graphics.Paint().apply {
+        val textPaint = Paint().apply {
             color = Color.parseColor("#334155")
             textSize = 22f
-            textAlign = android.graphics.Paint.Align.CENTER
+            textAlign = Paint.Align.CENTER
             isAntiAlias = true
         }
         canvas.drawText("QRIS Belum Tersimpan", w / 2f, 155f, textPaint)
@@ -600,6 +601,7 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
         if (namaLokasi.isNotBlank() && alamatLokasi.isNotBlank() && kodeGate.isNotBlank()) return
         store.muatLokasiAktif { kode, nama, alamat ->
             runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
                 if (kodeGate.isBlank()) kodeGate = kode
                 if (namaLokasi.isBlank()) namaLokasi = nama
                 if (alamatLokasi.isBlank()) alamatLokasi = alamat
@@ -616,10 +618,11 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
         tarifStore.muat(
             onSukses = { aturan ->
                 runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
                     aturanTarifAktif = aturan
                     if (halamanAktif == HalamanDetail.DUA_EDIT && !tarifDieditManual) {
                         hitungDanTerapkanTarifOtomatis(paksaTimpaManual = false)
-                    } else if (tarifParkir == 0L) {
+                    } else if (tarifParkir == 0L && !tarifDieditManual) {
                         hitungDanTerapkanTarifOtomatis(paksaTimpaManual = false)
                         perbaruiInfoHalamanSatu()
                     }
@@ -736,7 +739,7 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
         return when (mode) {
             "ANGKA" -> {
                 val digits = bersih.filter { it.isDigit() }.ifEmpty {
-                    Math.abs(bersih.hashCode()).toString().take(6).padStart(6, '0')
+                    abs(bersih.hashCode()).toString().take(6).padStart(6, '0')
                 }
                 if (prefix.isNotEmpty()) "$prefix$digits" else digits
             }
@@ -972,7 +975,7 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
     }
 
     private fun bangunStrukTerformat(): Pair<String, List<PrinterManager.BarisCetakEscPos>> {
-        val platTerbaru = binding.etPlatKeluarDetail.text?.toString()?.trim()?.uppercase().orEmpty().ifBlank { platNomor }
+        val platTerbaru = binding.etPlatKeluarDetail.text?.toString()?.trim()?.uppercase(Locale.ROOT).orEmpty().ifBlank { platNomor }
         val jenisTerbaru = if (binding.rbMobilKeluarDetail.isChecked) "Mobil" else "Motor"
         val masukTerbaru = binding.etWaktuMasukKeluarDetail.text?.toString()?.trim().orEmpty().ifBlank { waktuMasuk }
         val keluarTerbaru = binding.etWaktuKeluarKeluarDetail.text?.toString()?.trim().orEmpty().ifBlank { waktuKeluar }
@@ -1028,7 +1031,7 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
         }
 
         val cfg = printerConfigStore.muat()
-        val jalur = cfg.metodeKoneksi.trim().uppercase()
+        val jalur = cfg.metodeKoneksi.trim().uppercase(Locale.ROOT)
         val target = cfg.alamatPerangkat.ifBlank { cfg.namaPrinter }.ifBlank { null }
         val lebarMm = cfg.lebarKertasMm.takeIf { it > 0 } ?: 58
 
@@ -1126,7 +1129,7 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
     }
 
     private fun simpanPerubahanKeluar() {
-        val platBaru = binding.etPlatKeluarDetail.text?.toString()?.trim()?.uppercase().orEmpty()
+        val platBaru = binding.etPlatKeluarDetail.text?.toString()?.trim()?.uppercase(Locale.ROOT).orEmpty()
         if (platBaru.isEmpty()) {
             binding.tvStatusDetailKeluar.text = "Status: Plat nomor wajib diisi."
             return
@@ -1250,6 +1253,7 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
 
                 store.hapusTransaksi(transaksiId, platNomor) { sukses, pesan ->
                     runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
                         if (sukses) {
                             Toast.makeText(this, pesan, Toast.LENGTH_SHORT).show()
                             setResult(Activity.RESULT_OK, Intent().putExtra("DIHAPUS", true))
