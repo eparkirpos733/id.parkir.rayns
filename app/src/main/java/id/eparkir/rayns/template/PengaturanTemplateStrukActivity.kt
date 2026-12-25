@@ -22,7 +22,9 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
+import com.google.android.material.card.MaterialCardView
 import com.google.android.material.switchmaterial.SwitchMaterial
 import com.google.android.material.textfield.TextInputLayout
 import id.eparkir.rayns.BaseActivity
@@ -36,6 +38,7 @@ import id.eparkir.rayns.storage.FotoStorageClient
 import id.eparkir.rayns.storage.FotoType
 import org.json.JSONArray
 import org.json.JSONObject
+import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -106,16 +109,25 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
     private lateinit var swTampilkanInfoKartu: SwitchMaterial
     private lateinit var swTampilkanFooter: SwitchMaterial
 
+    private var cardRincianTunai: MaterialCardView? = null
+    private var cardRincianQris: MaterialCardView? = null
+    private var cardRincianUangElektronik: MaterialCardView? = null
+
     private lateinit var swTampilkanMetodeTunai: SwitchMaterial
     private lateinit var swTampilkanMetodeQris: SwitchMaterial
     private lateinit var swTampilkanMetodeUangElektronik: SwitchMaterial
     private lateinit var etLabelMetodeTunai: EditText
     private lateinit var etLabelMetodeQris: EditText
     private lateinit var etLabelMetodeUangElektronik: EditText
+    private var etUangTunaiSampel: EditText? = null
+    private var tvKembalianTunaiSampel: TextView? = null
     private var etNamaMerchantQris: EditText? = null
     private var etRefQrisSampel: EditText? = null
+    private var etJenisKartuSampel: EditText? = null
     private lateinit var etNomorKartuDefault: EditText
     private lateinit var etSaldoAwalDefault: EditText
+    private var etNominalTerpotongSampel: EditText? = null
+    private var tvSisaSaldoSampel: TextView? = null
 
     private lateinit var etNamaOperator: EditText
     private lateinit var etLabelMasuk: EditText
@@ -171,6 +183,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
     private var sedangTestPrint: Boolean = false
     private var sedangMenyimpan: Boolean = false
     private val formatter = StrukKeluarFormatter()
+    private val rupiahFmt = NumberFormat.getNumberInstance(Locale("in", "ID"))
     private val ioExecutor = Executors.newSingleThreadExecutor()
 
     private val opsiPerataan by lazy { PerataanTeksStruk.entries }
@@ -270,6 +283,28 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         return null
     }
 
+    private fun findOptionalTextView(vararg names: String): TextView? {
+        for (name in names) {
+            val id = resources.getIdentifier(name, "id", packageName)
+            if (id != 0) {
+                val view = findViewById<View?>(id)
+                if (view is TextView) return view
+            }
+        }
+        return null
+    }
+
+    private fun findOptionalCard(vararg names: String): MaterialCardView? {
+        for (name in names) {
+            val id = resources.getIdentifier(name, "id", packageName)
+            if (id != 0) {
+                val view = findViewById<View?>(id)
+                if (view is MaterialCardView) return view
+            }
+        }
+        return null
+    }
+
     private fun findOptionalAutoComplete(vararg names: String): AutoCompleteTextView? {
         for (name in names) {
             val id = resources.getIdentifier(name, "id", packageName)
@@ -349,16 +384,25 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         swTampilkanInfoKartu = findViewById(R.id.swTampilkanInfoKartu)
         swTampilkanFooter = findViewById(R.id.swTampilkanFooter)
 
+        cardRincianTunai = findOptionalCard("cardRincianTunai")
+        cardRincianQris = findOptionalCard("cardRincianQris")
+        cardRincianUangElektronik = findOptionalCard("cardRincianUangElektronik")
+
         swTampilkanMetodeTunai = findViewById(R.id.swTampilkanMetodeTunai)
         swTampilkanMetodeQris = findViewById(R.id.swTampilkanMetodeQris)
         swTampilkanMetodeUangElektronik = findViewById(R.id.swTampilkanMetodeUangElektronik)
         etLabelMetodeTunai = findViewById(R.id.etLabelMetodeTunai)
         etLabelMetodeQris = findViewById(R.id.etLabelMetodeQris)
         etLabelMetodeUangElektronik = findViewById(R.id.etLabelMetodeUangElektronik)
+        etUangTunaiSampel = findOptionalEditText("etUangTunaiSampel")
+        tvKembalianTunaiSampel = findOptionalTextView("tvKembalianTunaiSampel")
         etNamaMerchantQris = findOptionalEditText("etNamaMerchantQris", "etMerchantQris", "etQrisMerchant")
         etRefQrisSampel = findOptionalEditText("etRefQrisSampel", "etNoReferensiQris", "etReferensiQris")
+        etJenisKartuSampel = findOptionalEditText("etJenisKartuSampel")
         etNomorKartuDefault = findViewById(R.id.etNomorKartuDefault)
         etSaldoAwalDefault = findViewById(R.id.etSaldoAwalDefault)
+        etNominalTerpotongSampel = findOptionalEditText("etNominalTerpotongSampel")
+        tvSisaSaldoSampel = findOptionalTextView("tvSisaSaldoSampel")
 
         etNamaOperator = findViewById(R.id.etNamaOperator)
         etLabelMasuk = findViewById(R.id.etLabelMasuk)
@@ -390,6 +434,37 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         ivPreviewFotoGedung = findViewById(R.id.ivPreviewFotoGedung)
         ivPreviewStrukGedung = findViewById(R.id.ivPreviewStrukGedung)
         tvPreviewTemplate = findViewById(R.id.tvPreviewTemplate)
+    }
+
+    private fun sinkronVisibilitasKontenMetode() {
+        val tunaiAktif = swTampilkanMetodeTunai.isChecked
+        val qrisAktif = swTampilkanMetodeQris.isChecked
+        val emoneyAktif = swTampilkanMetodeUangElektronik.isChecked
+
+        cardRincianTunai?.isVisible = true
+        cardRincianQris?.isVisible = true
+        cardRincianUangElektronik?.isVisible = true
+
+        listOfNotNull(
+            etLabelMetodeTunai.parent?.parent as? View,
+            etUangTunaiSampel?.parent?.parent as? View,
+            tvKembalianTunaiSampel
+        ).forEach { it.isVisible = tunaiAktif }
+
+        listOfNotNull(
+            etLabelMetodeQris.parent?.parent as? View,
+            etNamaMerchantQris?.parent?.parent as? View,
+            etRefQrisSampel?.parent?.parent as? View
+        ).forEach { it.isVisible = qrisAktif }
+
+        listOfNotNull(
+            etLabelMetodeUangElektronik.parent?.parent as? View,
+            etJenisKartuSampel?.parent?.parent as? View,
+            etNomorKartuDefault.parent?.parent as? View,
+            etSaldoAwalDefault.parent?.parent as? View,
+            etNominalTerpotongSampel?.parent?.parent as? View,
+            tvSisaSaldoSampel
+        ).forEach { it.isVisible = emoneyAktif }
     }
 
     private fun isiWaktuPreviewSekarang(cal: Calendar = Calendar.getInstance()) {
@@ -465,6 +540,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         etLabelMetodeTunai.setText(extra.labelMetodeTunai)
         etLabelMetodeQris.setText(extra.labelMetodeQris)
         etLabelMetodeUangElektronik.setText(extra.labelMetodeUangElektronik)
+        etUangTunaiSampel?.setText("")
         etNamaMerchantQris?.setText(
             templateStore.ambilMerchantQrisTersinkron(
                 kodeGate = etKodeGateTemplate.text?.toString().orEmpty(),
@@ -472,8 +548,10 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             ).ifBlank { "QRIS Parkir" }
         )
         etRefQrisSampel?.setText("QRIS-20261225-001")
+        etJenisKartuSampel?.setText("e-Money")
         etNomorKartuDefault.setText(extra.nomorKartuDefault)
         etSaldoAwalDefault.setText(if (extra.saldoAwalDefault > 0L) extra.saldoAwalDefault.toString() else "50000")
+        etNominalTerpotongSampel?.setText("")
 
         etNamaOperator.setText(extra.namaOperatorDefault)
         etLabelMasuk.setText(extra.labelMasuk)
@@ -486,6 +564,8 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         etLabelBiayaParkir.setText(extra.labelBiayaParkir)
         etLabelDenda.setText(extra.labelDenda)
         etCatatanDenda.setText(extra.catatanDenda)
+
+        sinkronVisibilitasKontenMetode()
     }
 
     private fun muatRataFooterTersimpan(idOrKode: String): PerataanTeksStruk? {
@@ -903,8 +983,13 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             etLabelPlatNomor, etLabelDurasi, etLabelBiayaParkir, etLabelDenda, etCatatanDenda
         ).forEach { it.addTextChangedListener(watcherUmum) }
 
-        etNamaMerchantQris?.addTextChangedListener(watcherUmum)
-        etRefQrisSampel?.addTextChangedListener(watcherUmum)
+        listOfNotNull(
+            etUangTunaiSampel,
+            etNamaMerchantQris,
+            etRefQrisSampel,
+            etJenisKartuSampel,
+            etNominalTerpotongSampel
+        ).forEach { it.addTextChangedListener(watcherUmum) }
 
         etAlamatGedungTemplate.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
@@ -944,7 +1029,10 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             swTampilkanMetodeUangElektronik
         ).forEach { sw ->
             sw.setOnCheckedChangeListener { _, _ ->
-                if (!sedangMengisiForm) perbaruiPreview(ambilCustomDariForm())
+                if (!sedangMengisiForm) {
+                    sinkronVisibilitasKontenMetode()
+                    perbaruiPreview(ambilCustomDariForm())
+                }
             }
         }
     }
@@ -1212,6 +1300,21 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         val dendaSampel = if (custom.extra.tampilkanDenda) 5000L else 0L
         val totalSampel = biayaSampel + dendaSampel
 
+        val uangTunaiInput = etUangTunaiSampel?.text?.toString()?.trim()?.toLongOrNull()
+        val uangDiterimaSampel = when {
+            uangTunaiInput != null && uangTunaiInput > 0L -> uangTunaiInput
+            totalSampel > 0L -> ((totalSampel / 5000L) + 1L) * 5000L
+            else -> 0L
+        }
+        val kembalianSampel = (uangDiterimaSampel - totalSampel).coerceAtLeast(0L)
+        tvKembalianTunaiSampel?.text = "Kembalian Sampel: Rp ${rupiahFmt.format(kembalianSampel)}"
+
+        val saldoAwalSampel = custom.extra.saldoAwalDefault.takeIf { it > 0L } ?: 50000L
+        val terpotongInput = etNominalTerpotongSampel?.text?.toString()?.trim()?.toLongOrNull()
+        val nominalTerpotong = (terpotongInput ?: totalSampel).coerceAtLeast(0L)
+        val sisaSaldoSampel = (saldoAwalSampel - nominalTerpotong).coerceAtLeast(0L)
+        tvSisaSaldoSampel?.text = "Sisa Saldo Kartu Sampel: Rp ${rupiahFmt.format(sisaSaldoSampel)}"
+
         val metodeDefaultSync = templateStore.ambilMetodeDefaultTersinkron(userScopeKey)
         val metodeAktif = when {
             metodeDefaultSync == MetodePembayaranKeluar.TUNAI && custom.extra.tampilkanMetodeTunai -> MetodePembayaranKeluar.TUNAI
@@ -1223,7 +1326,6 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             else -> MetodePembayaranKeluar.TUNAI
         }
 
-        val saldoAwalSampel = custom.extra.saldoAwalDefault.takeIf { it > 0L } ?: 50000L
         val merchantQrisSampel = etNamaMerchantQris?.text?.toString()?.trim()?.ifBlank { null }
             ?: templateStore.ambilMerchantQrisTersinkron(
                 kodeGate = custom.kodeGate,
@@ -1231,13 +1333,18 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             ).ifBlank { custom.labelLokasi.ifBlank { "E-PARKIR" } }
         val refQrisSampel = etRefQrisSampel?.text?.toString()?.trim()?.ifBlank { "QRIS-20261225-001" }
             ?: "QRIS-20261225-001"
+        val jenisKartu = etJenisKartuSampel?.text?.toString()?.trim().orEmpty()
 
         val pembayaranSampel = when (metodeAktif) {
             MetodePembayaranKeluar.UANG_ELEKTRONIK -> DetailPembayaranKeluar(
                 metode = MetodePembayaranKeluar.UANG_ELEKTRONIK,
-                nomorKartu = custom.extra.nomorKartuDefault.ifBlank { "603298******1234" },
+                nomorKartu = buildString {
+                    if (jenisKartu.isNotBlank()) append("$jenisKartu ")
+                    append(custom.extra.nomorKartuDefault.ifBlank { "603298******1234" })
+                },
                 saldoAwal = saldoAwalSampel,
-                saldoTersisa = (saldoAwalSampel - totalSampel).coerceAtLeast(0L)
+                saldoTersisa = sisaSaldoSampel,
+                saldoTersisaDieditManual = terpotongInput != null
             )
             MetodePembayaranKeluar.QRIS -> DetailPembayaranKeluar(
                 metode = MetodePembayaranKeluar.QRIS,
@@ -1248,8 +1355,8 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             MetodePembayaranKeluar.TUNAI -> DetailPembayaranKeluar(
                 metode = MetodePembayaranKeluar.TUNAI,
                 tagihanParkir = totalSampel,
-                uangDiterima = if (totalSampel > 0L) ((totalSampel / 5000L) + 1L) * 5000L else 0L,
-                kembalian = if (totalSampel > 0L) (((totalSampel / 5000L) + 1L) * 5000L - totalSampel).coerceAtLeast(0L) else 0L
+                uangDiterima = uangDiterimaSampel,
+                kembalian = kembalianSampel
             )
         }
 
