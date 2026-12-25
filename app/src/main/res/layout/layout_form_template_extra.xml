@@ -39,6 +39,7 @@
                 android:inputType="none"
                 android:paddingStart="12dp"
                 android:paddingEnd="28dp"
+                android:popupBackground="#1E293B"
                 android:textColor="#F8FAFC"
                 android:textSize="13sp" />
         </com.google.android.material.textfield.TextInputLayout>
@@ -392,6 +393,55 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="textCapWords"
+                android:maxLines="1"
+                android:textColor="#F8FAFC"
+                android:textSize="13sp" />
+        </com.google.android.material.textfield.TextInputLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal">
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:hint="Merchant QRIS Sampel"
+            android:textColorHint="#94A3B8"
+            app:boxBackgroundColor="#0F172A"
+            app:boxStrokeColor="#334155">
+
+            <EditText
+                android:id="@+id/etNamaMerchantQris"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textCapWords"
+                android:maxLines="1"
+                android:textColor="#F8FAFC"
+                android:textSize="13sp" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:hint="No. Ref QRIS Sampel"
+            android:textColorHint="#94A3B8"
+            app:boxBackgroundColor="#0F172A"
+            app:boxStrokeColor="#334155">
+
+            <EditText
+                android:id="@+id/etRefQrisSampel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textNoSuggestions"
                 android:maxLines="1"
                 android:textColor="#F8FAFC"
                 android:textSize="13sp" />
