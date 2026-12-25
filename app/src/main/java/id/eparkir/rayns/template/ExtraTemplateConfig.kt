@@ -107,6 +107,8 @@ data class ExtraTemplateConfig(
     val spasiFooter: Int = 2,
     val spasiBaris: Int = 1,
     val karakterGaris: String = "-",
+    val garisSetelahLokasi: Boolean = true,
+    val garisSetelahDurasi: Boolean = true,
     val lebarKertasMm: Int = 58,
     val jumlahCopy: Int = 1,
     val feedLines: Int = 3,
@@ -254,6 +256,8 @@ data class ExtraTemplateConfig(
         put("spasiFooter", spasiFooter)
         put("spasiBaris", spasiBaris)
         put("karakterGaris", karakterGaris)
+        put("garisSetelahLokasi", garisSetelahLokasi)
+        put("garisSetelahDurasi", garisSetelahDurasi)
         put("lebarKertasMm", lebarKertasMm)
         put("jumlahCopy", jumlahCopy)
         put("feedLines", feedLines)
