@@ -385,6 +385,8 @@ data class ExtraTemplateConfig(
                     spasiFooter = o.optInt("spasiFooter", 2).coerceIn(1, 5),
                     spasiBaris = o.optInt("spasiBaris", 1).coerceIn(1, 3),
                     karakterGaris = garisAman,
+                    garisSetelahLokasi = o.optBoolean("garisSetelahLokasi", true),
+                    garisSetelahDurasi = o.optBoolean("garisSetelahDurasi", true),
                     lebarKertasMm = if (o.optInt("lebarKertasMm", 58) == 80) 80 else 58,
                     jumlahCopy = o.optInt("jumlahCopy", 1).coerceIn(1, 5),
                     feedLines = o.optInt("feedLines", 3).coerceIn(0, 10),
