@@ -11,387 +11,219 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.security.SecureRandom
 import java.util.Locale
+import kotlin.math.pow
 
-data class ConfigMetodePembayaran(
-    val aktif: Boolean = true,
-    val label: String = "",
-    val catatanTambahan: String = ""
-) {
-    fun toJson(): JSONObject = JSONObject().apply {
-        put("aktif", aktif)
-        put("label", label)
-        put("catatanTambahan", catatanTambahan)
+class TemplateStrukStore(private val context: Context) {
+
+    private val appContext = context.applicationContext
+    private val random = SecureRandom()
+
+    fun getCurrentUserKey(): String {
+        val sessionPrefs = appContext.getSharedPreferences("eparkir_session", Context.MODE_PRIVATE)
+        val raw = sessionPrefs.getString("user_key", null)
+            ?: sessionPrefs.getString("username", null)
+            ?: sessionPrefs.getString("email", null)
+            ?: "guest"
+        return raw.trim()
+            .lowercase(Locale.ROOT)
+            .replace(Regex("[^a-z0-9._-]"), "_")
+            .ifBlank { "guest" }
     }
 
-    companion object {
-        fun fromJson(obj: JSONObject?, fallbackLabel: String): ConfigMetodePembayaran {
-            if (obj == null) return ConfigMetodePembayaran(aktif = true, label = fallbackLabel)
-            return ConfigMetodePembayaran(
-                aktif = obj.optBoolean("aktif", true),
-                label = obj.optString("label", fallbackLabel).ifBlank { fallbackLabel },
-                catatanTambahan = obj.optString("catatanTambahan", "")
+    private fun prefs(userKey: String = getCurrentUserKey()) =
+        appContext.getSharedPreferences("eparkir_template_store_$userKey", Context.MODE_PRIVATE)
+
+    fun ambilTemplateAktif(userKey: String = getCurrentUserKey()): TemplateStrukKeluar {
+        val kode = prefs(userKey).getString("template_aktif_kode", null)
+        return if (kode.isNullOrBlank()) TemplateStrukKeluar.entries.first()
+        else TemplateStrukKeluar.fromKode(kode)
+    }
+
+    fun simpanTemplateAktif(template: TemplateStrukKeluar, userKey: String = getCurrentUserKey()) {
+        prefs(userKey).edit().putString("template_aktif_kode", template.kode).apply()
+    }
+
+    fun ambilIdTemplateAktif(userKey: String = getCurrentUserKey()): String =
+        prefs(userKey).getString("template_aktif_id", "").orEmpty()
+
+    fun simpanIdTemplateAktif(id: String, userKey: String = getCurrentUserKey()) {
+        prefs(userKey).edit().putString("template_aktif_id", id.trim()).apply()
+    }
+
+    fun ambilCustomTemplate(
+        template: TemplateStrukKeluar,
+        userKey: String = getCurrentUserKey()
+    ): CustomTemplateStruk {
+        val raw = prefs(userKey).getString("custom_template_${template.kode}", null)
+        val base = CustomTemplateStruk.dariDefault(template)
+        if (raw.isNullOrBlank()) return base
+        return try {
+            val o = JSONObject(raw)
+            val extra = ExtraTemplateConfig.fromJson(o.optString("extraJson"))
+            base.copy(
+                judul = o.optString("judul", base.judul),
+                labelLokasi = o.optString("labelLokasi", base.labelLokasi),
+                subJudulDokumen = o.optString("subJudulDokumen", base.subJudulDokumen),
+                alamatGedung = o.optString("alamatGedung", base.alamatGedung),
+                kodeGate = o.optString("kodeGate", base.kodeGate).ifBlank { base.kodeGate },
+                labelTiket = o.optString("labelTiket", base.labelTiket).ifBlank { base.labelTiket },
+                prefixTiket = normalisasiPrefixTiket(o.optString("prefixTiket"), base.prefixTiket),
+                modeGenerateTiket = normalisasiModeTiket(o.optString("modeGenerateTiket", base.modeGenerateTiket)),
+                catatanTambahan = o.optString("catatanTambahan", base.catatanTambahan),
+                fotoGedungBase64 = o.optString("fotoGedungBase64", base.fotoGedungBase64),
+                fotoGedungUrl = o.optString("fotoGedungUrl", base.fotoGedungUrl),
+                fotoGedungFileId = o.optString("fotoGedungFileId", base.fotoGedungFileId),
+                tampilkanLogo = o.optBoolean("tampilkanLogo", base.tampilkanLogo),
+                ukuranFontHeader = normalisasiFontSize(o.optInt("ukuranFontHeader", base.ukuranFontHeader), base.ukuranFontHeader),
+                ukuranFontBody = normalisasiFontSize(o.optInt("ukuranFontBody", base.ukuranFontBody), base.ukuranFontBody),
+                tebalHeader = o.optBoolean("tebalHeader", base.tebalHeader),
+                tebalBody = o.optBoolean("tebalBody", base.tebalBody),
+                tampilkanGaris = o.optBoolean("tampilkanGaris", base.tampilkanGaris),
+                footer = o.optString("footer", base.footer),
+                rataJudul = PerataanTeksStruk.fromKode(o.optString("rataJudul", base.rataJudul.kode)),
+                rataLabelLokasi = PerataanTeksStruk.fromKode(o.optString("rataLabelLokasi", base.rataLabelLokasi.kode)),
+                rataSubJudul = PerataanTeksStruk.fromKode(o.optString("rataSubJudul", base.rataSubJudul.kode)),
+                rataAlamat = PerataanTeksStruk.fromKode(o.optString("rataAlamat", base.rataAlamat.kode)),
+                extra = extra
             )
+        } catch (_: Exception) {
+            base
         }
     }
-}
 
-data class GayaBarisHeader(
-    val ukuranSp: Int,
-    val tebal: Boolean
-)
-
-data class ExtraTemplateConfig(
-    // Visibilitas Blok Utama (Switch On/Off untuk semua template)
-    val tampilkanJudul: Boolean = true,
-    val tampilkanLokasi: Boolean = true,
-    val tampilkanAlamat: Boolean = true,
-    val tampilkanSubJudul: Boolean = true,
-    val subHeader: String = "",
-    val rataSubHeader: PerataanTeksStruk = PerataanTeksStruk.CENTER,
-    val tampilkanSubHeader: Boolean = true,
-    val tampilkanTiket: Boolean = true,
-    val tampilkanFooter: Boolean = true,
-    val rataFooter: PerataanTeksStruk = PerataanTeksStruk.CENTER,
-
-    // Ukuran Font & Tebal per Kolom (Header s.d. Sub-Judul)
-    val fontJudul: Int? = null,
-    val tebalJudul: Boolean? = null,
-    val fontSubHeader: Int? = null,
-    val tebalSubHeader: Boolean? = null,
-    val fontLokasi: Int? = null,
-    val tebalLokasi: Boolean? = null,
-    val fontAlamat: Int? = null,
-    val tebalAlamat: Boolean? = null,
-    val fontSubJudul: Int? = null,
-    val tebalSubJudul: Boolean? = null,
-
-    // Gate & Petugas
-    val tampilkanGate: Boolean = true,
-    val tampilkanGateInOut: Boolean = true,
-    val labelGateMasuk: String = "Gate In",
-    val labelGateKeluar: String = "Gate Out",
-    val gateKeluarDefault: String = "",
-    val tampilkanOperator: Boolean = false,
-    val labelOperator: String = "Kasir",
-    val namaOperatorDefault: String = "",
-
-    // Kendaraan & Waktu
-    val labelKendaraan: String = "Kendaraan",
-    val tampilkanPlatNomor: Boolean = true,
-    val labelPlatNomor: String = "No. Polisi",
-    val labelMasuk: String = "Masuk",
-    val labelKeluar: String = "Keluar",
-    val labelDurasi: String = "Durasi",
-    val tampilkanDurasi: Boolean = true,
-    val formatJamSajaKeluar: Boolean = false,
-
-    // Tarif & Pembayaran
-    val tampilkanBiayaParkir: Boolean = true,
-    val labelBiayaParkir: String = "Biaya Parkir",
-    val tampilkanDenda: Boolean = false,
-    val labelDenda: String = "Denda",
-    val catatanDenda: String = "",
-    val labelMetodeBayar: String = "Bayar",
-    val labelSaldoAwal: String = "Saldo Awal",
-    val labelSaldoAkhir: String = "Sisa Saldo",
-    val tampilkanInfoKartu: Boolean = true,
-
-    // Switch & Kolom Metode Pembayaran (Tunai, QRIS, Uang Elektronik)
-    val tampilkanMetodeTunai: Boolean = true,
-    val labelMetodeTunai: String = "Tunai",
-    val catatanMetodeTunai: String = "",
-    val tampilkanMetodeQris: Boolean = true,
-    val labelMetodeQris: String = "QRIS",
-    val catatanMetodeQris: String = "",
-    val tampilkanMetodeUangElektronik: Boolean = true,
-    val labelMetodeUangElektronik: String = "Uang Elektronik",
-    val catatanMetodeUangElektronik: String = "",
-    val labelRefQris: String = "Ref. QRIS",
-    val labelNomorKartu: String = "No. Kartu",
-    val nomorKartuDefault: String = "",
-    val saldoAwalDefault: Long = 0L,
-
-    // Tata Letak & Cetak
-    val spasiSetelahHeader: Int = 1,
-    val spasiFooter: Int = 2,
-    val spasiBaris: Int = 1,
-    val karakterGaris: String = "-",
-    val lebarKertasMm: Int = 58,
-    val jumlahCopy: Int = 1,
-    val feedLines: Int = 3,
-    val tampilkanBarcode: Boolean = false,
-    val tampilkanQr: Boolean = false
-) {
-    fun gayaJudul(base: CustomTemplateStruk) = GayaBarisHeader(
-        ukuranSp = (fontJudul ?: base.ukuranFontHeader).coerceIn(10, 28),
-        tebal = tebalJudul ?: base.tebalHeader
-    )
-
-    fun gayaSubHeader(base: CustomTemplateStruk) = GayaBarisHeader(
-        ukuranSp = (fontSubHeader ?: ((base.ukuranFontHeader + base.ukuranFontBody) / 2)).coerceIn(10, 28),
-        tebal = tebalSubHeader ?: base.tebalHeader
-    )
-
-    fun gayaLokasi(base: CustomTemplateStruk) = GayaBarisHeader(
-        ukuranSp = (fontLokasi ?: ((base.ukuranFontHeader + base.ukuranFontBody) / 2)).coerceIn(10, 28),
-        tebal = tebalLokasi ?: base.tebalHeader
-    )
-
-    fun gayaAlamat(base: CustomTemplateStruk) = GayaBarisHeader(
-        ukuranSp = (fontAlamat ?: base.ukuranFontBody).coerceIn(10, 28),
-        tebal = tebalAlamat ?: false
-    )
-
-    fun gayaSubJudul(base: CustomTemplateStruk) = GayaBarisHeader(
-        ukuranSp = (fontSubJudul ?: base.ukuranFontBody).coerceIn(10, 28),
-        tebal = tebalSubJudul ?: true
-    )
-
-    fun kolomMetode(metode: MetodePembayaranKeluar): ConfigMetodePembayaran = when (metode) {
-        MetodePembayaranKeluar.TUNAI -> ConfigMetodePembayaran(
-            aktif = tampilkanMetodeTunai,
-            label = labelMetodeTunai.ifBlank { "Tunai" },
-            catatanTambahan = catatanMetodeTunai
-        )
-        MetodePembayaranKeluar.QRIS -> ConfigMetodePembayaran(
-            aktif = tampilkanMetodeQris,
-            label = labelMetodeQris.ifBlank { "QRIS" },
-            catatanTambahan = catatanMetodeQris
-        )
-        MetodePembayaranKeluar.UANG_ELEKTRONIK -> ConfigMetodePembayaran(
-            aktif = tampilkanMetodeUangElektronik,
-            label = labelMetodeUangElektronik.ifBlank { "Uang Elektronik" },
-            catatanTambahan = catatanMetodeUangElektronik
-        )
+    fun simpanCustomTemplate(custom: CustomTemplateStruk, userKey: String = getCurrentUserKey()) {
+        val obj = JSONObject().apply {
+            put("judul", custom.judul)
+            put("labelLokasi", custom.labelLokasi)
+            put("subJudulDokumen", custom.subJudulDokumen)
+            put("alamatGedung", custom.alamatGedung)
+            put("kodeGate", custom.kodeGate)
+            put("labelTiket", custom.labelTiket)
+            put("prefixTiket", custom.prefixTiket)
+            put("modeGenerateTiket", custom.modeGenerateTiket)
+            put("catatanTambahan", custom.catatanTambahan)
+            put("fotoGedungBase64", custom.fotoGedungBase64)
+            put("fotoGedungUrl", custom.fotoGedungUrl)
+            put("fotoGedungFileId", custom.fotoGedungFileId)
+            put("tampilkanLogo", custom.tampilkanLogo)
+            put("ukuranFontHeader", custom.ukuranFontHeader)
+            put("ukuranFontBody", custom.ukuranFontBody)
+            put("tebalHeader", custom.tebalHeader)
+            put("tebalBody", custom.tebalBody)
+            put("tampilkanGaris", custom.tampilkanGaris)
+            put("footer", custom.footer)
+            put("rataJudul", custom.rataJudul.kode)
+            put("rataLabelLokasi", custom.rataLabelLokasi.kode)
+            put("rataSubJudul", custom.rataSubJudul.kode)
+            put("rataAlamat", custom.rataAlamat.kode)
+            put("extraJson", custom.extra.toJson())
+        }
+        prefs(userKey).edit().putString("custom_template_${custom.template.kode}", obj.toString()).apply()
     }
 
-    fun denganKolomMetode(
-        metode: MetodePembayaranKeluar,
-        config: ConfigMetodePembayaran
-    ): ExtraTemplateConfig = when (metode) {
-        MetodePembayaranKeluar.TUNAI -> copy(
-            tampilkanMetodeTunai = config.aktif,
-            labelMetodeTunai = config.label.ifBlank { "Tunai" },
-            catatanMetodeTunai = config.catatanTambahan
-        )
-        MetodePembayaranKeluar.QRIS -> copy(
-            tampilkanMetodeQris = config.aktif,
-            labelMetodeQris = config.label.ifBlank { "QRIS" },
-            catatanMetodeQris = config.catatanTambahan
-        )
-        MetodePembayaranKeluar.UANG_ELEKTRONIK -> copy(
-            tampilkanMetodeUangElektronik = config.aktif,
-            labelMetodeUangElektronik = config.label.ifBlank { "Uang Elektronik" },
-            catatanMetodeUangElektronik = config.catatanTambahan
-        )
+    fun ambilExtraTemplate(idOrKode: String, userKey: String = getCurrentUserKey()): ExtraTemplateConfig =
+        ExtraTemplateConfig.fromJson(prefs(userKey).getString("extra_template_$idOrKode", null))
+
+    fun simpanExtraTemplate(idOrKode: String, extra: ExtraTemplateConfig, userKey: String = getCurrentUserKey()) {
+        prefs(userKey).edit().putString("extra_template_$idOrKode", extra.toJson()).apply()
     }
 
-    fun toJson(): String = JSONObject().apply {
-        fun putNullableInt(key: String, value: Int?) {
-            if (value != null) put(key, value) else remove(key)
+    fun hapusExtraTemplate(idOrKode: String, userKey: String = getCurrentUserKey()) {
+        prefs(userKey).edit().remove("extra_template_$idOrKode").apply()
+    }
+
+    fun resetTemplateKeDefault(template: TemplateStrukKeluar, userKey: String = getCurrentUserKey()) {
+        prefs(userKey).edit()
+            .remove("custom_template_${template.kode}")
+            .remove("extra_template_${template.kode}")
+            .remove("extra_template_override_${template.kode}")
+            .apply()
+    }
+
+    fun normalisasiPrefixTiket(raw: String?, fallback: String): String {
+        val cleaned = raw.orEmpty().trim().uppercase(Locale.ROOT).replace(Regex("[^A-Z0-9-]"), "")
+        return if (cleaned.isBlank()) fallback.uppercase(Locale.ROOT) else cleaned.take(8)
+    }
+
+    fun normalisasiModeTiket(raw: String?): String =
+        if (raw?.trim()?.equals("ANGKA", ignoreCase = true) == true) "ANGKA" else "ALFANUMERIK"
+
+    fun normalisasiFontSize(size: Int, fallback: Int = 12): Int =
+        if (size <= 0) fallback else size.coerceIn(10, 28)
+
+    fun encodeFotoGedungToBase64(bitmap: Bitmap, maxDim: Int = 512, quality: Int = 80): String {
+        val ratio = minOf(
+            maxDim.toFloat() / bitmap.width.coerceAtLeast(1),
+            maxDim.toFloat() / bitmap.height.coerceAtLeast(1),
+            1f
+        )
+        val w = (bitmap.width * ratio).toInt().coerceAtLeast(1)
+        val h = (bitmap.height * ratio).toInt().coerceAtLeast(1)
+        val scaled = if (w == bitmap.width && h == bitmap.height) {
+            bitmap
+        } else {
+            Bitmap.createScaledBitmap(bitmap, w, h, true)
         }
-        fun putNullableBool(key: String, value: Boolean?) {
-            if (value != null) put(key, value) else remove(key)
+        val out = ByteArrayOutputStream()
+        scaled.compress(Bitmap.CompressFormat.JPEG, quality, out)
+        return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+    }
+
+    fun decodeFotoGedungBitmap(base64: String?): Bitmap? {
+        if (base64.isNullOrBlank()) return null
+        return try {
+            val bytes = Base64.decode(base64, Base64.DEFAULT)
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        } catch (_: Exception) {
+            null
         }
+    }
 
-        put("tampilkanJudul", tampilkanJudul)
-        put("tampilkanLokasi", tampilkanLokasi)
-        put("tampilkanAlamat", tampilkanAlamat)
-        put("tampilkanSubJudul", tampilkanSubJudul)
-        put("subHeader", subHeader)
-        put("rataSubHeader", rataSubHeader.kode)
-        put("tampilkanSubHeader", tampilkanSubHeader)
-        put("tampilkanTiket", tampilkanTiket)
-        put("tampilkanFooter", tampilkanFooter)
-        put("rataFooter", rataFooter.kode)
+    fun cacheLogoFile(key: String): File {
+        val dir = File(appContext.cacheDir, "template_logos").apply { mkdirs() }
+        val safeKey = key.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+        return File(dir, "logo_$safeKey.jpg")
+    }
 
-        putNullableInt("fontJudul", fontJudul)
-        putNullableBool("tebalJudul", tebalJudul)
-        putNullableInt("fontSubHeader", fontSubHeader)
-        putNullableBool("tebalSubHeader", tebalSubHeader)
-        putNullableInt("fontLokasi", fontLokasi)
-        putNullableBool("tebalLokasi", tebalLokasi)
-        putNullableInt("fontAlamat", fontAlamat)
-        putNullableBool("tebalAlamat", tebalAlamat)
-        putNullableInt("fontSubJudul", fontSubJudul)
-        putNullableBool("tebalSubJudul", tebalSubJudul)
+    fun ambilMerchantQrisTersinkron(
+        kodeGate: String = "",
+        namaLokasi: String = "",
+        userKey: String = getCurrentUserKey()
+    ): String {
+        val saved = prefs(userKey).getString("qris_merchant", "").orEmpty()
+        if (saved.isNotBlank()) return saved
+        val qrisCfg = runCatching { QrisConfigStore(appContext).muat() }.getOrNull()
+        return qrisCfg?.namaMerchant?.ifBlank { null }
+            ?: namaLokasi.ifBlank { kodeGate.ifBlank { "E-PARKIR" } }
+    }
 
-        put("tampilkanGate", tampilkanGate)
-        put("tampilkanGateInOut", tampilkanGateInOut)
-        put("labelGateMasuk", labelGateMasuk)
-        put("labelGateKeluar", labelGateKeluar)
-        put("gateKeluarDefault", gateKeluarDefault)
-        put("tampilkanOperator", tampilkanOperator)
-        put("labelOperator", labelOperator)
-        put("namaOperatorDefault", namaOperatorDefault)
-        put("labelKendaraan", labelKendaraan)
-        put("tampilkanPlatNomor", tampilkanPlatNomor)
-        put("labelPlatNomor", labelPlatNomor)
-        put("labelMasuk", labelMasuk)
-        put("labelKeluar", labelKeluar)
-        put("labelDurasi", labelDurasi)
-        put("tampilkanDurasi", tampilkanDurasi)
-        put("formatJamSajaKeluar", formatJamSajaKeluar)
-        put("tampilkanBiayaParkir", tampilkanBiayaParkir)
-        put("labelBiayaParkir", labelBiayaParkir)
-        put("tampilkanDenda", tampilkanDenda)
-        put("labelDenda", labelDenda)
-        put("catatanDenda", catatanDenda)
-        put("labelMetodeBayar", labelMetodeBayar)
-        put("labelSaldoAwal", labelSaldoAwal)
-        put("labelSaldoAkhir", labelSaldoAkhir)
-        put("tampilkanInfoKartu", tampilkanInfoKartu)
-        put("tampilkanMetodeTunai", tampilkanMetodeTunai)
-        put("labelMetodeTunai", labelMetodeTunai)
-        put("catatanMetodeTunai", catatanMetodeTunai)
-        put("tampilkanMetodeQris", tampilkanMetodeQris)
-        put("labelMetodeQris", labelMetodeQris)
-        put("catatanMetodeQris", catatanMetodeQris)
-        put("tampilkanMetodeUangElektronik", tampilkanMetodeUangElektronik)
-        put("labelMetodeUangElektronik", labelMetodeUangElektronik)
-        put("catatanMetodeUangElektronik", catatanMetodeUangElektronik)
-        put("kolomPembayaran", JSONObject().apply {
-            put("TUNAI", kolomMetode(MetodePembayaranKeluar.TUNAI).toJson())
-            put("QRIS", kolomMetode(MetodePembayaranKeluar.QRIS).toJson())
-            put("UANG_ELEKTRONIK", kolomMetode(MetodePembayaranKeluar.UANG_ELEKTRONIK).toJson())
-        })
-        put("labelRefQris", labelRefQris)
-        put("labelNomorKartu", labelNomorKartu)
-        put("nomorKartuDefault", nomorKartuDefault)
-        put("saldoAwalDefault", saldoAwalDefault)
-        put("spasiSetelahHeader", spasiSetelahHeader)
-        put("spasiFooter", spasiFooter)
-        put("spasiBaris", spasiBaris)
-        put("karakterGaris", karakterGaris)
-        put("lebarKertasMm", lebarKertasMm)
-        put("jumlahCopy", jumlahCopy)
-        put("feedLines", feedLines)
-        put("tampilkanBarcode", tampilkanBarcode)
-        put("tampilkanQr", tampilkanQr)
-    }.toString()
+    fun ambilMetodeDefaultTersinkron(userKey: String = getCurrentUserKey()): MetodePembayaranKeluar {
+        val raw = prefs(userKey).getString("metode_bayar_default", MetodePembayaranKeluar.TUNAI.name)
+        return runCatching { MetodePembayaranKeluar.valueOf(raw.orEmpty()) }
+            .getOrDefault(MetodePembayaranKeluar.TUNAI)
+    }
 
-    companion object {
-        private fun optNullableInt(o: JSONObject, key: String): Int? =
-            if (o.has(key) && !o.isNull(key)) o.optInt(key).coerceIn(10, 28) else null
+    fun simpanSinkronisasiPembayaran(
+        metodeDefault: MetodePembayaranKeluar,
+        merchantQris: String = "",
+        userKey: String = getCurrentUserKey()
+    ) {
+        prefs(userKey).edit()
+            .putString("metode_bayar_default", metodeDefault.name)
+            .putString("qris_merchant", merchantQris.trim())
+            .apply()
+    }
 
-        private fun optNullableBool(o: JSONObject, key: String): Boolean? =
-            if (o.has(key) && !o.isNull(key)) o.optBoolean(key) else null
-
-        fun fromJson(raw: String?): ExtraTemplateConfig {
-            if (raw.isNullOrBlank()) return ExtraTemplateConfig()
-            return try {
-                val o = JSONObject(raw)
-                val garisRaw = o.optString("karakterGaris", "-").trim().take(1)
-                val garisAman = if (garisRaw in listOf("-", "=", "*", "#")) garisRaw else "-"
-                val gateDefault = o.optBoolean("tampilkanGate", true)
-                val kolomObj = o.optJSONObject("kolomPembayaran")
-
-                val tunaiCfg = ConfigMetodePembayaran.fromJson(
-                    kolomObj?.optJSONObject("TUNAI"),
-                    o.optString("labelMetodeTunai", "Tunai").ifBlank { "Tunai" }
-                ).copy(
-                    aktif = kolomObj?.optJSONObject("TUNAI")?.optBoolean("aktif", o.optBoolean("tampilkanMetodeTunai", true))
-                        ?: o.optBoolean("tampilkanMetodeTunai", true),
-                    catatanTambahan = kolomObj?.optJSONObject("TUNAI")?.optString("catatanTambahan", o.optString("catatanMetodeTunai", ""))
-                        ?: o.optString("catatanMetodeTunai", "")
-                )
-
-                val qrisCfg = ConfigMetodePembayaran.fromJson(
-                    kolomObj?.optJSONObject("QRIS"),
-                    o.optString("labelMetodeQris", "QRIS").ifBlank { "QRIS" }
-                ).copy(
-                    aktif = kolomObj?.optJSONObject("QRIS")?.optBoolean("aktif", o.optBoolean("tampilkanMetodeQris", true))
-                        ?: o.optBoolean("tampilkanMetodeQris", true),
-                    catatanTambahan = kolomObj?.optJSONObject("QRIS")?.optString("catatanTambahan", o.optString("catatanMetodeQris", ""))
-                        ?: o.optString("catatanMetodeQris", "")
-                )
-
-                val emoneyCfg = ConfigMetodePembayaran.fromJson(
-                    kolomObj?.optJSONObject("UANG_ELEKTRONIK"),
-                    o.optString("labelMetodeUangElektronik", "Uang Elektronik").ifBlank { "Uang Elektronik" }
-                ).copy(
-                    aktif = kolomObj?.optJSONObject("UANG_ELEKTRONIK")?.optBoolean("aktif", o.optBoolean("tampilkanMetodeUangElektronik", true))
-                        ?: o.optBoolean("tampilkanMetodeUangElektronik", true),
-                    catatanTambahan = kolomObj?.optJSONObject("UANG_ELEKTRONIK")?.optString("catatanTambahan", o.optString("catatanMetodeUangElektronik", ""))
-                        ?: o.optString("catatanMetodeUangElektronik", "")
-                )
-
-                ExtraTemplateConfig(
-                    tampilkanJudul = o.optBoolean("tampilkanJudul", true),
-                    tampilkanLokasi = o.optBoolean("tampilkanLokasi", true),
-                    tampilkanAlamat = o.optBoolean("tampilkanAlamat", true),
-                    tampilkanSubJudul = o.optBoolean("tampilkanSubJudul", true),
-                    subHeader = o.optString("subHeader", ""),
-                    rataSubHeader = PerataanTeksStruk.fromKode(
-                        o.optString("rataSubHeader", PerataanTeksStruk.CENTER.kode)
-                    ),
-                    tampilkanSubHeader = o.optBoolean("tampilkanSubHeader", true),
-                    tampilkanTiket = o.optBoolean("tampilkanTiket", true),
-                    tampilkanFooter = o.optBoolean("tampilkanFooter", true),
-                    rataFooter = PerataanTeksStruk.fromKode(
-                        o.optString("rataFooter", PerataanTeksStruk.CENTER.kode)
-                    ),
-                    fontJudul = optNullableInt(o, "fontJudul"),
-                    tebalJudul = optNullableBool(o, "tebalJudul"),
-                    fontSubHeader = optNullableInt(o, "fontSubHeader"),
-                    tebalSubHeader = optNullableBool(o, "tebalSubHeader"),
-                    fontLokasi = optNullableInt(o, "fontLokasi"),
-                    tebalLokasi = optNullableBool(o, "tebalLokasi"),
-                    fontAlamat = optNullableInt(o, "fontAlamat"),
-                    tebalAlamat = optNullableBool(o, "tebalAlamat"),
-                    fontSubJudul = optNullableInt(o, "fontSubJudul"),
-                    tebalSubJudul = optNullableBool(o, "tebalSubJudul"),
-                    tampilkanGate = gateDefault,
-                    tampilkanGateInOut = o.optBoolean("tampilkanGateInOut", gateDefault),
-                    labelGateMasuk = o.optString("labelGateMasuk", "Gate In"),
-                    labelGateKeluar = o.optString("labelGateKeluar", "Gate Out"),
-                    gateKeluarDefault = o.optString("gateKeluarDefault", ""),
-                    tampilkanOperator = o.optBoolean("tampilkanOperator", false),
-                    labelOperator = o.optString("labelOperator", "Kasir"),
-                    namaOperatorDefault = o.optString("namaOperatorDefault", ""),
-                    labelKendaraan = o.optString("labelKendaraan", "Kendaraan"),
-                    tampilkanPlatNomor = o.optBoolean("tampilkanPlatNomor", true),
-                    labelPlatNomor = o.optString("labelPlatNomor", "No. Polisi"),
-                    labelMasuk = o.optString("labelMasuk", "Masuk"),
-                    labelKeluar = o.optString("labelKeluar", "Keluar"),
-                    labelDurasi = o.optString("labelDurasi", "Durasi"),
-                    tampilkanDurasi = o.optBoolean("tampilkanDurasi", true),
-                    formatJamSajaKeluar = o.optBoolean("formatJamSajaKeluar", false),
-                    tampilkanBiayaParkir = o.optBoolean("tampilkanBiayaParkir", true),
-                    labelBiayaParkir = o.optString("labelBiayaParkir", "Biaya Parkir"),
-                    tampilkanDenda = o.optBoolean("tampilkanDenda", false),
-                    labelDenda = o.optString("labelDenda", "Denda"),
-                    catatanDenda = o.optString("catatanDenda", ""),
-                    labelMetodeBayar = o.optString("labelMetodeBayar", "Bayar"),
-                    labelSaldoAwal = o.optString("labelSaldoAwal", "Saldo Awal"),
-                    labelSaldoAkhir = o.optString("labelSaldoAkhir", "Sisa Saldo"),
-                    tampilkanInfoKartu = o.optBoolean("tampilkanInfoKartu", true),
-                    tampilkanMetodeTunai = tunaiCfg.aktif,
-                    labelMetodeTunai = tunaiCfg.label,
-                    catatanMetodeTunai = tunaiCfg.catatanTambahan,
-                    tampilkanMetodeQris = qrisCfg.aktif,
-                    labelMetodeQris = qrisCfg.label,
-                    catatanMetodeQris = qrisCfg.catatanTambahan,
-                    tampilkanMetodeUangElektronik = emoneyCfg.aktif,
-                    labelMetodeUangElektronik = emoneyCfg.label,
-                    catatanMetodeUangElektronik = emoneyCfg.catatanTambahan,
-                    labelRefQris = o.optString("labelRefQris", "Ref. QRIS").ifBlank { "Ref. QRIS" },
-                    labelNomorKartu = o.optString("labelNomorKartu", "No. Kartu").ifBlank { "No. Kartu" },
-                    nomorKartuDefault = o.optString("nomorKartuDefault", ""),
-                    saldoAwalDefault = o.optLong("saldoAwalDefault", 0L).coerceAtLeast(0L),
-                    spasiSetelahHeader = o.optInt("spasiSetelahHeader", 1).coerceIn(0, 4),
-                    spasiFooter = o.optInt("spasiFooter", 2).coerceIn(1, 5),
-                    spasiBaris = o.optInt("spasiBaris", 1).coerceIn(1, 3),
-                    karakterGaris = garisAman,
-                    lebarKertasMm = if (o.optInt("lebarKertasMm", 58) == 80) 80 else 58,
-                    jumlahCopy = o.optInt("jumlahCopy", 1).coerceIn(1, 5),
-                    feedLines = o.optInt("feedLines", 3).coerceIn(0, 10),
-                    tampilkanBarcode = o.optBoolean("tampilkanBarcode", false),
-                    tampilkanQr = o.optBoolean("tampilkanQr", false)
-                )
-            } catch (_: Exception) {
-                ExtraTemplateConfig()
-            }
+    fun generateKodeTiket(prefix: String, mode: String, panjangAcak: Int = 6): String {
+        val p = normalisasiPrefixTiket(prefix, "TKT")
+        val n = panjangAcak.coerceIn(4, 10)
+        val suffix = if (normalisasiModeTiket(mode) == "ANGKA") {
+            val max = 10.0.pow(n).toInt().coerceAtLeast(1000)
+            String.format(Locale.ROOT, "%0${n}d", random.nextInt(max))
+        } else {
+            val chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+            buildString(n) { repeat(n) { append(chars[random.nextInt(chars.length)]) } }
         }
+        return "$p$suffix"
     }
 }
