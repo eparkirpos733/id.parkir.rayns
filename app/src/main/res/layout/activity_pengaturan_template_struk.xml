@@ -26,19 +26,24 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="#0B192E"
+                android:padding="0dp"
                 app:tabGravity="fill"
                 app:tabIconTint="@color/white"
                 app:tabIndicatorColor="#38BDF8"
-                app:tabIndicatorFullWidth="false"
+                app:tabIndicatorFullWidth="true"
                 app:tabIndicatorHeight="2.5dp"
-                app:tabMode="scrollable"
+                app:tabMaxWidth="0dp"
+                app:tabMinWidth="0dp"
+                app:tabMode="fixed"
+                app:tabPaddingEnd="2dp"
+                app:tabPaddingStart="2dp"
                 app:tabSelectedTextColor="#38BDF8"
                 app:tabTextAppearance="@style/TextAppearance.MaterialComponents.Caption"
                 app:tabTextColor="#94A3B8">
 
                 <com.google.android.material.tabs.TabItem android:text="Identitas" />
 
-                <com.google.android.material.tabs.TabItem android:text="Tiket &amp; Logo" />
+                <com.google.android.material.tabs.TabItem android:text="Logo" />
 
                 <com.google.android.material.tabs.TabItem android:text="Tampilan" />
 
