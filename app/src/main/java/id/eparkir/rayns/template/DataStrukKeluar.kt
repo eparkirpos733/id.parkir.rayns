@@ -10,6 +10,7 @@ data class DataStrukKeluar(
     val namaOperator: String = "",
     val labelTiket: String = "ID Tiket",
     val kodeTiket: String = "",
+    val labelPlatNomor: String = "No. Polisi",
     val platNomor: String = "",
     val jenisKendaraan: String = "",
     val waktuMasuk: String = "",
