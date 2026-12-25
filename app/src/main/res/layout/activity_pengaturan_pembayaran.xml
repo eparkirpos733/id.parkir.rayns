@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/rootPengaturanTemplate"
+    android:id="@+id/rootPengaturanPembayaran"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#0F172A">
@@ -12,38 +12,36 @@
         android:orientation="vertical">
 
         <com.google.android.material.appbar.AppBarLayout
-            android:id="@+id/appBarPengaturanTemplate"
+            android:id="@+id/appBarAturBayar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="#0F172A"
-            android:fitsSystemWindows="true"
-            app:elevation="0dp">
+            android:background="#0F172A">
 
-            <include layout="@layout/header_pos_bar" />
+            <include
+                android:id="@+id/headerPosRoot"
+                layout="@layout/layout_pos_header" />
         </com.google.android.material.appbar.AppBarLayout>
 
         <ScrollView
-            android:id="@+id/scrollPengaturanTemplate"
+            android:id="@+id/scrollAturBayar"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
             android:clipToPadding="false"
-            android:fillViewport="true"
-            android:overScrollMode="never">
+            android:padding="14dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="16dp">
+                android:orientation="vertical">
 
+                <!-- Card Metode Pembayaran -->
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    app:cardBackgroundColor="#111827"
-                    app:cardCornerRadius="14dp"
-                    app:cardElevation="0dp"
-                    app:strokeColor="#1E293B"
+                    app:cardBackgroundColor="#1E293B"
+                    app:cardCornerRadius="12dp"
+                    app:strokeColor="#334155"
                     app:strokeWidth="1dp">
 
                     <LinearLayout
@@ -55,16 +53,16 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Form Template Struk Keluar"
+                            android:text="Metode Pembayaran"
                             android:textColor="#38BDF8"
                             android:textSize="12sp"
                             android:textStyle="bold" />
 
                         <TextView
-                            android:id="@+id/tvDeskripsiModeTemplate"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
+                            android:text="Atur label konfigurasi dan metode pembayaran utama."
                             android:textColor="#94A3B8"
                             android:textSize="12sp" />
 
@@ -72,7 +70,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
-                            android:text="Nama Template"
+                            android:text="Nama / Label Konfigurasi"
                             android:textColor="#CBD5E1"
                             android:textSize="12sp"
                             android:textStyle="bold" />
@@ -82,26 +80,26 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:hint="Mis. Struk Pagi / Gedung / Mall / Ruko"
+                            android:hint="Mis. QRIS Gate Keluar / Tunai Kasir"
                             android:textColorHint="#94A3B8"
                             app:boxBackgroundColor="#0F172A"
                             app:boxStrokeColor="#334155">
 
                             <EditText
-                                android:id="@+id/etNamaTemplate"
+                                android:id="@+id/etNamaLabelPembayaran"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:inputType="textCapWords"
                                 android:maxLines="1"
                                 android:textColor="#F8FAFC"
-                                android:textSize="13sp" />
+                                android:textSize="14sp" />
                         </com.google.android.material.textfield.TextInputLayout>
 
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
-                            android:text="Jenis Template Struk"
+                            android:text="Metode Pembayaran Utama"
                             android:textColor="#CBD5E1"
                             android:textSize="12sp"
                             android:textStyle="bold" />
@@ -111,13 +109,13 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:hint="Pilih template"
+                            android:hint="Pilih metode (Tunai / QRIS / Uang Elektronik)"
                             android:textColorHint="#94A3B8"
                             app:boxBackgroundColor="#0F172A"
                             app:boxStrokeColor="#334155">
 
                             <AutoCompleteTextView
-                                android:id="@+id/actvPilihTemplate"
+                                android:id="@+id/actvMetodeDefault"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:inputType="none"
@@ -126,59 +124,17 @@
                                 android:textColor="#F8FAFC"
                                 android:textSize="14sp" />
                         </com.google.android.material.textfield.TextInputLayout>
-
-                        <include layout="@layout/layout_form_template_lokasi" />
-
-                        <include layout="@layout/layout_form_template_gate_tiket" />
-
-                        <include layout="@layout/layout_form_template_media" />
-
-                        <include layout="@layout/layout_form_template_footer" />
-
-                        <include layout="@layout/layout_form_template_extra" />
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="14dp"
-                            android:orientation="horizontal">
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnSimpanTemplate"
-                                android:layout_width="0dp"
-                                android:layout_height="46dp"
-                                android:layout_marginEnd="6dp"
-                                android:layout_weight="1"
-                                android:text="Simpan Template"
-                                android:textAllCaps="false"
-                                android:textColor="#0F172A"
-                                android:textStyle="bold"
-                                app:backgroundTint="#38BDF8"
-                                app:cornerRadius="10dp" />
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnResetTemplate"
-                                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                                android:layout_width="wrap_content"
-                                android:layout_height="46dp"
-                                android:layout_marginStart="6dp"
-                                android:text="Reset"
-                                android:textAllCaps="false"
-                                android:textColor="#CBD5E1"
-                                app:cornerRadius="10dp"
-                                app:strokeColor="#334155" />
-                        </LinearLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
+                <!-- Card Konfigurasi QRIS -->
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    app:cardBackgroundColor="#111827"
-                    app:cardCornerRadius="14dp"
-                    app:cardElevation="0dp"
-                    app:strokeColor="#1E293B"
+                    android:layout_marginTop="12dp"
+                    app:cardBackgroundColor="#1E293B"
+                    app:cardCornerRadius="12dp"
+                    app:strokeColor="#334155"
                     app:strokeWidth="1dp">
 
                     <LinearLayout
@@ -187,70 +143,147 @@
                         android:orientation="vertical"
                         android:padding="14dp">
 
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Konfigurasi QRIS"
+                            android:textColor="#38BDF8"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvStatusQris"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="Status QRIS: Belum diatur"
+                            android:textColor="#CBD5E1"
+                            android:textSize="12sp" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:text="Nama Merchant / Label QRIS"
+                            android:textColor="#CBD5E1"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:hint="Masukkan nama merchant QRIS"
+                            android:textColorHint="#94A3B8"
+                            app:boxBackgroundColor="#0F172A"
+                            app:boxStrokeColor="#334155">
+
+                            <EditText
+                                android:id="@+id/etNamaMerchantQris"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="textCapWords"
+                                android:maxLines="1"
+                                android:textColor="#F8FAFC"
+                                android:textSize="14sp" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:text="Payload Teks QRIS Statis (Otomatis / Manual)"
+                            android:textColor="#CBD5E1"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:hint="000201010211..."
+                            android:textColorHint="#94A3B8"
+                            app:boxBackgroundColor="#0F172A"
+                            app:boxStrokeColor="#334155">
+
+                            <EditText
+                                android:id="@+id/etPayloadQrisStatis"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="textMultiLine"
+                                android:maxLines="4"
+                                android:minLines="2"
+                                android:textColor="#F8FAFC"
+                                android:textSize="12sp" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:text="Preview Gambar QRIS"
+                            android:textColor="#CBD5E1"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <ImageView
+                            android:id="@+id/ivPreviewQris"
+                            android:layout_width="220dp"
+                            android:layout_height="220dp"
+                            android:layout_gravity="center_horizontal"
+                            android:layout_marginTop="6dp"
+                            android:background="#0F172A"
+                            android:contentDescription="Preview gambar QRIS"
+                            android:padding="8dp"
+                            android:scaleType="fitCenter" />
+
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
                             android:gravity="center_vertical"
                             android:orientation="horizontal">
 
-                            <TextView
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnPilihGambarQris"
                                 android:layout_width="0dp"
-                                android:layout_height="wrap_content"
+                                android:layout_height="46dp"
+                                android:layout_marginEnd="6dp"
                                 android:layout_weight="1"
-                                android:text="Preview Struk Keluar"
-                                android:textColor="#38BDF8"
-                                android:textSize="12sp"
-                                android:textStyle="bold" />
+                                android:text="Pilih Gambar QRIS"
+                                android:textAllCaps="false"
+                                android:textColor="#F8FAFC"
+                                app:backgroundTint="#0284C7"
+                                app:cornerRadius="10dp" />
 
                             <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnTestPrintPreview"
+                                android:id="@+id/btnHapusQris"
                                 style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                                 android:layout_width="wrap_content"
-                                android:layout_height="36dp"
-                                android:minHeight="0dp"
-                                android:paddingHorizontal="12dp"
-                                android:text="Test Print"
+                                android:layout_height="46dp"
+                                android:layout_marginStart="6dp"
+                                android:text="Hapus"
                                 android:textAllCaps="false"
-                                android:textColor="#38BDF8"
-                                android:textSize="12sp"
-                                app:cornerRadius="8dp"
-                                app:strokeColor="#334155" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
-                            android:background="#090D16"
-                            android:orientation="vertical"
-                            android:padding="12dp">
-
-                            <ImageView
-                                android:id="@+id/ivPreviewStrukGedung"
-                                android:layout_width="match_parent"
-                                android:layout_height="110dp"
-                                android:layout_marginBottom="8dp"
-                                android:contentDescription="Preview Foto Gedung pada Struk"
-                                android:scaleType="fitCenter"
-                                android:visibility="gone" />
-
-                            <HorizontalScrollView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:overScrollMode="never"
-                                android:scrollbars="horizontal">
-
-                                <TextView
-                                    android:id="@+id/tvPreviewTemplate"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:textColor="#E2E8F0"
-                                    android:textSize="12sp"
-                                    android:typeface="monospace" />
-                            </HorizontalScrollView>
+                                android:textColor="#FCA5A5"
+                                app:cornerRadius="10dp"
+                                app:strokeColor="#7F1D1D" />
                         </LinearLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnSimpanPembayaran"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:layout_marginTop="16dp"
+                    android:text="Simpan Pengaturan"
+                    android:textAllCaps="false"
+                    android:textColor="#0F172A"
+                    android:textStyle="bold"
+                    app:backgroundTint="#38BDF8"
+                    app:cornerRadius="12dp" />
 
                 <View
                     android:layout_width="match_parent"
