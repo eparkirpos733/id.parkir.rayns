@@ -18,6 +18,11 @@ class StrukKeluarFormatter {
 
     private fun formatRp(nilai: Long): String = "Rp ${rupiahFormat.format(nilai)}"
 
+    private fun lebarEfektif(custom: CustomTemplateStruk, data: DataStrukKeluar): Int {
+        val base = if (custom.extra.lebarKertasMm == 80 && data.lebarKarakter == 32) 48 else data.lebarKarakter
+        return base.coerceIn(24, 48)
+    }
+
     private fun normalisasiTanggalWaktuLengkap(waktu: String): String {
         val trimmed = waktu.trim()
         if (trimmed.isBlank()) return fullDateTimeFmt.format(Date())
@@ -305,6 +310,14 @@ class StrukKeluarFormatter {
                             sb.appendLine("Saldo Akhir : Rp. ${rupiahFormat.format(sisa)}")
                         }
                     }
+                    else -> {
+                        sb.appendLine("Metode      : ${kolom.label}")
+                        if (data.pembayaran.nomorKartu.isNotBlank()) sb.appendLine("No. Kartu   : ${data.pembayaran.nomorKartu}")
+                        if (data.pembayaran.saldoAwal > 0L) sb.appendLine("Saldo Awal  : ${formatRp(data.pembayaran.saldoAwal)}")
+                        if (data.pembayaran.saldoAwal > 0L || data.pembayaran.saldoTersisaDieditManual) {
+                            sb.appendLine("Sisa Saldo  : ${formatRp(sisa)}")
+                        }
+                    }
                 }
             }
             MetodePembayaranKeluar.QRIS -> {
@@ -342,8 +355,7 @@ class StrukKeluarFormatter {
     ): String {
         val template = custom.template
         val extra = custom.extra
-        val lebarEfektif = if (extra.lebarKertasMm == 80 && data.lebarKarakter == 32) 48 else data.lebarKarakter
-        val lebar = lebarEfektif.coerceIn(24, 48)
+        val lebar = lebarEfektif(custom, data)
         val showLine = custom.tampilkanGaris
 
         val charGarisCustom = extra.karakterGaris.trim().firstOrNull()
@@ -359,8 +371,11 @@ class StrukKeluarFormatter {
         val namaLokasiRaw = data.namaLokasi.trim().ifBlank { labelLokasi }
         val namaLokasiEfektif = samarkanTeksLokasi(namaLokasiRaw, samarkanLokasi)
 
-        val alamatRaw = custom.alamatGedung.trim().ifBlank { data.alamatLokasi.trim() }
-        val alamat = formatMultilineRataan(alamatRaw, lebar, custom.rataAlamat)
+        val alamatSumber = samarkanTeksLokasi(
+            custom.alamatGedung.trim().ifBlank { data.alamatLokasi.trim() },
+            samarkanLokasi
+        )
+        val alamat = formatMultilineRataan(alamatSumber, lebar, custom.rataAlamat)
 
         val gateMasukEfektif = if (extra.tampilkanGate) data.kodeGate.ifBlank { custom.kodeGate.ifBlank { template.kodeGateDefault } } else ""
         val gateKeluarEfektif = if (extra.tampilkanGate) data.gateKeluar.ifBlank {
@@ -444,7 +459,7 @@ class StrukKeluarFormatter {
         rataFooter: PerataanTeksStruk = PerataanTeksStruk.CENTER
     ): List<BarisStrukTerformat> {
         val teks = format(custom, data, samarkanLokasi, rataFooter)
-        val lebar = if (custom.extra.lebarKertasMm == 80) 48 else data.lebarKarakter.coerceIn(24, 48)
+        val lebar = lebarEfektif(custom, data)
         val gayaJudul = custom.extra.gayaJudul(custom)
         val gayaSubHeader = custom.extra.gayaSubHeader(custom)
         val gayaLokasi = custom.extra.gayaLokasi(custom)
