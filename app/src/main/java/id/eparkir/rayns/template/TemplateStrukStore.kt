@@ -11,7 +11,6 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.security.SecureRandom
 import java.util.Locale
-import kotlin.math.pow
 
 class TemplateStrukStore(private val context: Context) {
 
@@ -153,20 +152,24 @@ class TemplateStrukStore(private val context: Context) {
         if (size <= 0) fallback else size.coerceIn(10, 28)
 
     fun encodeFotoGedungToBase64(bitmap: Bitmap, maxDim: Int = 512, quality: Int = 80): String {
+        val safeMaxDim = maxDim.coerceAtLeast(64)
+        val safeQuality = quality.coerceIn(10, 100)
+        val srcWidth = bitmap.width.coerceAtLeast(1)
+        val srcHeight = bitmap.height.coerceAtLeast(1)
         val ratio = minOf(
-            maxDim.toFloat() / bitmap.width.coerceAtLeast(1),
-            maxDim.toFloat() / bitmap.height.coerceAtLeast(1),
+            safeMaxDim.toFloat() / srcWidth,
+            safeMaxDim.toFloat() / srcHeight,
             1f
         )
-        val w = (bitmap.width * ratio).toInt().coerceAtLeast(1)
-        val h = (bitmap.height * ratio).toInt().coerceAtLeast(1)
-        val scaled = if (w == bitmap.width && h == bitmap.height) {
+        val w = (srcWidth * ratio).toInt().coerceAtLeast(1)
+        val h = (srcHeight * ratio).toInt().coerceAtLeast(1)
+        val scaled = if (w == srcWidth && h == srcHeight) {
             bitmap
         } else {
             Bitmap.createScaledBitmap(bitmap, w, h, true)
         }
         val out = ByteArrayOutputStream()
-        scaled.compress(Bitmap.CompressFormat.JPEG, quality, out)
+        scaled.compress(Bitmap.CompressFormat.JPEG, safeQuality, out)
         return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
     }
 
@@ -194,16 +197,15 @@ class TemplateStrukStore(private val context: Context) {
         val scopedKey = if (kodeGate.isNotBlank()) "qris_merchant_${kodeGate.trim()}" else "qris_merchant"
         val saved = prefs(userKey).getString(scopedKey, null)
             ?: prefs(userKey).getString("qris_merchant", "").orEmpty()
-        if (saved.isNotBlank()) return saved
+        if (saved.isNotBlank()) return saved.trim()
 
         val resolved = runCatching {
             QrisConfigStore(appContext).resolveQrisConfig(kodeGate, namaLokasi)
         }.getOrNull()
-        val merchant = resolved?.merchant.orEmpty()
-        if (merchant.isNotBlank() && !merchant.equals("QRIS Parkir", ignoreCase = true)) {
-            return merchant
-        }
-        return namaLokasi.ifBlank { kodeGate.ifBlank { merchant.ifBlank { "E-PARKIR" } } }
+        val merchant = resolved?.merchant.orEmpty().trim()
+        if (merchant.isNotBlank()) return merchant
+
+        return namaLokasi.trim().ifBlank { kodeGate.trim() }
     }
 
     fun ambilMetodeDefaultTersinkron(userKey: String = getCurrentUserKey()): MetodePembayaranKeluar {
@@ -245,8 +247,7 @@ class TemplateStrukStore(private val context: Context) {
         val p = normalisasiPrefixTiket(prefixRaw, "TKT")
         val n = panjangAcak.coerceIn(4, 10)
         val suffix = if (normalisasiModeTiket(modeRaw) == "ANGKA") {
-            val max = 10.0.pow(n).toInt().coerceAtLeast(1000)
-            String.format(Locale.ROOT, "%0${n}d", random.nextInt(max))
+            buildString(n) { repeat(n) { append(random.nextInt(10)) } }
         } else {
             val chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
             buildString(n) { repeat(n) { append(chars[random.nextInt(chars.length)]) } }
