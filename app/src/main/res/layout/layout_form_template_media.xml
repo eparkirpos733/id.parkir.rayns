@@ -32,7 +32,7 @@
             app:boxBackgroundColor="#0F172A"
             app:boxStrokeColor="#334155">
 
-            <EditText
+            <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etFontHeader"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -53,7 +53,7 @@
             app:boxBackgroundColor="#0F172A"
             app:boxStrokeColor="#334155">
 
-            <EditText
+            <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etFontBody"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
