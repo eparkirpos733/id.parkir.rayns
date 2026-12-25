@@ -8,11 +8,13 @@ import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
 import android.text.SpannableStringBuilder
+import android.text.TextUtils
 import android.text.TextWatcher
 import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.AutoCompleteTextView
 import android.widget.Button
@@ -299,13 +301,52 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             android.R.drawable.ic_menu_sort_by_size,
             android.R.drawable.ic_menu_view
         )
+        val tabLabels = listOf("Identitas", "Logo", "Tampilan", "Kolom", "Preview")
+
+        tabLayout.tabMode = TabLayout.MODE_FIXED
+        tabLayout.tabGravity = TabLayout.GRAVITY_FILL
+        tabLayout.isInlineLabel = false
+
         tabIcons.forEachIndexed { index, iconRes ->
-            tabLayout.getTabAt(index)?.setIcon(iconRes)
+            tabLayout.getTabAt(index)?.apply {
+                setIcon(iconRes)
+                if (index < tabLabels.size) text = tabLabels[index]
+            }
         }
         tabLayout.tabIconTint = android.content.res.ColorStateList(
             arrayOf(intArrayOf(android.R.attr.state_selected), intArrayOf()),
             intArrayOf(Color.parseColor("#38BDF8"), Color.parseColor("#94A3B8"))
         )
+
+        val density = resources.displayMetrics.density
+        val padH = (2 * density).toInt()
+        val iconSize = (18 * density).toInt()
+        val strip = tabLayout.getChildAt(0) as? ViewGroup
+        if (strip != null) {
+            for (i in 0 until strip.childCount) {
+                val tabView = strip.getChildAt(i) ?: continue
+                tabView.minimumWidth = 0
+                tabView.setPadding(padH, tabView.paddingTop, padH, tabView.paddingBottom)
+                if (tabView is ViewGroup) {
+                    for (j in 0 until tabView.childCount) {
+                        val child = tabView.getChildAt(j)
+                        when (child) {
+                            is TextView -> {
+                                child.maxLines = 1
+                                child.ellipsize = TextUtils.TruncateAt.END
+                                child.textSize = 10f
+                            }
+                            is ImageView -> {
+                                child.layoutParams = child.layoutParams.apply {
+                                    width = iconSize
+                                    height = iconSize
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
 
         tampilkanTabEditor(tabAktifIndex)
         tabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
