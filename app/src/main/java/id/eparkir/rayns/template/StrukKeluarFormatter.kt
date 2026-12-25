@@ -50,7 +50,7 @@ class StrukKeluarFormatter {
         }
     }
 
-    private fun ratakanBaris(teks: String, lebar: Int, perataan: PerataanTeksStruk): String {
+    fun ratakanBaris(teks: String, lebar: Int, perataan: PerataanTeksStruk): String {
         val bersih = teks.trim()
         if (bersih.isEmpty()) return ""
         val dipotong = if (bersih.length > lebar) bersih.take(lebar) else bersih
