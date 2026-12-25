@@ -164,6 +164,8 @@ class PrinterManager(private val context: Context) {
             .replace("•", "*")
             .replace("—", "-")
             .replace("–", "-")
+            .replace("°", " deg")
+            .replace("×", "x")
             .replace("\r\n", "\n")
             .replace('\r', '\n')
             .map { ch ->
@@ -288,6 +290,25 @@ class PrinterManager(private val context: Context) {
         val payload = susunPayloadStruk(
             teksStruk = teks,
             logoBitmap = null,
+            barcodeBitmap = barcodeBitmap,
+            maxWidthDots = lebarDotsKertas(lebarMm)
+        )
+        kirimSesuaiKonfigurasi(konfigurasi, payload, mintaIzinUsbOtomatis, onSukses, onGagal)
+    }
+
+    fun cetakBarisTerformat(
+        konfigurasi: KonfigurasiPrinter,
+        barisList: List<BarisCetakEscPos>,
+        barcodeBitmap: Bitmap? = null,
+        logoBitmap: Bitmap? = null,
+        mintaIzinUsbOtomatis: Boolean = true,
+        onSukses: (namaPrinter: String) -> Unit,
+        onGagal: (pesan: String) -> Unit
+    ) {
+        val lebarMm = if (konfigurasi.lebarKertasMm > 0) konfigurasi.lebarKertasMm else 58
+        val payload = susunPayloadStrukTerformat(
+            barisList = barisList,
+            logoBitmap = logoBitmap,
             barcodeBitmap = barcodeBitmap,
             maxWidthDots = lebarDotsKertas(lebarMm)
         )
