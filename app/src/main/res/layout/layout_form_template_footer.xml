@@ -25,12 +25,14 @@
         app:boxBackgroundColor="#0F172A"
         app:boxStrokeColor="#334155">
 
-        <EditText
+        <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etFooterTemplate"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:gravity="top|start"
             android:inputType="textCapSentences|textMultiLine"
             android:maxLines="4"
+            android:minLines="2"
             android:textColor="#F8FAFC"
             android:textSize="13sp" />
     </com.google.android.material.textfield.TextInputLayout>
