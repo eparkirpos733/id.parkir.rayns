@@ -903,11 +903,16 @@ class KeluarParkirActivity : AppCompatActivity() {
         }
 
         val idTiket = ringkasan.tiket.id
-        val lokasiStr = namaLokasiAktif.ifBlank { keluarStore.ambilNamaLokasi(idTiket) }
-            .ifBlank { customTemplate.labelLokasi }
-        val alamatStr = alamatLokasiAktif.ifBlank { customTemplate.alamatGedung }
-        val gateStr = kodeGateAktif.ifBlank { keluarStore.ambilKodeGate(idTiket) }
-            .ifBlank { customTemplate.extra.gateKeluarDefault.ifBlank { customTemplate.kodeGate } }
+        // Prioritas: template terpilih -> data aktif/DB -> kosong
+        val lokasiStr = customTemplate.labelLokasi.trim()
+            .ifBlank { namaLokasiAktif.trim().ifBlank { keluarStore.ambilNamaLokasi(idTiket).trim() } }
+        val alamatStr = customTemplate.alamatGedung.trim()
+            .ifBlank { alamatLokasiAktif.trim() }
+        val gateStr = customTemplate.extra.gateKeluarDefault.trim()
+            .ifBlank {
+                customTemplate.kodeGate.trim()
+                    .ifBlank { kodeGateAktif.trim().ifBlank { keluarStore.ambilKodeGate(idTiket).trim() } }
+            }
         val kodeMentah = keluarStore.ambilKodeBarcode(idTiket).ifBlank { idTiket }
         val kodeTiketTerformat = formatKodeTiketDenganTemplate(kodeMentah, customTemplate)
         val labelTiketEfektif = customTemplate.labelTiket.trim().ifBlank { templateAktif.labelTiketDefault }
@@ -915,7 +920,7 @@ class KeluarParkirActivity : AppCompatActivity() {
         val dataStruk = DataStrukKeluar(
             namaLokasi = lokasiStr,
             alamatLokasi = alamatStr,
-            kodeGate = customTemplate.kodeGate.ifBlank { gateStr },
+            kodeGate = customTemplate.kodeGate.trim().ifBlank { gateStr },
             gateKeluar = gateStr,
             namaOperator = customTemplate.extra.namaOperatorDefault.trim(),
             labelTiket = labelTiketEfektif,
