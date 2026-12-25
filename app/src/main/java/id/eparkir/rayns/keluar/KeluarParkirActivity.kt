@@ -63,6 +63,7 @@ import kotlin.math.ceil
 class KeluarParkirActivity : AppCompatActivity() {
 
     private data class OpsiTemplateDropdown(
+        val id: String,
         val labelTampilan: String,
         val jenisEnum: TemplateStrukKeluar,
         val custom: CustomTemplateStruk,
@@ -455,7 +456,7 @@ class KeluarParkirActivity : AppCompatActivity() {
                     ?.let { PerataanTeksStruk.fromKode(it) }
                     ?: templatePrefs.getString("rata_footer_${jenis.kode}", null)
                         ?.let { PerataanTeksStruk.fromKode(it) }
-                    ?: PerataanTeksStruk.CENTER
+                    ?: extra.rataFooter
 
                 val kodeGateItem = obj.optString("kodeGate").trim().ifBlank { jenis.kodeGateDefault }
                 val labelTiketItem = obj.optString("labelTiket").trim().ifBlank { jenis.labelTiketDefault }
@@ -471,6 +472,7 @@ class KeluarParkirActivity : AppCompatActivity() {
                     jenisTemplate = jenis,
                     judul = obj.optString("judul").ifBlank { obj.optString("judulStruk") },
                     labelLokasi = obj.optString("labelLokasi"),
+                    subJudulDokumen = obj.optString("subJudulDokumen"),
                     alamatGedung = obj.optString("alamatGedung"),
                     kodeGate = kodeGateItem,
                     labelTiket = labelTiketItem,
@@ -478,16 +480,26 @@ class KeluarParkirActivity : AppCompatActivity() {
                     modeGenerateTiket = modeTiketItem,
                     catatanTambahan = obj.optString("catatanTambahan"),
                     fotoGedungBase64 = obj.optString("fotoGedungBase64"),
+                    fotoGedungUrl = obj.optString("fotoGedungUrl"),
+                    fotoGedungFileId = obj.optString("fotoGedungFileId"),
+                    tampilkanLogo = obj.optBoolean("tampilkanLogo", true),
+                    ukuranFontHeader = obj.optInt("ukuranFontHeader", 16),
+                    ukuranFontBody = obj.optInt("ukuranFontBody", 12),
+                    tebalHeader = obj.optBoolean("tebalHeader", true),
+                    tebalBody = obj.optBoolean("tebalBody", false),
+                    tampilkanGaris = obj.optBoolean("tampilkanGaris", CustomTemplateStruk.defaultTampilkanGaris(jenis)),
                     footer = obj.optString("footer").ifBlank { obj.optString("footerStruk") },
                     isDefaultItem = obj.optBoolean("isDefaultItem", false),
                     rataJudul = PerataanTeksStruk.fromKode(obj.optString("rataJudul")),
                     rataLabelLokasi = PerataanTeksStruk.fromKode(obj.optString("rataLabelLokasi")),
+                    rataSubJudul = PerataanTeksStruk.fromKode(obj.optString("rataSubJudul", PerataanTeksStruk.LEFT.kode)),
                     rataAlamat = PerataanTeksStruk.fromKode(obj.optString("rataAlamat")),
                     extra = extra
                 )
 
                 hasil.add(
                     OpsiTemplateDropdown(
+                        id = item.id,
                         labelTampilan = item.namaTemplate,
                         jenisEnum = jenis,
                         custom = item.toCustomTemplateStruk(),
@@ -503,8 +515,16 @@ class KeluarParkirActivity : AppCompatActivity() {
                 val custom = templateStrukStore.ambilCustomTemplate(enumTpl)
                 val rataFooter = templatePrefs.getString("rata_footer_${enumTpl.kode}", null)
                     ?.let { PerataanTeksStruk.fromKode(it) }
-                    ?: PerataanTeksStruk.CENTER
-                hasil.add(OpsiTemplateDropdown(enumTpl.labelTampilan, enumTpl, custom, rataFooter))
+                    ?: custom.extra.rataFooter
+                hasil.add(
+                    OpsiTemplateDropdown(
+                        id = "bawaan_${enumTpl.kode}",
+                        labelTampilan = enumTpl.labelTampilan,
+                        jenisEnum = enumTpl,
+                        custom = custom,
+                        rataFooter = rataFooter
+                    )
+                )
             }
         }
         return hasil
@@ -514,17 +534,24 @@ class KeluarParkirActivity : AppCompatActivity() {
         val daftarBaru = bangunDaftarOpsiTemplate()
         daftarOpsiTemplate = daftarBaru
 
+        val aktifId = templateStrukStore.ambilIdTemplateAktif()
+        val aktifEnum = templateStrukStore.ambilTemplateAktif()
         val targetLabel = if (pertahankanPilihanSaatIni) {
             binding.actvTemplateKeluar.text?.toString()?.trim().orEmpty()
                 .ifBlank { opsiTemplateTerpilih?.labelTampilan.orEmpty() }
-                .ifBlank { templateStrukStore.ambilTemplateAktif().labelTampilan }
-        } else templateStrukStore.ambilTemplateAktif().labelTampilan
+        } else ""
 
-        val terpilih = daftarBaru.firstOrNull {
-            it.labelTampilan.equals(targetLabel, ignoreCase = true) ||
-                it.jenisEnum.name.equals(targetLabel, ignoreCase = true) ||
-                it.jenisEnum.kode.equals(targetLabel, ignoreCase = true)
-        } ?: daftarBaru.firstOrNull { it.jenisEnum == templateStrukStore.ambilTemplateAktif() } ?: daftarBaru.first()
+        val terpilih = daftarBaru.firstOrNull { it.id == aktifId && aktifId.isNotBlank() }
+            ?: daftarBaru.firstOrNull {
+                targetLabel.isNotBlank() && (
+                    it.labelTampilan.equals(targetLabel, ignoreCase = true) ||
+                        it.jenisEnum.name.equals(targetLabel, ignoreCase = true) ||
+                        it.jenisEnum.kode.equals(targetLabel, ignoreCase = true)
+                    )
+            }
+            ?: daftarBaru.firstOrNull { it.id == "override_${aktifEnum.kode}" }
+            ?: daftarBaru.firstOrNull { it.jenisEnum == aktifEnum }
+            ?: daftarBaru.first()
 
         opsiTemplateTerpilih = terpilih
         binding.actvTemplateKeluar.setAdapter(ArrayAdapter(this, android.R.layout.simple_list_item_1, daftarBaru.map { it.labelTampilan }))
@@ -536,10 +563,16 @@ class KeluarParkirActivity : AppCompatActivity() {
         binding.actvTemplateKeluar.setOnItemClickListener { _, _, position, _ ->
             val dipilih = daftarOpsiTemplate.getOrElse(position) {
                 val aktif = templateStrukStore.ambilTemplateAktif()
-                OpsiTemplateDropdown(aktif.labelTampilan, aktif, templateStrukStore.ambilCustomTemplate(aktif))
+                OpsiTemplateDropdown(
+                    id = "bawaan_${aktif.kode}",
+                    labelTampilan = aktif.labelTampilan,
+                    jenisEnum = aktif,
+                    custom = templateStrukStore.ambilCustomTemplate(aktif)
+                )
             }
             opsiTemplateTerpilih = dipilih
             templateStrukStore.simpanTemplateAktif(dipilih.jenisEnum)
+            templateStrukStore.simpanIdTemplateAktif(dipilih.id)
             previewDieditManual = false
             ringkasanAktif?.let { muatUlangPreviewStruk(it, paksaTimpaManual = true) }
         }
@@ -570,7 +603,12 @@ class KeluarParkirActivity : AppCompatActivity() {
             }?.let { return it }
         }
         val aktif = templateStrukStore.ambilTemplateAktif()
-        return opsiTemplateTerpilih ?: OpsiTemplateDropdown(aktif.labelTampilan, aktif, templateStrukStore.ambilCustomTemplate(aktif))
+        return opsiTemplateTerpilih ?: OpsiTemplateDropdown(
+            id = "bawaan_${aktif.kode}",
+            labelTampilan = aktif.labelTampilan,
+            jenisEnum = aktif,
+            custom = templateStrukStore.ambilCustomTemplate(aktif)
+        )
     }
 
     private fun ambilMetodeTerpilih(): MetodePembayaranKeluar {
@@ -903,7 +941,6 @@ class KeluarParkirActivity : AppCompatActivity() {
         }
 
         val idTiket = ringkasan.tiket.id
-        // Prioritas: template terpilih -> data aktif/DB -> kosong
         val lokasiStr = customTemplate.labelLokasi.trim()
             .ifBlank { namaLokasiAktif.trim().ifBlank { keluarStore.ambilNamaLokasi(idTiket).trim() } }
         val alamatStr = customTemplate.alamatGedung.trim()
