@@ -98,15 +98,15 @@
                                 <com.google.android.material.button.MaterialButton
                                     android:id="@+id/btnCariTiket"
                                     android:layout_width="0dp"
-                                android:layout_height="50dp"
-                                android:layout_marginEnd="6dp"
-                                android:layout_weight="1"
-                                android:backgroundTint="#0284C7"
-                                android:text="Cari Tiket"
-                                android:textAllCaps="false"
-                                android:textColor="#FFFFFF"
-                                android:textStyle="bold"
-                                app:cornerRadius="12dp" />
+                                    android:layout_height="50dp"
+                                    android:layout_marginEnd="6dp"
+                                    android:layout_weight="1"
+                                    android:backgroundTint="#0284C7"
+                                    android:text="Cari Tiket"
+                                    android:textAllCaps="false"
+                                    android:textColor="#FFFFFF"
+                                    android:textStyle="bold"
+                                    app:cornerRadius="12dp" />
 
                                 <com.google.android.material.button.MaterialButton
                                     android:id="@+id/btnScanBarcodeTiket"
@@ -492,21 +492,50 @@
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
 
-                            <EditText
-                                android:id="@+id/etPreviewStrukKeluar"
+                            <LinearLayout
+                                android:id="@+id/containerPreviewStrukKeluar"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="6dp"
                                 android:background="#080E1A"
-                                android:gravity="top|start"
-                                android:inputType="textMultiLine"
-                                android:minHeight="180dp"
-                                android:padding="12dp"
-                                android:scrollbars="vertical"
-                                android:textColor="#E2E8F0"
-                                android:textIsSelectable="true"
-                                android:textSize="12sp"
-                                android:typeface="monospace" />
+                                android:orientation="vertical"
+                                android:padding="12dp">
+
+                                <LinearLayout
+                                    android:id="@+id/containerLogoPreviewStrukKeluar"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginBottom="8dp"
+                                    android:gravity="center"
+                                    android:orientation="horizontal"
+                                    android:visibility="gone">
+
+                                    <ImageView
+                                        android:id="@+id/ivPreviewLogoStrukKeluar"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:adjustViewBounds="true"
+                                        android:background="#FFFFFF"
+                                        android:contentDescription="Logo template struk keluar"
+                                        android:maxHeight="96dp"
+                                        android:padding="6dp"
+                                        android:scaleType="fitCenter" />
+                                </LinearLayout>
+
+                                <EditText
+                                    android:id="@+id/etPreviewStrukKeluar"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:background="@android:color/transparent"
+                                    android:gravity="top|start"
+                                    android:inputType="textMultiLine"
+                                    android:minHeight="180dp"
+                                    android:scrollbars="vertical"
+                                    android:textColor="#E2E8F0"
+                                    android:textIsSelectable="true"
+                                    android:textSize="12sp"
+                                    android:typeface="monospace" />
+                            </LinearLayout>
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnResetPreviewStruk"
