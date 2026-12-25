@@ -333,15 +333,13 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
-        android:orientation="horizontal">
+        android:orientation="vertical">
 
         <com.google.android.material.textfield.TextInputLayout
             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="4dp"
-            android:layout_weight="1"
-            android:hint="Label Tunai"
+            android:hint="Label Pembayaran Tunai"
             android:textColorHint="#94A3B8"
             app:boxBackgroundColor="#0F172A"
             app:boxStrokeColor="#334155">
@@ -358,11 +356,10 @@
 
         <com.google.android.material.textfield.TextInputLayout
             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="4dp"
-            android:layout_weight="1"
-            android:hint="Label QRIS"
+            android:layout_marginTop="8dp"
+            android:hint="Label Pembayaran QRIS"
             android:textColorHint="#94A3B8"
             app:boxBackgroundColor="#0F172A"
             app:boxStrokeColor="#334155">
@@ -379,11 +376,10 @@
 
         <com.google.android.material.textfield.TextInputLayout
             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:layout_weight="1"
-            android:hint="Label e-Money"
+            android:layout_marginTop="8dp"
+            android:hint="Label Pembayaran Uang Elektronik (e-Money)"
             android:textColorHint="#94A3B8"
             app:boxBackgroundColor="#0F172A"
             app:boxStrokeColor="#334155">
