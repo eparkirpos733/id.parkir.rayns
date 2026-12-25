@@ -31,7 +31,7 @@
             app:boxBackgroundColor="#0F172A"
             app:boxStrokeColor="#334155">
 
-            <EditText
+            <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etJudulTemplate"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -79,7 +79,7 @@
             app:boxBackgroundColor="#0F172A"
             app:boxStrokeColor="#334155">
 
-            <EditText
+            <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etSubHeaderTemplate"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -134,7 +134,7 @@
             app:boxBackgroundColor="#0F172A"
             app:boxStrokeColor="#334155">
 
-            <EditText
+            <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etLabelLokasiTemplate"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -189,10 +189,11 @@
             app:boxBackgroundColor="#0F172A"
             app:boxStrokeColor="#334155">
 
-            <EditText
+            <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etAlamatGedungTemplate"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:gravity="top|start"
                 android:inputType="textCapSentences|textMultiLine"
                 android:maxLines="2"
                 android:textColor="#F8FAFC"
@@ -244,7 +245,7 @@
             app:boxBackgroundColor="#0F172A"
             app:boxStrokeColor="#334155">
 
-            <EditText
+            <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etSubJudulTemplate"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
