@@ -991,7 +991,8 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
         val lebarKarakter = if (printerCfg.lebarKertasMm >= 80) 42 else 32
 
         val labelTiketEfektif = customTemplate.labelTiket.trim().ifBlank { templateTerpilih.labelTiketDefault }
-        val kodeTiketTerformat = formatKodeTiketDenganTemplate(transaksiId, customTemplate)
+        val kodeMentah = store.ambilKodeBarcode(transaksiId).ifBlank { transaksiId }
+        val kodeTiketTerformat = formatKodeTiketDenganTemplate(kodeMentah, customTemplate)
         val gateEfektif = kodeGate.ifBlank { customTemplate.kodeGate.ifBlank { templateTerpilih.kodeGateDefault } }
 
         val dataStruk = DataStrukKeluar(
