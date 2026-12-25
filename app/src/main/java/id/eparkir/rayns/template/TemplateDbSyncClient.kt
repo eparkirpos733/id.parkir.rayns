@@ -1,5 +1,6 @@
 package id.eparkir.rayns.template
 
+import android.content.Context
 import id.eparkir.rayns.auth.WorkerApiAuth
 import id.eparkir.rayns.auth.WorkerApiConfig
 import org.json.JSONObject
@@ -13,6 +14,7 @@ object TemplateDbSyncClient {
     private const val PATH_TEMPLATES = "/api/templates"
     private const val PATH_TEMPLATE_ITEM = "/api/templates/item"
     private const val PATH_TEMPLATE_ACTIVE = "/api/templates/active"
+    private const val MAX_BASE64_CHARS = 200_000
 
     data class RemoteTemplateItem(
         val id: String,
@@ -47,6 +49,8 @@ object TemplateDbSyncClient {
     ) {
         fun toCustomTemplateStruk(): CustomTemplateStruk {
             val jenisEnum = TemplateStrukKeluar.fromKode(jenisKode)
+            val cleanUrl = fotoGedungUrl.trim()
+            val cleanBase64 = if (cleanUrl.isNotBlank()) "" else fotoGedungBase64
             return CustomTemplateStruk(
                 template = jenisEnum,
                 judul = judul,
@@ -58,8 +62,8 @@ object TemplateDbSyncClient {
                 prefixTiket = prefixTiket,
                 modeGenerateTiket = modeGenerateTiket,
                 catatanTambahan = catatanTambahan,
-                fotoGedungBase64 = fotoGedungBase64,
-                fotoGedungUrl = fotoGedungUrl,
+                fotoGedungBase64 = cleanBase64,
+                fotoGedungUrl = cleanUrl,
                 fotoGedungFileId = fotoGedungFileId,
                 tampilkanLogo = tampilkanLogo,
                 ukuranFontHeader = ukuranFontHeader,
@@ -84,21 +88,32 @@ object TemplateDbSyncClient {
         val items: List<RemoteTemplateItem>
     )
 
+    fun currentUserKey(context: Context): String =
+        TemplateStrukStore(context).getCurrentUserKey()
+
+    private fun JSONObject.optCleanString(key: String, fallback: String = ""): String {
+        if (!has(key) || isNull(key)) return fallback
+        val value = opt(key)?.toString()?.trim().orEmpty()
+        if (value.isEmpty() || value.equals("null", ignoreCase = true)) return fallback
+        return value
+    }
+
     private fun normalisasiFont(nilai: Int, fallback: Int): Int =
         if (nilai in 8..36) nilai else fallback
 
     private fun normalisasiModeTiket(raw: String, fallback: String): String =
         when (raw.trim().uppercase()) {
-            "ANGKA", "NUMERIC", "NUMBER" -> "ANGKA"
+            "ANGKA", "NUMERIC", "NUMBER", "NUMERIK" -> "ANGKA"
             "ALFANUMERIK", "ALPHANUMERIC", "MIXED" -> "ALFANUMERIK"
             else -> fallback
         }
 
     private fun normalisasiExtraJson(raw: String?): String {
         val trimmed = raw?.trim().orEmpty()
-        if (trimmed.isBlank()) return "{}"
+        if (trimmed.isEmpty() || trimmed.equals("null", ignoreCase = true)) return "{}"
         return try {
-            JSONObject(trimmed).toString()
+            val obj = JSONObject(trimmed)
+            obj.toString()
         } catch (_: Exception) {
             "{}"
         }
@@ -107,11 +122,20 @@ object TemplateDbSyncClient {
     private fun encodeQuery(value: String): String =
         URLEncoder.encode(value, "UTF-8")
 
-    fun fetchTemplatesJson(lokasiKey: String, userKey: String = lokasiKey): JSONObject? {
+    private fun resolveUserKey(userKey: String?): String =
+        userKey?.trim().orEmpty()
+
+    fun fetchTemplatesJson(lokasiKey: String, userKey: String? = null): JSONObject? {
         var conn: HttpURLConnection? = null
         return try {
-            val urlStr = "${WorkerApiConfig.endpoint(PATH_TEMPLATES)}" +
-                "?lokasi_key=${encodeQuery(lokasiKey)}&user_key=${encodeQuery(userKey)}"
+            val effectiveUser = resolveUserKey(userKey)
+            val urlStr = buildString {
+                append(WorkerApiConfig.endpoint(PATH_TEMPLATES))
+                append("?lokasi_key=").append(encodeQuery(lokasiKey))
+                if (effectiveUser.isNotEmpty()) {
+                    append("&user_key=").append(encodeQuery(effectiveUser))
+                }
+            }
             conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 connectTimeout = 10_000
@@ -132,25 +156,71 @@ object TemplateDbSyncClient {
         }
     }
 
-    fun postItemPayload(lokasiKey: String, payload: JSONObject, userKey: String = lokasiKey): Boolean {
-        payload.put("user_key", userKey)
-        val urlStr = "${WorkerApiConfig.endpoint(PATH_TEMPLATE_ITEM)}" +
-            "?lokasi_key=${encodeQuery(lokasiKey)}&user_key=${encodeQuery(userKey)}"
+    fun postItemPayload(lokasiKey: String, payload: JSONObject, userKey: String? = null): Boolean {
+        val effectiveUser = resolveUserKey(userKey)
+        if (effectiveUser.isNotEmpty()) payload.put("user_key", effectiveUser)
+        val urlStr = buildString {
+            append(WorkerApiConfig.endpoint(PATH_TEMPLATE_ITEM))
+            append("?lokasi_key=").append(encodeQuery(lokasiKey))
+            if (effectiveUser.isNotEmpty()) {
+                append("&user_key=").append(encodeQuery(effectiveUser))
+            }
+        }
         return postJson(urlStr, payload, source = "android_template_item")
     }
 
-    fun postActivePayload(lokasiKey: String, payload: JSONObject, userKey: String = lokasiKey): Boolean {
-        payload.put("user_key", userKey)
-        val urlStr = "${WorkerApiConfig.endpoint(PATH_TEMPLATE_ACTIVE)}" +
-            "?lokasi_key=${encodeQuery(lokasiKey)}&user_key=${encodeQuery(userKey)}"
+    fun postActivePayload(lokasiKey: String, payload: JSONObject, userKey: String? = null): Boolean {
+        val effectiveUser = resolveUserKey(userKey)
+        if (effectiveUser.isNotEmpty()) payload.put("user_key", effectiveUser)
+        val urlStr = buildString {
+            append(WorkerApiConfig.endpoint(PATH_TEMPLATE_ACTIVE))
+            append("?lokasi_key=").append(encodeQuery(lokasiKey))
+            if (effectiveUser.isNotEmpty()) {
+                append("&user_key=").append(encodeQuery(effectiveUser))
+            }
+        }
         return postJson(urlStr, payload, source = "android_template_active")
     }
 
-    fun deleteItem(lokasiKey: String, itemId: String, userKey: String = lokasiKey): Boolean {
+    fun deleteActive(lokasiKey: String, userKey: String? = null): Boolean {
         var conn: HttpURLConnection? = null
         return try {
-            val urlStr = "${WorkerApiConfig.endpoint(PATH_TEMPLATE_ITEM)}" +
-                "?lokasi_key=${encodeQuery(lokasiKey)}&user_key=${encodeQuery(userKey)}&id=${encodeQuery(itemId)}"
+            val effectiveUser = resolveUserKey(userKey)
+            val urlStr = buildString {
+                append(WorkerApiConfig.endpoint(PATH_TEMPLATE_ACTIVE))
+                append("?lokasi_key=").append(encodeQuery(lokasiKey))
+                if (effectiveUser.isNotEmpty()) {
+                    append("&user_key=").append(encodeQuery(effectiveUser))
+                }
+            }
+            conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                requestMethod = "DELETE"
+                connectTimeout = 10_000
+                readTimeout = 15_000
+                WorkerApiAuth.applyHeaders(this, includeJsonContentType = false, source = "android_template_active_delete")
+            }
+            if (conn.responseCode !in 200..299) return false
+            val raw = conn.inputStream.bufferedReader().use { it.readText() }
+            runCatching { JSONObject(raw).optBoolean("ok", false) }.getOrDefault(false)
+        } catch (_: Exception) {
+            false
+        } finally {
+            conn?.disconnect()
+        }
+    }
+
+    fun deleteItem(lokasiKey: String, itemId: String, userKey: String? = null): Boolean {
+        var conn: HttpURLConnection? = null
+        return try {
+            val effectiveUser = resolveUserKey(userKey)
+            val urlStr = buildString {
+                append(WorkerApiConfig.endpoint(PATH_TEMPLATE_ITEM))
+                append("?lokasi_key=").append(encodeQuery(lokasiKey))
+                append("&id=").append(encodeQuery(itemId))
+                if (effectiveUser.isNotEmpty()) {
+                    append("&user_key=").append(encodeQuery(effectiveUser))
+                }
+            }
             conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
                 requestMethod = "DELETE"
                 connectTimeout = 10_000
@@ -201,6 +271,12 @@ object TemplateDbSyncClient {
         activeTemplateId: String = ""
     ): JSONObject = JSONObject().apply {
         val extraJson = normalisasiExtraJson(custom.extra.toJson())
+        val fotoUrl = if (hapusFotoGedung) "" else custom.fotoGedungUrl.trim()
+        val fotoBase64 = if (hapusFotoGedung || fotoUrl.isNotEmpty()) {
+            ""
+        } else {
+            custom.fotoGedungBase64.takeIf { it.length <= MAX_BASE64_CHARS }.orEmpty()
+        }
         put("lokasi_key", lokasiKey)
         put("nama_lokasi", namaLokasi)
         put("active_template_id", activeTemplateId.trim())
@@ -215,9 +291,9 @@ object TemplateDbSyncClient {
         put("prefix_tiket", custom.prefixTiket)
         put("mode_generate_tiket", custom.modeGenerateTiket)
         put("catatan_tambahan", custom.catatanTambahan)
-        put("foto_gedung_base64", if (hapusFotoGedung) "" else custom.fotoGedungBase64)
-        put("foto_gedung_url", if (hapusFotoGedung) "" else custom.fotoGedungUrl)
-        put("foto_gedung_file_id", if (hapusFotoGedung) "" else custom.fotoGedungFileId)
+        put("foto_gedung_base64", fotoBase64)
+        put("foto_gedung_url", fotoUrl)
+        put("foto_gedung_file_id", if (hapusFotoGedung) "" else custom.fotoGedungFileId.trim())
         put("hapus_foto_gedung", if (hapusFotoGedung) 1 else 0)
         put("tampilkan_logo", if (custom.tampilkanLogo) 1 else 0)
         put("ukuran_font_header", normalisasiFont(custom.ukuranFontHeader, 16))
@@ -242,6 +318,12 @@ object TemplateDbSyncClient {
         hapusFotoGedung: Boolean = false
     ): JSONObject = JSONObject().apply {
         val extraJson = normalisasiExtraJson(item.extra.toJson())
+        val fotoUrl = if (hapusFotoGedung) "" else item.fotoGedungUrl.trim()
+        val fotoBase64 = if (hapusFotoGedung || fotoUrl.isNotEmpty()) {
+            ""
+        } else {
+            item.fotoGedungBase64.takeIf { it.length <= MAX_BASE64_CHARS }.orEmpty()
+        }
         put("id", item.id)
         put("lokasi_key", lokasiKey)
         put("nama_lokasi", namaLokasi)
@@ -256,9 +338,9 @@ object TemplateDbSyncClient {
         put("prefix_tiket", item.prefixTiket)
         put("mode_generate_tiket", item.modeGenerateTiket)
         put("catatan_tambahan", item.catatanTambahan)
-        put("foto_gedung_base64", if (hapusFotoGedung) "" else item.fotoGedungBase64)
-        put("foto_gedung_url", if (hapusFotoGedung) "" else item.fotoGedungUrl)
-        put("foto_gedung_file_id", if (hapusFotoGedung) "" else item.fotoGedungFileId)
+        put("foto_gedung_base64", fotoBase64)
+        put("foto_gedung_url", fotoUrl)
+        put("foto_gedung_file_id", if (hapusFotoGedung) "" else item.fotoGedungFileId.trim())
         put("hapus_foto_gedung", if (hapusFotoGedung) 1 else 0)
         put("tampilkan_logo", if (item.tampilkanLogo) 1 else 0)
         put("ukuran_font_header", normalisasiFont(item.ukuranFontHeader, 16))
@@ -290,43 +372,45 @@ object TemplateDbSyncClient {
             if (!root.optBoolean("ok", false)) return null
 
             val activeObj = root.optJSONObject("active")
-            val activeId = activeObj?.optString("active_template_id", "").orEmpty().trim()
-            val activeKode = activeObj?.optString("active_template_kode", "")
-                ?.ifBlank { activeObj.optString("template_kode", TemplateStrukKeluar.STANDAR_POS.kode) }
+            val activeId = activeObj?.optCleanString("active_template_id").orEmpty()
+            val activeKode = activeObj?.optCleanString("active_template_kode")
+                ?.ifBlank { activeObj.optCleanString("template_kode", TemplateStrukKeluar.STANDAR_POS.kode) }
                 ?: TemplateStrukKeluar.STANDAR_POS.kode
             val activeEnum = TemplateStrukKeluar.fromKode(activeKode)
 
             val activeCustom = activeObj?.let { o ->
-                val extraJson = normalisasiExtraJson(o.optString("extra_json", "{}"))
+                val extraJson = normalisasiExtraJson(o.optCleanString("extra_json", "{}"))
                 val modeTiket = normalisasiModeTiket(
-                    o.optString("mode_generate_tiket", activeEnum.modeTiketDefault),
+                    o.optCleanString("mode_generate_tiket", activeEnum.modeTiketDefault),
                     activeEnum.modeTiketDefault
                 )
+                val fotoUrl = o.optCleanString("foto_gedung_url")
+                val fotoBase64 = if (fotoUrl.isNotEmpty()) "" else o.optCleanString("foto_gedung_base64")
                 CustomTemplateStruk(
                     template = activeEnum,
-                    judul = o.optString("judul", activeEnum.judulDefault),
-                    labelLokasi = o.optString("label_lokasi", activeEnum.labelLokasiDefault),
-                    subJudulDokumen = o.optString("sub_judul_dokumen", ""),
-                    alamatGedung = o.optString("alamat_gedung", ""),
-                    kodeGate = o.optString("kode_gate", activeEnum.kodeGateDefault),
-                    labelTiket = o.optString("label_tiket", activeEnum.labelTiketDefault),
-                    prefixTiket = o.optString("prefix_tiket", activeEnum.prefixTiketDefault),
+                    judul = o.optCleanString("judul", activeEnum.judulDefault),
+                    labelLokasi = o.optCleanString("label_lokasi", activeEnum.labelLokasiDefault),
+                    subJudulDokumen = o.optCleanString("sub_judul_dokumen"),
+                    alamatGedung = o.optCleanString("alamat_gedung"),
+                    kodeGate = o.optCleanString("kode_gate", activeEnum.kodeGateDefault),
+                    labelTiket = o.optCleanString("label_tiket", activeEnum.labelTiketDefault),
+                    prefixTiket = o.optCleanString("prefix_tiket", activeEnum.prefixTiketDefault),
                     modeGenerateTiket = modeTiket,
-                    catatanTambahan = o.optString("catatan_tambahan", ""),
-                    fotoGedungBase64 = o.optString("foto_gedung_base64", ""),
-                    fotoGedungUrl = o.optString("foto_gedung_url", ""),
-                    fotoGedungFileId = o.optString("foto_gedung_file_id", ""),
+                    catatanTambahan = o.optCleanString("catatan_tambahan"),
+                    fotoGedungBase64 = fotoBase64,
+                    fotoGedungUrl = fotoUrl,
+                    fotoGedungFileId = o.optCleanString("foto_gedung_file_id"),
                     tampilkanLogo = o.optInt("tampilkan_logo", 1) != 0,
                     ukuranFontHeader = normalisasiFont(o.optInt("ukuran_font_header", 16), 16),
                     ukuranFontBody = normalisasiFont(o.optInt("ukuran_font_body", 12), 12),
                     tebalHeader = o.optInt("tebal_header", 1) != 0,
                     tebalBody = o.optInt("tebal_body", 0) != 0,
                     tampilkanGaris = o.optInt("tampilkan_garis", 1) != 0,
-                    footer = o.optString("footer", activeEnum.footerDefault),
-                    rataJudul = PerataanTeksStruk.fromKode(o.optString("rata_judul", PerataanTeksStruk.CENTER.kode)),
-                    rataLabelLokasi = PerataanTeksStruk.fromKode(o.optString("rata_label_lokasi", PerataanTeksStruk.CENTER.kode)),
-                    rataSubJudul = PerataanTeksStruk.fromKode(o.optString("rata_sub_judul", PerataanTeksStruk.LEFT.kode)),
-                    rataAlamat = PerataanTeksStruk.fromKode(o.optString("rata_alamat", PerataanTeksStruk.CENTER.kode)),
+                    footer = o.optCleanString("footer", activeEnum.footerDefault),
+                    rataJudul = PerataanTeksStruk.fromKode(o.optCleanString("rata_judul", PerataanTeksStruk.CENTER.kode)),
+                    rataLabelLokasi = PerataanTeksStruk.fromKode(o.optCleanString("rata_label_lokasi", PerataanTeksStruk.CENTER.kode)),
+                    rataSubJudul = PerataanTeksStruk.fromKode(o.optCleanString("rata_sub_judul", PerataanTeksStruk.LEFT.kode)),
+                    rataAlamat = PerataanTeksStruk.fromKode(o.optCleanString("rata_alamat", PerataanTeksStruk.CENTER.kode)),
                     extra = ExtraTemplateConfig.fromJson(extraJson)
                 )
             }
@@ -336,44 +420,46 @@ object TemplateDbSyncClient {
             if (itemsArr != null) {
                 for (i in 0 until itemsArr.length()) {
                     val o = itemsArr.optJSONObject(i) ?: continue
-                    val id = o.optString("id", "").trim()
+                    val id = o.optCleanString("id")
                     if (id.isEmpty()) continue
-                    val jenisKode = o.optString("jenis_kode", TemplateStrukKeluar.STANDAR_POS.kode)
+                    val jenisKode = o.optCleanString("jenis_kode", TemplateStrukKeluar.STANDAR_POS.kode)
                     val jenisEnum = TemplateStrukKeluar.fromKode(jenisKode)
-                    val extraJson = normalisasiExtraJson(o.optString("extra_json", "{}"))
+                    val extraJson = normalisasiExtraJson(o.optCleanString("extra_json", "{}"))
                     val modeTiket = normalisasiModeTiket(
-                        o.optString("mode_generate_tiket", jenisEnum.modeTiketDefault),
+                        o.optCleanString("mode_generate_tiket", jenisEnum.modeTiketDefault),
                         jenisEnum.modeTiketDefault
                     )
+                    val fotoUrl = o.optCleanString("foto_gedung_url")
+                    val fotoBase64 = if (fotoUrl.isNotEmpty()) "" else o.optCleanString("foto_gedung_base64")
                     parsedItems.add(
                         RemoteTemplateItem(
                             id = id,
-                            namaTemplate = o.optString("nama_template", jenisEnum.labelTampilan),
+                            namaTemplate = o.optCleanString("nama_template", jenisEnum.labelTampilan),
                             jenisKode = jenisKode,
-                            judul = o.optString("judul", jenisEnum.judulDefault),
-                            labelLokasi = o.optString("label_lokasi", jenisEnum.labelLokasiDefault),
-                            subJudulDokumen = o.optString("sub_judul_dokumen", ""),
-                            alamatGedung = o.optString("alamat_gedung", ""),
-                            kodeGate = o.optString("kode_gate", jenisEnum.kodeGateDefault),
-                            labelTiket = o.optString("label_tiket", jenisEnum.labelTiketDefault),
-                            prefixTiket = o.optString("prefix_tiket", jenisEnum.prefixTiketDefault),
+                            judul = o.optCleanString("judul", jenisEnum.judulDefault),
+                            labelLokasi = o.optCleanString("label_lokasi", jenisEnum.labelLokasiDefault),
+                            subJudulDokumen = o.optCleanString("sub_judul_dokumen"),
+                            alamatGedung = o.optCleanString("alamat_gedung"),
+                            kodeGate = o.optCleanString("kode_gate", jenisEnum.kodeGateDefault),
+                            labelTiket = o.optCleanString("label_tiket", jenisEnum.labelTiketDefault),
+                            prefixTiket = o.optCleanString("prefix_tiket", jenisEnum.prefixTiketDefault),
                             modeGenerateTiket = modeTiket,
-                            catatanTambahan = o.optString("catatan_tambahan", ""),
-                            fotoGedungBase64 = o.optString("foto_gedung_base64", ""),
-                            fotoGedungUrl = o.optString("foto_gedung_url", ""),
-                            fotoGedungFileId = o.optString("foto_gedung_file_id", ""),
+                            catatanTambahan = o.optCleanString("catatan_tambahan"),
+                            fotoGedungBase64 = fotoBase64,
+                            fotoGedungUrl = fotoUrl,
+                            fotoGedungFileId = o.optCleanString("foto_gedung_file_id"),
                             tampilkanLogo = o.optInt("tampilkan_logo", 1) != 0,
                             ukuranFontHeader = normalisasiFont(o.optInt("ukuran_font_header", 16), 16),
                             ukuranFontBody = normalisasiFont(o.optInt("ukuran_font_body", 12), 12),
                             tebalHeader = o.optInt("tebal_header", 1) != 0,
                             tebalBody = o.optInt("tebal_body", 0) != 0,
                             tampilkanGaris = o.optInt("tampilkan_garis", 1) != 0,
-                            footer = o.optString("footer", jenisEnum.footerDefault),
+                            footer = o.optCleanString("footer", jenisEnum.footerDefault),
                             isDefaultItem = o.optInt("is_default_item", 0) != 0,
-                            rataJudul = PerataanTeksStruk.fromKode(o.optString("rata_judul", PerataanTeksStruk.CENTER.kode)),
-                            rataLabelLokasi = PerataanTeksStruk.fromKode(o.optString("rata_label_lokasi", PerataanTeksStruk.CENTER.kode)),
-                            rataSubJudul = PerataanTeksStruk.fromKode(o.optString("rata_sub_judul", PerataanTeksStruk.LEFT.kode)),
-                            rataAlamat = PerataanTeksStruk.fromKode(o.optString("rata_alamat", PerataanTeksStruk.CENTER.kode)),
+                            rataJudul = PerataanTeksStruk.fromKode(o.optCleanString("rata_judul", PerataanTeksStruk.CENTER.kode)),
+                            rataLabelLokasi = PerataanTeksStruk.fromKode(o.optCleanString("rata_label_lokasi", PerataanTeksStruk.CENTER.kode)),
+                            rataSubJudul = PerataanTeksStruk.fromKode(o.optCleanString("rata_sub_judul", PerataanTeksStruk.LEFT.kode)),
+                            rataAlamat = PerataanTeksStruk.fromKode(o.optCleanString("rata_alamat", PerataanTeksStruk.CENTER.kode)),
                             extra = ExtraTemplateConfig.fromJson(extraJson),
                             updatedAt = o.optLong("updated_at", 0L)
                         )
