@@ -140,6 +140,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
     private lateinit var actvRataLabelLokasi: AutoCompleteTextView
     private lateinit var actvRataSubJudul: AutoCompleteTextView
     private lateinit var actvRataAlamat: AutoCompleteTextView
+    private var actvRataFooter: AutoCompleteTextView? = null
     private lateinit var actvModeTiketTemplate: AutoCompleteTextView
 
     private lateinit var tvStatusFotoGedung: TextView
@@ -163,6 +164,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
     private var rataLabelLokasi: PerataanTeksStruk = PerataanTeksStruk.CENTER
     private var rataSubJudul: PerataanTeksStruk = PerataanTeksStruk.LEFT
     private var rataAlamat: PerataanTeksStruk = PerataanTeksStruk.CENTER
+    private var rataFooter: PerataanTeksStruk = PerataanTeksStruk.CENTER
     private var modeTiketAktif: String = TemplateStrukKeluar.entries.first().modeTiketDefault
 
     private var sedangMengisiForm: Boolean = false
@@ -263,6 +265,17 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             if (id != 0) {
                 val view = findViewById<View?>(id)
                 if (view is EditText) return view
+            }
+        }
+        return null
+    }
+
+    private fun findOptionalAutoComplete(vararg names: String): AutoCompleteTextView? {
+        for (name in names) {
+            val id = resources.getIdentifier(name, "id", packageName)
+            if (id != 0) {
+                val view = findViewById<View?>(id)
+                if (view is AutoCompleteTextView) return view
             }
         }
         return null
@@ -370,6 +383,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         actvRataLabelLokasi = findViewById(R.id.actvRataLabelLokasi)
         actvRataSubJudul = findViewById(R.id.actvRataSubJudul)
         actvRataAlamat = findViewById(R.id.actvRataAlamat)
+        actvRataFooter = findOptionalAutoComplete("actvRataFooter", "actvPerataanFooter")
         actvModeTiketTemplate = findViewById(R.id.actvModeTiketTemplate)
 
         tvStatusFotoGedung = findViewById(R.id.tvStatusFotoGedung)
@@ -421,6 +435,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         etSubHeaderTemplate.setText(extra.subHeader)
         rataSubHeader = extra.rataSubHeader
         actvRataSubHeader.setText(rataSubHeader.label, false)
+        actvRataFooter?.setText(rataFooter.label, false)
 
         actvLebarKertas.setText(if (extra.lebarKertasMm == 80) "80" else "58", false)
         etJumlahCopy.setText(extra.jumlahCopy.coerceIn(1, 5).toString())
@@ -670,6 +685,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         rataLabelLokasi = itemTersimpan?.rataLabelLokasi ?: PerataanTeksStruk.fromKode(intent.getStringExtra("RATA_LABEL_LOKASI_TEMPLATE") ?: customAwal.rataLabelLokasi.kode)
         rataSubJudul = itemTersimpan?.rataSubJudul ?: PerataanTeksStruk.fromKode(intent.getStringExtra("RATA_SUB_JUDUL_TEMPLATE") ?: customAwal.rataSubJudul.kode)
         rataAlamat = itemTersimpan?.rataAlamat ?: PerataanTeksStruk.fromKode(intent.getStringExtra("RATA_ALAMAT_TEMPLATE") ?: customAwal.rataAlamat.kode)
+        rataFooter = PerataanTeksStruk.fromKode(intent.getStringExtra("RATA_FOOTER_TEMPLATE") ?: PerataanTeksStruk.CENTER.kode)
         modeTiketAktif = modeTiketAwal
 
         etNamaTemplate.setText(namaAwal)
@@ -779,6 +795,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
                 actvRataLabelLokasi.setText(rataLabelLokasi.label, false)
                 actvRataSubJudul.setText(rataSubJudul.label, false)
                 actvRataAlamat.setText(rataAlamat.label, false)
+                actvRataFooter?.setText(rataFooter.label, false)
                 actvModeTiketTemplate.setText(modeTiketAktif, false)
                 isiFormExtra(extraAktif)
                 sedangMengisiForm = false
@@ -807,6 +824,12 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         pasangDropdownAutoComplete(actvRataAlamat, opsiPerataanLabels, rataAlamat.label, 160) { p, t ->
             rataAlamat = opsiPerataan.getOrElse(p) { opsiPerataan.firstOrNull { it.label.equals(t, true) } ?: PerataanTeksStruk.CENTER }
             if (!sedangMengisiForm) perbaruiPreview(ambilCustomDariForm())
+        }
+        actvRataFooter?.let { viewFooter ->
+            pasangDropdownAutoComplete(viewFooter, opsiPerataanLabels, rataFooter.label, 160) { p, t ->
+                rataFooter = opsiPerataan.getOrElse(p) { opsiPerataan.firstOrNull { it.label.equals(t, true) } ?: PerataanTeksStruk.CENTER }
+                if (!sedangMengisiForm) perbaruiPreview(ambilCustomDariForm())
+            }
         }
         pasangDropdownAutoComplete(actvModeTiketTemplate, opsiModeTiket, modeTiketAktif, 180) { p, t ->
             modeTiketAktif = templateStore.normalisasiModeTiket(opsiModeTiket.getOrElse(p) { t })
@@ -951,12 +974,14 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         rataLabelLokasi = PerataanTeksStruk.CENTER
         rataSubJudul = PerataanTeksStruk.LEFT
         rataAlamat = PerataanTeksStruk.CENTER
+        rataFooter = PerataanTeksStruk.CENTER
         modeTiketAktif = templateStore.normalisasiModeTiket(def.modeGenerateTiket)
         actvPilihTemplate.setText(templateAktif.labelTampilan, false)
         actvRataJudul.setText(rataJudul.label, false)
         actvRataLabelLokasi.setText(rataLabelLokasi.label, false)
         actvRataSubJudul.setText(rataSubJudul.label, false)
         actvRataAlamat.setText(rataAlamat.label, false)
+        actvRataFooter?.setText(rataFooter.label, false)
         actvModeTiketTemplate.setText(modeTiketAktif, false)
         isiFormExtra(extraAktif)
         sedangMengisiForm = false
@@ -989,7 +1014,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         val spasiBaris = (etSpasiBaris.text?.toString()?.toIntOrNull() ?: extraAktif.spasiBaris).coerceIn(1, 3)
 
         val gateKeluarInput = etGateKeluarTemplate.text?.toString()?.trim()?.uppercase(Locale.ROOT).orEmpty()
-            .ifBlank { "GATE-OUT" }
+            .ifBlank { extraAktif.gateKeluarDefault.ifBlank { "GATE-OUT" } }
 
         val extraBaru = extraAktif.copy(
             tampilkanJudul = swTampilkanJudul.isChecked,
@@ -1239,17 +1264,24 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             pembayaran = pembayaranSampel
         )
 
-        val teksFormatted = formatter.format(custom, sampel)
+        val teksFormatted = formatter.format(custom, sampel, rataFooter = rataFooter)
         val spannable = SpannableStringBuilder(teksFormatted)
         val lines = teksFormatted.lines()
         val firstNewline = teksFormatted.indexOf('\n')
         val headerEnd = if (firstNewline > 0) firstNewline else teksFormatted.length
 
+        val headerLinesCount = listOfNotNull(
+            custom.judul.takeIf { custom.extra.tampilkanJudul && it.isNotBlank() },
+            custom.extra.subHeader.takeIf { custom.extra.tampilkanSubHeader && it.isNotBlank() },
+            custom.labelLokasi.takeIf { custom.extra.tampilkanLokasi && it.isNotBlank() },
+            custom.alamatGedung.takeIf { custom.extra.tampilkanAlamat && it.isNotBlank() }
+        ).size.coerceAtLeast(1)
+
         var blokHeaderEnd = 0
         var offset = 0
-        for (line in lines) {
-            if (line.isBlank() && offset > 0) break
+        for ((idx, line) in lines.withIndex()) {
             blokHeaderEnd = offset + line.length
+            if (idx + 1 >= headerLinesCount) break
             offset += line.length + 1
         }
         blokHeaderEnd = blokHeaderEnd.coerceIn(0, spannable.length)
@@ -1258,8 +1290,13 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             spannable.setSpan(StyleSpan(Typeface.BOLD), 0, blokHeaderEnd, 0)
         }
         if (headerEnd > 0) {
-            val ratio = (custom.ukuranFontHeader.toFloat() / custom.ukuranFontBody.toFloat()).coerceIn(0.85f, 1.8f)
-            spannable.setSpan(RelativeSizeSpan(ratio), 0, headerEnd.coerceAtMost(spannable.length), 0)
+            val ratioJudul = (custom.ukuranFontHeader.toFloat() / custom.ukuranFontBody.toFloat()).coerceIn(1.05f, 1.8f)
+            spannable.setSpan(RelativeSizeSpan(ratioJudul), 0, headerEnd.coerceAtMost(spannable.length), 0)
+        }
+        if (blokHeaderEnd > headerEnd) {
+            val ratioSub = ((custom.ukuranFontHeader + custom.ukuranFontBody) / 2f / custom.ukuranFontBody.toFloat())
+                .coerceIn(1.0f, 1.35f)
+            spannable.setSpan(RelativeSizeSpan(ratioSub), headerEnd, blokHeaderEnd, 0)
         }
 
         tvPreviewTemplate.text = spannable
