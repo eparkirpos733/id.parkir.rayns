@@ -15,137 +15,155 @@
         android:textSize="12sp"
         android:textStyle="bold" />
 
-    <com.google.android.material.switchmaterial.SwitchMaterial
-        android:id="@+id/swTampilkanJudul"
+    <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:checked="true"
-        android:text="Tampilkan Judul / Header"
-        android:textColor="#E2E8F0"
-        android:textSize="13sp" />
+        android:layout_marginTop="6dp"
+        app:cardBackgroundColor="#0B192E"
+        app:cardCornerRadius="10dp"
+        app:cardElevation="0dp"
+        app:strokeColor="#2A3F5F"
+        app:strokeWidth="1dp">
 
-    <com.google.android.material.switchmaterial.SwitchMaterial
-        android:id="@+id/swTampilkanSubHeader"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:checked="true"
-        android:text="Tampilkan Sub Header"
-        android:textColor="#E2E8F0"
-        android:textSize="13sp" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="6dp">
 
-    <com.google.android.material.switchmaterial.SwitchMaterial
-        android:id="@+id/swTampilkanLokasi"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:checked="true"
-        android:text="Tampilkan Lokasi / Gedung"
-        android:textColor="#E2E8F0"
-        android:textSize="13sp" />
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/swTampilkanJudul"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="Tampilkan Judul / Header"
+                android:textColor="#E2E8F0"
+                android:textSize="13sp" />
 
-    <com.google.android.material.switchmaterial.SwitchMaterial
-        android:id="@+id/swTampilkanAlamat"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:checked="true"
-        android:text="Tampilkan Alamat"
-        android:textColor="#E2E8F0"
-        android:textSize="13sp" />
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/swTampilkanSubHeader"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="Tampilkan Sub Header"
+                android:textColor="#E2E8F0"
+                android:textSize="13sp" />
 
-    <com.google.android.material.switchmaterial.SwitchMaterial
-        android:id="@+id/swTampilkanSubJudul"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:checked="true"
-        android:text="Tampilkan Sub-Judul Dokumen"
-        android:textColor="#E2E8F0"
-        android:textSize="13sp" />
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/swTampilkanLokasi"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="Tampilkan Lokasi / Gedung"
+                android:textColor="#E2E8F0"
+                android:textSize="13sp" />
 
-    <com.google.android.material.switchmaterial.SwitchMaterial
-        android:id="@+id/swTampilkanTiket"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:checked="true"
-        android:text="Tampilkan Kode / ID Tiket"
-        android:textColor="#E2E8F0"
-        android:textSize="13sp" />
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/swTampilkanAlamat"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="Tampilkan Alamat"
+                android:textColor="#E2E8F0"
+                android:textSize="13sp" />
 
-    <com.google.android.material.switchmaterial.SwitchMaterial
-        android:id="@+id/swTampilkanGateInOut"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:checked="true"
-        android:text="Tampilkan Gate Masuk / Keluar"
-        android:textColor="#E2E8F0"
-        android:textSize="13sp" />
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/swTampilkanSubJudul"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="Tampilkan Sub-Judul Dokumen"
+                android:textColor="#E2E8F0"
+                android:textSize="13sp" />
 
-    <com.google.android.material.switchmaterial.SwitchMaterial
-        android:id="@+id/swTampilkanOperator"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:checked="false"
-        android:text="Tampilkan Operator / Kasir"
-        android:textColor="#E2E8F0"
-        android:textSize="13sp" />
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/swTampilkanTiket"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="Tampilkan Kode / ID Tiket"
+                android:textColor="#E2E8F0"
+                android:textSize="13sp" />
 
-    <com.google.android.material.switchmaterial.SwitchMaterial
-        android:id="@+id/swTampilkanPlatNomor"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:checked="true"
-        android:text="Tampilkan Plat Nomor / Kendaraan"
-        android:textColor="#E2E8F0"
-        android:textSize="13sp" />
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/swTampilkanGateInOut"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="Tampilkan Gate Masuk / Keluar"
+                android:textColor="#E2E8F0"
+                android:textSize="13sp" />
 
-    <com.google.android.material.switchmaterial.SwitchMaterial
-        android:id="@+id/swTampilkanDurasi"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:checked="true"
-        android:text="Tampilkan Durasi Parkir"
-        android:textColor="#E2E8F0"
-        android:textSize="13sp" />
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/swTampilkanOperator"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:checked="false"
+                android:text="Tampilkan Operator / Kasir"
+                android:textColor="#E2E8F0"
+                android:textSize="13sp" />
 
-    <com.google.android.material.switchmaterial.SwitchMaterial
-        android:id="@+id/swTampilkanBiayaParkir"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:checked="true"
-        android:text="Tampilkan Biaya Parkir"
-        android:textColor="#E2E8F0"
-        android:textSize="13sp" />
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/swTampilkanPlatNomor"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="Tampilkan Plat Nomor / Kendaraan"
+                android:textColor="#E2E8F0"
+                android:textSize="13sp" />
 
-    <com.google.android.material.switchmaterial.SwitchMaterial
-        android:id="@+id/swTampilkanDenda"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:checked="false"
-        android:text="Tampilkan Denda / Koreksi"
-        android:textColor="#E2E8F0"
-        android:textSize="13sp" />
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/swTampilkanDurasi"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="Tampilkan Durasi Parkir"
+                android:textColor="#E2E8F0"
+                android:textSize="13sp" />
 
-    <com.google.android.material.switchmaterial.SwitchMaterial
-        android:id="@+id/swTampilkanInfoKartu"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:checked="true"
-        android:text="Tampilkan Info Kartu / Saldo e-Money"
-        android:textColor="#E2E8F0"
-        android:textSize="13sp" />
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/swTampilkanBiayaParkir"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="Tampilkan Biaya Parkir"
+                android:textColor="#E2E8F0"
+                android:textSize="13sp" />
 
-    <com.google.android.material.switchmaterial.SwitchMaterial
-        android:id="@+id/swTampilkanFooter"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:checked="true"
-        android:text="Tampilkan Footer Struk"
-        android:textColor="#E2E8F0"
-        android:textSize="13sp" />
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/swTampilkanDenda"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:checked="false"
+                android:text="Tampilkan Denda / Koreksi"
+                android:textColor="#E2E8F0"
+                android:textSize="13sp" />
+
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/swTampilkanInfoKartu"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="Tampilkan Info Kartu / Saldo e-Money"
+                android:textColor="#E2E8F0"
+                android:textSize="13sp" />
+
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/swTampilkanFooter"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="Tampilkan Footer Struk"
+                android:textColor="#E2E8F0"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
 
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="14dp"
         android:text="Metode Pembayaran (Pisah per Rincian)"
         android:textColor="#38BDF8"
         android:textSize="12sp"
@@ -156,10 +174,10 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        app:cardBackgroundColor="#0B1220"
-        app:cardCornerRadius="12dp"
+        app:cardBackgroundColor="#0B192E"
+        app:cardCornerRadius="10dp"
         app:cardElevation="0dp"
-        app:strokeColor="#1E293B"
+        app:strokeColor="#2A3F5F"
         app:strokeWidth="1dp">
 
         <LinearLayout
@@ -183,18 +201,23 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:hint="Label Pembayaran Tunai"
-                android:textColorHint="#94A3B8"
-                app:boxBackgroundColor="#0F172A"
-                app:boxStrokeColor="#334155">
+                app:boxBackgroundColor="#0F2038"
+                app:boxCornerRadiusBottomEnd="8dp"
+                app:boxCornerRadiusBottomStart="8dp"
+                app:boxCornerRadiusTopEnd="8dp"
+                app:boxCornerRadiusTopStart="8dp"
+                app:boxStrokeColor="#2A3F5F"
+                app:hintEnabled="false">
 
                 <EditText
                     android:id="@+id/etLabelMetodeTunai"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:hint="Label Pembayaran Tunai"
                     android:inputType="textCapWords"
                     android:maxLines="1"
                     android:textColor="#F8FAFC"
+                    android:textColorHint="#64748B"
                     android:textSize="13sp" />
             </com.google.android.material.textfield.TextInputLayout>
 
@@ -203,18 +226,23 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:hint="Uang Diterima Sampel (Rp)"
-                android:textColorHint="#94A3B8"
-                app:boxBackgroundColor="#0F172A"
-                app:boxStrokeColor="#334155">
+                app:boxBackgroundColor="#0F2038"
+                app:boxCornerRadiusBottomEnd="8dp"
+                app:boxCornerRadiusBottomStart="8dp"
+                app:boxCornerRadiusTopEnd="8dp"
+                app:boxCornerRadiusTopStart="8dp"
+                app:boxStrokeColor="#2A3F5F"
+                app:hintEnabled="false">
 
                 <EditText
                     android:id="@+id/etUangTunaiSampel"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:hint="Uang Diterima Sampel (Rp)"
                     android:inputType="number"
                     android:maxLines="1"
                     android:textColor="#F8FAFC"
+                    android:textColorHint="#64748B"
                     android:textSize="13sp" />
             </com.google.android.material.textfield.TextInputLayout>
 
@@ -234,10 +262,10 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        app:cardBackgroundColor="#0B1220"
-        app:cardCornerRadius="12dp"
+        app:cardBackgroundColor="#0B192E"
+        app:cardCornerRadius="10dp"
         app:cardElevation="0dp"
-        app:strokeColor="#1E293B"
+        app:strokeColor="#2A3F5F"
         app:strokeWidth="1dp">
 
         <LinearLayout
@@ -261,18 +289,23 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:hint="Label Pembayaran QRIS"
-                android:textColorHint="#94A3B8"
-                app:boxBackgroundColor="#0F172A"
-                app:boxStrokeColor="#334155">
+                app:boxBackgroundColor="#0F2038"
+                app:boxCornerRadiusBottomEnd="8dp"
+                app:boxCornerRadiusBottomStart="8dp"
+                app:boxCornerRadiusTopEnd="8dp"
+                app:boxCornerRadiusTopStart="8dp"
+                app:boxStrokeColor="#2A3F5F"
+                app:hintEnabled="false">
 
                 <EditText
                     android:id="@+id/etLabelMetodeQris"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:hint="Label Pembayaran QRIS"
                     android:inputType="textCapWords"
                     android:maxLines="1"
                     android:textColor="#F8FAFC"
+                    android:textColorHint="#64748B"
                     android:textSize="13sp" />
             </com.google.android.material.textfield.TextInputLayout>
 
@@ -281,18 +314,23 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:hint="Merchant QRIS Sampel"
-                android:textColorHint="#94A3B8"
-                app:boxBackgroundColor="#0F172A"
-                app:boxStrokeColor="#334155">
+                app:boxBackgroundColor="#0F2038"
+                app:boxCornerRadiusBottomEnd="8dp"
+                app:boxCornerRadiusBottomStart="8dp"
+                app:boxCornerRadiusTopEnd="8dp"
+                app:boxCornerRadiusTopStart="8dp"
+                app:boxStrokeColor="#2A3F5F"
+                app:hintEnabled="false">
 
                 <EditText
                     android:id="@+id/etNamaMerchantQris"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:hint="Merchant QRIS Sampel"
                     android:inputType="textCapWords"
                     android:maxLines="1"
                     android:textColor="#F8FAFC"
+                    android:textColorHint="#64748B"
                     android:textSize="13sp" />
             </com.google.android.material.textfield.TextInputLayout>
 
@@ -301,18 +339,23 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:hint="Nomor Referensi / RRN QRIS (Sampel)"
-                android:textColorHint="#94A3B8"
-                app:boxBackgroundColor="#0F172A"
-                app:boxStrokeColor="#334155">
+                app:boxBackgroundColor="#0F2038"
+                app:boxCornerRadiusBottomEnd="8dp"
+                app:boxCornerRadiusBottomStart="8dp"
+                app:boxCornerRadiusTopEnd="8dp"
+                app:boxCornerRadiusTopStart="8dp"
+                app:boxStrokeColor="#2A3F5F"
+                app:hintEnabled="false">
 
                 <EditText
                     android:id="@+id/etRefQrisSampel"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:hint="Nomor Referensi / RRN QRIS (Sampel)"
                     android:inputType="textNoSuggestions"
                     android:maxLines="1"
                     android:textColor="#F8FAFC"
+                    android:textColorHint="#64748B"
                     android:textSize="13sp" />
             </com.google.android.material.textfield.TextInputLayout>
         </LinearLayout>
@@ -323,10 +366,10 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        app:cardBackgroundColor="#0B1220"
-        app:cardCornerRadius="12dp"
+        app:cardBackgroundColor="#0B192E"
+        app:cardCornerRadius="10dp"
         app:cardElevation="0dp"
-        app:strokeColor="#1E293B"
+        app:strokeColor="#2A3F5F"
         app:strokeWidth="1dp">
 
         <LinearLayout
@@ -350,18 +393,23 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:hint="Label Pembayaran Uang Elektronik (e-Money)"
-                android:textColorHint="#94A3B8"
-                app:boxBackgroundColor="#0F172A"
-                app:boxStrokeColor="#334155">
+                app:boxBackgroundColor="#0F2038"
+                app:boxCornerRadiusBottomEnd="8dp"
+                app:boxCornerRadiusBottomStart="8dp"
+                app:boxCornerRadiusTopEnd="8dp"
+                app:boxCornerRadiusTopStart="8dp"
+                app:boxStrokeColor="#2A3F5F"
+                app:hintEnabled="false">
 
                 <EditText
                     android:id="@+id/etLabelMetodeUangElektronik"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:hint="Label Pembayaran Uang Elektronik (e-Money)"
                     android:inputType="textCapWords"
                     android:maxLines="1"
                     android:textColor="#F8FAFC"
+                    android:textColorHint="#64748B"
                     android:textSize="13sp" />
             </com.google.android.material.textfield.TextInputLayout>
 
@@ -370,18 +418,23 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:hint="Jenis / Nama Kartu (e-Money / Flazz / TapCash)"
-                android:textColorHint="#94A3B8"
-                app:boxBackgroundColor="#0F172A"
-                app:boxStrokeColor="#334155">
+                app:boxBackgroundColor="#0F2038"
+                app:boxCornerRadiusBottomEnd="8dp"
+                app:boxCornerRadiusBottomStart="8dp"
+                app:boxCornerRadiusTopEnd="8dp"
+                app:boxCornerRadiusTopStart="8dp"
+                app:boxStrokeColor="#2A3F5F"
+                app:hintEnabled="false">
 
                 <EditText
                     android:id="@+id/etJenisKartuSampel"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:hint="Jenis / Nama Kartu (e-Money / Flazz / TapCash)"
                     android:inputType="textCapWords"
                     android:maxLines="1"
                     android:textColor="#F8FAFC"
+                    android:textColorHint="#64748B"
                     android:textSize="13sp" />
             </com.google.android.material.textfield.TextInputLayout>
 
@@ -390,18 +443,23 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:hint="Nomor Kartu Sampel"
-                android:textColorHint="#94A3B8"
-                app:boxBackgroundColor="#0F172A"
-                app:boxStrokeColor="#334155">
+                app:boxBackgroundColor="#0F2038"
+                app:boxCornerRadiusBottomEnd="8dp"
+                app:boxCornerRadiusBottomStart="8dp"
+                app:boxCornerRadiusTopEnd="8dp"
+                app:boxCornerRadiusTopStart="8dp"
+                app:boxStrokeColor="#2A3F5F"
+                app:hintEnabled="false">
 
                 <EditText
                     android:id="@+id/etNomorKartuDefault"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:hint="Nomor Kartu Sampel"
                     android:inputType="text"
                     android:maxLines="1"
                     android:textColor="#F8FAFC"
+                    android:textColorHint="#64748B"
                     android:textSize="13sp" />
             </com.google.android.material.textfield.TextInputLayout>
 
@@ -410,18 +468,23 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:hint="Saldo Awal Kartu Sampel (Rp)"
-                android:textColorHint="#94A3B8"
-                app:boxBackgroundColor="#0F172A"
-                app:boxStrokeColor="#334155">
+                app:boxBackgroundColor="#0F2038"
+                app:boxCornerRadiusBottomEnd="8dp"
+                app:boxCornerRadiusBottomStart="8dp"
+                app:boxCornerRadiusTopEnd="8dp"
+                app:boxCornerRadiusTopStart="8dp"
+                app:boxStrokeColor="#2A3F5F"
+                app:hintEnabled="false">
 
                 <EditText
                     android:id="@+id/etSaldoAwalDefault"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:hint="Saldo Awal Kartu Sampel (Rp)"
                     android:inputType="number"
                     android:maxLines="1"
                     android:textColor="#F8FAFC"
+                    android:textColorHint="#64748B"
                     android:textSize="13sp" />
             </com.google.android.material.textfield.TextInputLayout>
 
@@ -430,18 +493,23 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:hint="Nominal Terpotong Kartu Sampel (Rp)"
-                android:textColorHint="#94A3B8"
-                app:boxBackgroundColor="#0F172A"
-                app:boxStrokeColor="#334155">
+                app:boxBackgroundColor="#0F2038"
+                app:boxCornerRadiusBottomEnd="8dp"
+                app:boxCornerRadiusBottomStart="8dp"
+                app:boxCornerRadiusTopEnd="8dp"
+                app:boxCornerRadiusTopStart="8dp"
+                app:boxStrokeColor="#2A3F5F"
+                app:hintEnabled="false">
 
                 <EditText
                     android:id="@+id/etNominalTerpotongSampel"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:hint="Nominal Terpotong Kartu Sampel (Rp)"
                     android:inputType="number"
                     android:maxLines="1"
                     android:textColor="#F8FAFC"
+                    android:textColorHint="#64748B"
                     android:textSize="13sp" />
             </com.google.android.material.textfield.TextInputLayout>
 
@@ -461,18 +529,23 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:hint="Nama Operator / Kasir (Opsional)"
-        android:textColorHint="#94A3B8"
-        app:boxBackgroundColor="#0F172A"
-        app:boxStrokeColor="#334155">
+        app:boxBackgroundColor="#0F2038"
+        app:boxCornerRadiusBottomEnd="8dp"
+        app:boxCornerRadiusBottomStart="8dp"
+        app:boxCornerRadiusTopEnd="8dp"
+        app:boxCornerRadiusTopStart="8dp"
+        app:boxStrokeColor="#2A3F5F"
+        app:hintEnabled="false">
 
         <EditText
             android:id="@+id/etNamaOperator"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:hint="Nama Operator / Kasir (Opsional)"
             android:inputType="textCapWords"
             android:maxLines="1"
             android:textColor="#F8FAFC"
+            android:textColorHint="#64748B"
             android:textSize="13sp" />
     </com.google.android.material.textfield.TextInputLayout>
 
@@ -488,18 +561,23 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="6dp"
             android:layout_weight="1"
-            android:hint="Label Masuk (Mis. Masuk / In)"
-            android:textColorHint="#94A3B8"
-            app:boxBackgroundColor="#0F172A"
-            app:boxStrokeColor="#334155">
+            app:boxBackgroundColor="#0F2038"
+            app:boxCornerRadiusBottomEnd="8dp"
+            app:boxCornerRadiusBottomStart="8dp"
+            app:boxCornerRadiusTopEnd="8dp"
+            app:boxCornerRadiusTopStart="8dp"
+            app:boxStrokeColor="#2A3F5F"
+            app:hintEnabled="false">
 
             <EditText
                 android:id="@+id/etLabelMasuk"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:hint="Label Masuk"
                 android:inputType="textCapWords"
                 android:maxLines="1"
                 android:textColor="#F8FAFC"
+                android:textColorHint="#64748B"
                 android:textSize="13sp" />
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -509,18 +587,23 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="6dp"
             android:layout_weight="1"
-            android:hint="Label Keluar (Mis. Keluar / Out)"
-            android:textColorHint="#94A3B8"
-            app:boxBackgroundColor="#0F172A"
-            app:boxStrokeColor="#334155">
+            app:boxBackgroundColor="#0F2038"
+            app:boxCornerRadiusBottomEnd="8dp"
+            app:boxCornerRadiusBottomStart="8dp"
+            app:boxCornerRadiusTopEnd="8dp"
+            app:boxCornerRadiusTopStart="8dp"
+            app:boxStrokeColor="#2A3F5F"
+            app:hintEnabled="false">
 
             <EditText
                 android:id="@+id/etLabelKeluar"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:hint="Label Keluar"
                 android:inputType="textCapWords"
                 android:maxLines="1"
                 android:textColor="#F8FAFC"
+                android:textColorHint="#64748B"
                 android:textSize="13sp" />
         </com.google.android.material.textfield.TextInputLayout>
     </LinearLayout>
@@ -537,18 +620,23 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="6dp"
             android:layout_weight="1"
-            android:hint="Label Gate Masuk"
-            android:textColorHint="#94A3B8"
-            app:boxBackgroundColor="#0F172A"
-            app:boxStrokeColor="#334155">
+            app:boxBackgroundColor="#0F2038"
+            app:boxCornerRadiusBottomEnd="8dp"
+            app:boxCornerRadiusBottomStart="8dp"
+            app:boxCornerRadiusTopEnd="8dp"
+            app:boxCornerRadiusTopStart="8dp"
+            app:boxStrokeColor="#2A3F5F"
+            app:hintEnabled="false">
 
             <EditText
                 android:id="@+id/etLabelGateMasuk"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:hint="Label Gate Masuk"
                 android:inputType="textCapWords"
                 android:maxLines="1"
                 android:textColor="#F8FAFC"
+                android:textColorHint="#64748B"
                 android:textSize="13sp" />
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -558,18 +646,23 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="6dp"
             android:layout_weight="1"
-            android:hint="Label Gate Keluar"
-            android:textColorHint="#94A3B8"
-            app:boxBackgroundColor="#0F172A"
-            app:boxStrokeColor="#334155">
+            app:boxBackgroundColor="#0F2038"
+            app:boxCornerRadiusBottomEnd="8dp"
+            app:boxCornerRadiusBottomStart="8dp"
+            app:boxCornerRadiusTopEnd="8dp"
+            app:boxCornerRadiusTopStart="8dp"
+            app:boxStrokeColor="#2A3F5F"
+            app:hintEnabled="false">
 
             <EditText
                 android:id="@+id/etLabelGateKeluar"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:hint="Label Gate Keluar"
                 android:inputType="textCapWords"
                 android:maxLines="1"
                 android:textColor="#F8FAFC"
+                android:textColorHint="#64748B"
                 android:textSize="13sp" />
         </com.google.android.material.textfield.TextInputLayout>
     </LinearLayout>
@@ -586,18 +679,23 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="6dp"
             android:layout_weight="1"
-            android:hint="Label Operator"
-            android:textColorHint="#94A3B8"
-            app:boxBackgroundColor="#0F172A"
-            app:boxStrokeColor="#334155">
+            app:boxBackgroundColor="#0F2038"
+            app:boxCornerRadiusBottomEnd="8dp"
+            app:boxCornerRadiusBottomStart="8dp"
+            app:boxCornerRadiusTopEnd="8dp"
+            app:boxCornerRadiusTopStart="8dp"
+            app:boxStrokeColor="#2A3F5F"
+            app:hintEnabled="false">
 
             <EditText
                 android:id="@+id/etLabelOperator"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:hint="Label Operator"
                 android:inputType="textCapWords"
                 android:maxLines="1"
                 android:textColor="#F8FAFC"
+                android:textColorHint="#64748B"
                 android:textSize="13sp" />
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -607,18 +705,23 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="6dp"
             android:layout_weight="1"
-            android:hint="Label Plat Nomor"
-            android:textColorHint="#94A3B8"
-            app:boxBackgroundColor="#0F172A"
-            app:boxStrokeColor="#334155">
+            app:boxBackgroundColor="#0F2038"
+            app:boxCornerRadiusBottomEnd="8dp"
+            app:boxCornerRadiusBottomStart="8dp"
+            app:boxCornerRadiusTopEnd="8dp"
+            app:boxCornerRadiusTopStart="8dp"
+            app:boxStrokeColor="#2A3F5F"
+            app:hintEnabled="false">
 
             <EditText
                 android:id="@+id/etLabelPlatNomor"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:hint="Label Plat Nomor"
                 android:inputType="textCapWords"
                 android:maxLines="1"
                 android:textColor="#F8FAFC"
+                android:textColorHint="#64748B"
                 android:textSize="13sp" />
         </com.google.android.material.textfield.TextInputLayout>
     </LinearLayout>
@@ -635,18 +738,23 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="6dp"
             android:layout_weight="1"
-            android:hint="Label Durasi"
-            android:textColorHint="#94A3B8"
-            app:boxBackgroundColor="#0F172A"
-            app:boxStrokeColor="#334155">
+            app:boxBackgroundColor="#0F2038"
+            app:boxCornerRadiusBottomEnd="8dp"
+            app:boxCornerRadiusBottomStart="8dp"
+            app:boxCornerRadiusTopEnd="8dp"
+            app:boxCornerRadiusTopStart="8dp"
+            app:boxStrokeColor="#2A3F5F"
+            app:hintEnabled="false">
 
             <EditText
                 android:id="@+id/etLabelDurasi"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:hint="Label Durasi"
                 android:inputType="textCapWords"
                 android:maxLines="1"
                 android:textColor="#F8FAFC"
+                android:textColorHint="#64748B"
                 android:textSize="13sp" />
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -656,18 +764,23 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="6dp"
             android:layout_weight="1"
-            android:hint="Label Biaya Parkir"
-            android:textColorHint="#94A3B8"
-            app:boxBackgroundColor="#0F172A"
-            app:boxStrokeColor="#334155">
+            app:boxBackgroundColor="#0F2038"
+            app:boxCornerRadiusBottomEnd="8dp"
+            app:boxCornerRadiusBottomStart="8dp"
+            app:boxCornerRadiusTopEnd="8dp"
+            app:boxCornerRadiusTopStart="8dp"
+            app:boxStrokeColor="#2A3F5F"
+            app:hintEnabled="false">
 
             <EditText
                 android:id="@+id/etLabelBiayaParkir"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:hint="Label Biaya Parkir"
                 android:inputType="textCapWords"
                 android:maxLines="1"
                 android:textColor="#F8FAFC"
+                android:textColorHint="#64748B"
                 android:textSize="13sp" />
         </com.google.android.material.textfield.TextInputLayout>
     </LinearLayout>
@@ -677,18 +790,23 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:hint="Label Denda / Koreksi"
-        android:textColorHint="#94A3B8"
-        app:boxBackgroundColor="#0F172A"
-        app:boxStrokeColor="#334155">
+        app:boxBackgroundColor="#0F2038"
+        app:boxCornerRadiusBottomEnd="8dp"
+        app:boxCornerRadiusBottomStart="8dp"
+        app:boxCornerRadiusTopEnd="8dp"
+        app:boxCornerRadiusTopStart="8dp"
+        app:boxStrokeColor="#2A3F5F"
+        app:hintEnabled="false">
 
         <EditText
             android:id="@+id/etLabelDenda"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:hint="Label Denda / Koreksi"
             android:inputType="textCapWords"
             android:maxLines="1"
             android:textColor="#F8FAFC"
+            android:textColorHint="#64748B"
             android:textSize="13sp" />
     </com.google.android.material.textfield.TextInputLayout>
 
@@ -697,18 +815,23 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:hint="Catatan Denda / Verifikasi"
-        android:textColorHint="#94A3B8"
-        app:boxBackgroundColor="#0F172A"
-        app:boxStrokeColor="#334155">
+        app:boxBackgroundColor="#0F2038"
+        app:boxCornerRadiusBottomEnd="8dp"
+        app:boxCornerRadiusBottomStart="8dp"
+        app:boxCornerRadiusTopEnd="8dp"
+        app:boxCornerRadiusTopStart="8dp"
+        app:boxStrokeColor="#2A3F5F"
+        app:hintEnabled="false">
 
         <EditText
             android:id="@+id/etCatatanDenda"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:hint="Catatan Denda / Verifikasi"
             android:inputType="textCapSentences|textMultiLine"
             android:maxLines="3"
             android:textColor="#F8FAFC"
+            android:textColorHint="#64748B"
             android:textSize="13sp" />
     </com.google.android.material.textfield.TextInputLayout>
 </LinearLayout>
