@@ -345,7 +345,6 @@ class PrinterManager(private val context: Context) {
         val out = ByteArrayOutputStream()
         out.write(byteArrayOf(0x1B, 0x40))
 
-        // Logo / foto gedung di ATAS
         if (logoBitmap != null) {
             val rasterLogo = bitmapKeEscPosRaster(logoBitmap, maxWidthDots)
             if (rasterLogo.isNotEmpty()) {
@@ -355,12 +354,10 @@ class PrinterManager(private val context: Context) {
             }
         }
 
-        // Teks struk di TENGAH
         out.write(byteArrayOf(0x1B, 0x61, 0x00))
         out.write(teksBersih.toByteArray(Charsets.US_ASCII))
         out.write("\n".toByteArray(Charsets.US_ASCII))
 
-        // Barcode di BAWAH (khusus struk masuk/keluar jika ada)
         if (barcodeBitmap != null) {
             val rasterBarcode = bitmapKeEscPosRaster(barcodeBitmap, maxWidthDots)
             if (rasterBarcode.isNotEmpty()) {
@@ -754,11 +751,11 @@ class PrinterManager(private val context: Context) {
                         payload.copyOfRange(offset, offset + len)
                     }
                     val sent = openedConnection.bulkTransfer(targetEndpoint, chunk, chunk.size, 5000)
-                    if (sent < 0) {
+                    if (sent <= 0) {
                         onGagal("Gagal mengirim data cetak ke USB printer")
                         return@submitPrintTask
                     }
-                    offset += sent.coerceAtLeast(len)
+                    offset += sent
                 }
 
                 onSukses(device.productName?.takeIf { it.isNotBlank() } ?: device.deviceName.ifBlank { namaDefault })
