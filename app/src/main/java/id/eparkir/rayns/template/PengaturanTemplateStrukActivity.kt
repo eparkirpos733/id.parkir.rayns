@@ -112,8 +112,6 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
     private lateinit var etLabelMetodeTunai: EditText
     private lateinit var etLabelMetodeQris: EditText
     private lateinit var etLabelMetodeUangElektronik: EditText
-    private var etNamaMerchantQris: EditText? = null
-    private var etRefQrisSampel: EditText? = null
     private lateinit var etNomorKartuDefault: EditText
     private lateinit var etSaldoAwalDefault: EditText
 
@@ -158,11 +156,11 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
     private var templateAktif: TemplateStrukKeluar = TemplateStrukKeluar.entries.first()
     private var extraAktif: ExtraTemplateConfig = ExtraTemplateConfig()
 
-    private var rataJudul: PerataanTeksStruk = PerataanTeksStruk.CENTER
+    private var rataJudul: PerataanTeksStruk = PerataanTeksStruk.LEFT
     private var rataSubHeader: PerataanTeksStruk = PerataanTeksStruk.CENTER
-    private var rataLabelLokasi: PerataanTeksStruk = PerataanTeksStruk.CENTER
-    private var rataSubJudul: PerataanTeksStruk = PerataanTeksStruk.LEFT
-    private var rataAlamat: PerataanTeksStruk = PerataanTeksStruk.CENTER
+    private var rataLabelLokasi: PerataanTeksStruk = PerataanTeksStruk.LEFT
+    private var rataSubJudul: PerataanTeksStruk = PerataanTeksStruk.CENTER
+    private var rataAlamat: PerataanTeksStruk = PerataanTeksStruk.LEFT
     private var modeTiketAktif: String = TemplateStrukKeluar.entries.first().modeTiketDefault
 
     private var sedangMengisiForm: Boolean = false
@@ -257,17 +255,6 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         super.onDestroy()
     }
 
-    private fun findOptionalEditText(vararg names: String): EditText? {
-        for (name in names) {
-            val id = resources.getIdentifier(name, "id", packageName)
-            if (id != 0) {
-                val view = findViewById<View?>(id)
-                if (view is EditText) return view
-            }
-        }
-        return null
-    }
-
     private fun terapkanInsets() {
         val scroll = findViewById<View>(R.id.scrollPengaturanTemplate)
         val baseLeft = scroll.paddingLeft
@@ -342,8 +329,6 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         etLabelMetodeTunai = findViewById(R.id.etLabelMetodeTunai)
         etLabelMetodeQris = findViewById(R.id.etLabelMetodeQris)
         etLabelMetodeUangElektronik = findViewById(R.id.etLabelMetodeUangElektronik)
-        etNamaMerchantQris = findOptionalEditText("etNamaMerchantQris", "etMerchantQris", "etQrisMerchant")
-        etRefQrisSampel = findOptionalEditText("etRefQrisSampel", "etNoReferensiQris", "etReferensiQris")
         etNomorKartuDefault = findViewById(R.id.etNomorKartuDefault)
         etSaldoAwalDefault = findViewById(R.id.etSaldoAwalDefault)
 
@@ -450,13 +435,6 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         etLabelMetodeTunai.setText(extra.labelMetodeTunai)
         etLabelMetodeQris.setText(extra.labelMetodeQris)
         etLabelMetodeUangElektronik.setText(extra.labelMetodeUangElektronik)
-        etNamaMerchantQris?.setText(
-            templateStore.ambilMerchantQrisTersinkron(
-                kodeGate = etKodeGateTemplate.text?.toString().orEmpty(),
-                namaLokasi = etLabelLokasiTemplate.text?.toString().orEmpty()
-            ).ifBlank { "QRIS Parkir" }
-        )
-        etRefQrisSampel?.setText("QRIS-20261225-001")
         etNomorKartuDefault.setText(extra.nomorKartuDefault)
         etSaldoAwalDefault.setText(if (extra.saldoAwalDefault > 0L) extra.saldoAwalDefault.toString() else "50000")
 
@@ -789,7 +767,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         }
 
         pasangDropdownAutoComplete(actvRataJudul, opsiPerataanLabels, rataJudul.label, 160) { p, t ->
-            rataJudul = opsiPerataan.getOrElse(p) { opsiPerataan.firstOrNull { it.label.equals(t, true) } ?: PerataanTeksStruk.CENTER }
+            rataJudul = opsiPerataan.getOrElse(p) { opsiPerataan.firstOrNull { it.label.equals(t, true) } ?: PerataanTeksStruk.LEFT }
             if (!sedangMengisiForm) perbaruiPreview(ambilCustomDariForm())
         }
         pasangDropdownAutoComplete(actvRataSubHeader, opsiPerataanLabels, rataSubHeader.label, 160) { p, t ->
@@ -797,15 +775,15 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             if (!sedangMengisiForm) perbaruiPreview(ambilCustomDariForm())
         }
         pasangDropdownAutoComplete(actvRataLabelLokasi, opsiPerataanLabels, rataLabelLokasi.label, 160) { p, t ->
-            rataLabelLokasi = opsiPerataan.getOrElse(p) { opsiPerataan.firstOrNull { it.label.equals(t, true) } ?: PerataanTeksStruk.CENTER }
+            rataLabelLokasi = opsiPerataan.getOrElse(p) { opsiPerataan.firstOrNull { it.label.equals(t, true) } ?: PerataanTeksStruk.LEFT }
             if (!sedangMengisiForm) perbaruiPreview(ambilCustomDariForm())
         }
         pasangDropdownAutoComplete(actvRataSubJudul, opsiPerataanLabels, rataSubJudul.label, 160) { p, t ->
-            rataSubJudul = opsiPerataan.getOrElse(p) { opsiPerataan.firstOrNull { it.label.equals(t, true) } ?: PerataanTeksStruk.LEFT }
+            rataSubJudul = opsiPerataan.getOrElse(p) { opsiPerataan.firstOrNull { it.label.equals(t, true) } ?: PerataanTeksStruk.CENTER }
             if (!sedangMengisiForm) perbaruiPreview(ambilCustomDariForm())
         }
         pasangDropdownAutoComplete(actvRataAlamat, opsiPerataanLabels, rataAlamat.label, 160) { p, t ->
-            rataAlamat = opsiPerataan.getOrElse(p) { opsiPerataan.firstOrNull { it.label.equals(t, true) } ?: PerataanTeksStruk.CENTER }
+            rataAlamat = opsiPerataan.getOrElse(p) { opsiPerataan.firstOrNull { it.label.equals(t, true) } ?: PerataanTeksStruk.LEFT }
             if (!sedangMengisiForm) perbaruiPreview(ambilCustomDariForm())
         }
         pasangDropdownAutoComplete(actvModeTiketTemplate, opsiModeTiket, modeTiketAktif, 180) { p, t ->
@@ -864,9 +842,6 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             etNamaOperator, etLabelMasuk, etLabelKeluar, etLabelGateMasuk, etLabelGateKeluar, etLabelOperator,
             etLabelPlatNomor, etLabelDurasi, etLabelBiayaParkir, etLabelDenda, etCatatanDenda
         ).forEach { it.addTextChangedListener(watcherUmum) }
-
-        etNamaMerchantQris?.addTextChangedListener(watcherUmum)
-        etRefQrisSampel?.addTextChangedListener(watcherUmum)
 
         etAlamatGedungTemplate.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
@@ -947,10 +922,10 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         pendingLogoBitmap = null
         hapusFotoGedungFlag = true
 
-        rataJudul = PerataanTeksStruk.CENTER
-        rataLabelLokasi = PerataanTeksStruk.CENTER
-        rataSubJudul = PerataanTeksStruk.LEFT
-        rataAlamat = PerataanTeksStruk.CENTER
+        rataJudul = PerataanTeksStruk.LEFT
+        rataLabelLokasi = PerataanTeksStruk.LEFT
+        rataSubJudul = PerataanTeksStruk.CENTER
+        rataAlamat = PerataanTeksStruk.LEFT
         modeTiketAktif = templateStore.normalisasiModeTiket(def.modeGenerateTiket)
         actvPilihTemplate.setText(templateAktif.labelTampilan, false)
         actvRataJudul.setText(rataJudul.label, false)
@@ -1184,13 +1159,10 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         }
 
         val saldoAwalSampel = custom.extra.saldoAwalDefault.takeIf { it > 0L } ?: 50000L
-        val merchantQrisSampel = etNamaMerchantQris?.text?.toString()?.trim()?.ifBlank { null }
-            ?: templateStore.ambilMerchantQrisTersinkron(
-                kodeGate = custom.kodeGate,
-                namaLokasi = custom.labelLokasi
-            ).ifBlank { custom.labelLokasi.ifBlank { "E-PARKIR" } }
-        val refQrisSampel = etRefQrisSampel?.text?.toString()?.trim()?.ifBlank { "QRIS-20261225-001" }
-            ?: "QRIS-20261225-001"
+        val merchantQrisSampel = templateStore.ambilMerchantQrisTersinkron(
+            kodeGate = custom.kodeGate,
+            namaLokasi = custom.labelLokasi
+        ).ifBlank { custom.labelLokasi.ifBlank { "E-PARKIR" } }
 
         val pembayaranSampel = when (metodeAktif) {
             MetodePembayaranKeluar.UANG_ELEKTRONIK -> DetailPembayaranKeluar(
@@ -1201,7 +1173,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             )
             MetodePembayaranKeluar.QRIS -> DetailPembayaranKeluar(
                 metode = MetodePembayaranKeluar.QRIS,
-                nomorReferensiQris = refQrisSampel,
+                nomorReferensiQris = "QRIS-20261225-001",
                 namaMerchantQris = merchantQrisSampel,
                 qrisTersedia = true
             )
@@ -1241,25 +1213,14 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
 
         val teksFormatted = formatter.format(custom, sampel)
         val spannable = SpannableStringBuilder(teksFormatted)
-        val lines = teksFormatted.lines()
         val firstNewline = teksFormatted.indexOf('\n')
         val headerEnd = if (firstNewline > 0) firstNewline else teksFormatted.length
-
-        var blokHeaderEnd = 0
-        var offset = 0
-        for (line in lines) {
-            if (line.isBlank() && offset > 0) break
-            blokHeaderEnd = offset + line.length
-            offset += line.length + 1
-        }
-        blokHeaderEnd = blokHeaderEnd.coerceIn(0, spannable.length)
-
-        if (custom.tebalHeader && blokHeaderEnd > 0) {
-            spannable.setSpan(StyleSpan(Typeface.BOLD), 0, blokHeaderEnd, 0)
-        }
         if (headerEnd > 0) {
+            if (custom.tebalHeader) {
+                spannable.setSpan(StyleSpan(Typeface.BOLD), 0, headerEnd, 0)
+            }
             val ratio = (custom.ukuranFontHeader.toFloat() / custom.ukuranFontBody.toFloat()).coerceIn(0.85f, 1.8f)
-            spannable.setSpan(RelativeSizeSpan(ratio), 0, headerEnd.coerceAtMost(spannable.length), 0)
+            spannable.setSpan(RelativeSizeSpan(ratio), 0, headerEnd, 0)
         }
 
         tvPreviewTemplate.text = spannable
@@ -1316,7 +1277,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
                         isDefaultItem = obj.optBoolean("isDefaultItem", false),
                         rataJudul = PerataanTeksStruk.fromKode(obj.optString("rataJudul")),
                         rataLabelLokasi = PerataanTeksStruk.fromKode(obj.optString("rataLabelLokasi")),
-                        rataSubJudul = PerataanTeksStruk.fromKode(obj.optString("rataSubJudul", PerataanTeksStruk.LEFT.kode)),
+                        rataSubJudul = PerataanTeksStruk.fromKode(obj.optString("rataSubJudul", PerataanTeksStruk.CENTER.kode)),
                         rataAlamat = PerataanTeksStruk.fromKode(obj.optString("rataAlamat")),
                         extra = extra
                     )
