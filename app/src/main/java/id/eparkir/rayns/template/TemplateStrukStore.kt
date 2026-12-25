@@ -50,55 +50,82 @@ class TemplateStrukStore(private val context: Context) {
         prefs(userKey).edit().putString("template_aktif_id", id.trim()).apply()
     }
 
+    private fun JSONObject.optCleanString(key: String, fallback: String = ""): String {
+        if (!has(key) || isNull(key)) return fallback
+        val value = opt(key)?.toString()?.trim().orEmpty()
+        if (value.isEmpty() || value.equals("null", ignoreCase = true)) return fallback
+        return value
+    }
+
     fun ambilCustomTemplate(
         template: TemplateStrukKeluar,
         userKey: String = getCurrentUserKey()
     ): CustomTemplateStruk {
-        val raw = prefs(userKey).getString("custom_template_${template.kode}", null)
+        val p = prefs(userKey)
+        val raw = p.getString("custom_template_${template.kode}", null)
         val base = CustomTemplateStruk.dariDefault(template)
+
+        val fallbackExtraRaw = p.getString("extra_template_override_${template.kode}", null)
+            ?.trim()?.takeIf { it.isNotEmpty() && !it.equals("null", ignoreCase = true) }
+            ?: p.getString("extra_template_${template.kode}", null)
+                ?.trim()?.takeIf { it.isNotEmpty() && !it.equals("null", ignoreCase = true) }
+
         if (raw.isNullOrBlank()) {
-            val extraFallback = ambilExtraTemplate(template.kode, userKey)
-            return base.copy(extra = extraFallback)
+            return base.copy(extra = ExtraTemplateConfig.fromJson(fallbackExtraRaw))
         }
+
         return try {
             val o = JSONObject(raw)
-            val extraRaw = o.optString("extraJson").ifBlank {
-                prefs(userKey).getString("extra_template_override_${template.kode}", null)
-                    ?: prefs(userKey).getString("extra_template_${template.kode}", null)
+            val extraRaw = o.optCleanString("extraJson").ifBlank { fallbackExtraRaw.orEmpty() }
+            val extra = ExtraTemplateConfig.fromJson(extraRaw.ifBlank { null })
+
+            val fotoUrl = o.optCleanString("fotoGedungUrl", base.fotoGedungUrl)
+            val fotoFileId = o.optCleanString("fotoGedungFileId", base.fotoGedungFileId)
+            val fotoBase64 = if (fotoUrl.isNotBlank()) {
+                ""
+            } else {
+                o.optCleanString("fotoGedungBase64", base.fotoGedungBase64)
             }
-            val extra = ExtraTemplateConfig.fromJson(extraRaw)
+
             base.copy(
-                judul = o.optString("judul", base.judul),
-                labelLokasi = o.optString("labelLokasi", base.labelLokasi),
-                subJudulDokumen = o.optString("subJudulDokumen", base.subJudulDokumen),
-                alamatGedung = o.optString("alamatGedung", base.alamatGedung),
-                kodeGate = o.optString("kodeGate", base.kodeGate).ifBlank { base.kodeGate },
-                labelTiket = o.optString("labelTiket", base.labelTiket).ifBlank { base.labelTiket },
-                prefixTiket = normalisasiPrefixTiket(o.optString("prefixTiket"), base.prefixTiket),
-                modeGenerateTiket = normalisasiModeTiket(o.optString("modeGenerateTiket", base.modeGenerateTiket)),
-                catatanTambahan = o.optString("catatanTambahan", base.catatanTambahan),
-                fotoGedungBase64 = o.optString("fotoGedungBase64", base.fotoGedungBase64),
-                fotoGedungUrl = o.optString("fotoGedungUrl", base.fotoGedungUrl),
-                fotoGedungFileId = o.optString("fotoGedungFileId", base.fotoGedungFileId),
+                judul = o.optCleanString("judul", base.judul),
+                labelLokasi = o.optCleanString("labelLokasi", base.labelLokasi),
+                subJudulDokumen = o.optCleanString("subJudulDokumen", base.subJudulDokumen),
+                alamatGedung = o.optCleanString("alamatGedung", base.alamatGedung),
+                kodeGate = o.optCleanString("kodeGate", base.kodeGate).ifBlank { base.kodeGate },
+                labelTiket = o.optCleanString("labelTiket", base.labelTiket).ifBlank { base.labelTiket },
+                prefixTiket = normalisasiPrefixTiket(o.optCleanString("prefixTiket", base.prefixTiket), base.prefixTiket),
+                modeGenerateTiket = normalisasiModeTiket(o.optCleanString("modeGenerateTiket", base.modeGenerateTiket)),
+                catatanTambahan = o.optCleanString("catatanTambahan", base.catatanTambahan),
+                fotoGedungBase64 = fotoBase64,
+                fotoGedungUrl = fotoUrl,
+                fotoGedungFileId = fotoFileId,
                 tampilkanLogo = o.optBoolean("tampilkanLogo", base.tampilkanLogo),
                 ukuranFontHeader = normalisasiFontSize(o.optInt("ukuranFontHeader", base.ukuranFontHeader), base.ukuranFontHeader),
                 ukuranFontBody = normalisasiFontSize(o.optInt("ukuranFontBody", base.ukuranFontBody), base.ukuranFontBody),
                 tebalHeader = o.optBoolean("tebalHeader", base.tebalHeader),
                 tebalBody = o.optBoolean("tebalBody", base.tebalBody),
                 tampilkanGaris = o.optBoolean("tampilkanGaris", base.tampilkanGaris),
-                footer = o.optString("footer", base.footer),
-                rataJudul = PerataanTeksStruk.fromKode(o.optString("rataJudul", base.rataJudul.kode)),
-                rataLabelLokasi = PerataanTeksStruk.fromKode(o.optString("rataLabelLokasi", base.rataLabelLokasi.kode)),
-                rataSubJudul = PerataanTeksStruk.fromKode(o.optString("rataSubJudul", base.rataSubJudul.kode)),
-                rataAlamat = PerataanTeksStruk.fromKode(o.optString("rataAlamat", base.rataAlamat.kode)),
+                footer = o.optCleanString("footer", base.footer),
+                rataJudul = PerataanTeksStruk.fromKode(o.optCleanString("rataJudul", base.rataJudul.kode)),
+                rataLabelLokasi = PerataanTeksStruk.fromKode(o.optCleanString("rataLabelLokasi", base.rataLabelLokasi.kode)),
+                rataSubJudul = PerataanTeksStruk.fromKode(o.optCleanString("rataSubJudul", base.rataSubJudul.kode)),
+                rataAlamat = PerataanTeksStruk.fromKode(o.optCleanString("rataAlamat", base.rataAlamat.kode)),
                 extra = extra
             )
         } catch (_: Exception) {
-            base
+            base.copy(extra = ExtraTemplateConfig.fromJson(fallbackExtraRaw))
         }
     }
 
     fun simpanCustomTemplate(custom: CustomTemplateStruk, userKey: String = getCurrentUserKey()) {
+        val cleanUrl = custom.fotoGedungUrl.trim()
+        val cleanBase64 = if (cleanUrl.isNotBlank()) {
+            ""
+        } else {
+            custom.fotoGedungBase64.takeIf { it.length <= 200_000 }.orEmpty()
+        }
+
         val obj = JSONObject().apply {
             put("judul", custom.judul)
             put("labelLokasi", custom.labelLokasi)
@@ -109,12 +136,12 @@ class TemplateStrukStore(private val context: Context) {
             put("prefixTiket", custom.prefixTiket)
             put("modeGenerateTiket", custom.modeGenerateTiket)
             put("catatanTambahan", custom.catatanTambahan)
-            put("fotoGedungBase64", custom.fotoGedungBase64)
-            put("fotoGedungUrl", custom.fotoGedungUrl)
-            put("fotoGedungFileId", custom.fotoGedungFileId)
+            put("fotoGedungBase64", cleanBase64)
+            put("fotoGedungUrl", cleanUrl)
+            put("fotoGedungFileId", custom.fotoGedungFileId.trim())
             put("tampilkanLogo", custom.tampilkanLogo)
-            put("ukuranFontHeader", custom.ukuranFontHeader)
-            put("ukuranFontBody", custom.ukuranFontBody)
+            put("ukuranFontHeader", normalisasiFontSize(custom.ukuranFontHeader, 16))
+            put("ukuranFontBody", normalisasiFontSize(custom.ukuranFontBody, 12))
             put("tebalHeader", custom.tebalHeader)
             put("tebalBody", custom.tebalBody)
             put("tampilkanGaris", custom.tampilkanGaris)
@@ -125,7 +152,11 @@ class TemplateStrukStore(private val context: Context) {
             put("rataAlamat", custom.rataAlamat.kode)
             put("extraJson", custom.extra.toJson())
         }
-        prefs(userKey).edit().putString("custom_template_${custom.template.kode}", obj.toString()).apply()
+        prefs(userKey).edit()
+            .putString("custom_template_${custom.template.kode}", obj.toString())
+            .putString("extra_template_${custom.template.kode}", custom.extra.toJson())
+            .remove("extra_template_override_${custom.template.kode}")
+            .apply()
     }
 
     fun ambilExtraTemplate(idOrKode: String, userKey: String = getCurrentUserKey()): ExtraTemplateConfig =
@@ -136,15 +167,23 @@ class TemplateStrukStore(private val context: Context) {
     }
 
     fun hapusExtraTemplate(idOrKode: String, userKey: String = getCurrentUserKey()) {
-        prefs(userKey).edit().remove("extra_template_$idOrKode").apply()
+        prefs(userKey).edit()
+            .remove("extra_template_$idOrKode")
+            .remove("extra_template_override_$idOrKode")
+            .apply()
     }
 
     fun resetTemplateKeDefault(template: TemplateStrukKeluar, userKey: String = getCurrentUserKey()) {
-        prefs(userKey).edit()
+        val p = prefs(userKey)
+        val editor = p.edit()
             .remove("custom_template_${template.kode}")
             .remove("extra_template_${template.kode}")
             .remove("extra_template_override_${template.kode}")
-            .apply()
+        val activeId = p.getString("template_aktif_id", "").orEmpty()
+        if (activeId.contains(template.kode, ignoreCase = true)) {
+            editor.remove("template_aktif_id")
+        }
+        editor.apply()
     }
 
     fun normalisasiPrefixTiket(raw: String?, fallback: String): String {
