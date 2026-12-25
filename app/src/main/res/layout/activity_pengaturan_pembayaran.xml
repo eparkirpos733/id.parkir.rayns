@@ -19,7 +19,7 @@
 
             <include
                 android:id="@+id/headerPosRoot"
-                layout="@layout/layout_pos_header" />
+                layout="@layout/header_pos_bar" />
         </com.google.android.material.appbar.AppBarLayout>
 
         <ScrollView
