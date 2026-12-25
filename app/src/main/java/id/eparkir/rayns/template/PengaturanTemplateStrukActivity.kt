@@ -2,6 +2,7 @@ package id.eparkir.rayns.template
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Color
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
@@ -291,6 +292,22 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
 
     private fun setupTabEditor() {
         val tabLayout = findViewById<TabLayout>(R.id.tabLayoutTemplate) ?: return
+        val tabIcons = listOf(
+            android.R.drawable.ic_menu_myplaces,
+            android.R.drawable.ic_menu_gallery,
+            android.R.drawable.ic_menu_manage,
+            android.R.drawable.ic_menu_sort_by_size,
+            android.R.drawable.ic_menu_view
+        )
+        tabIcons.forEachIndexed { index, iconRes ->
+            tabLayout.getTabAt(index)?.setIcon(iconRes)
+        }
+        tabLayout.setTabIconTintResource(null)
+        tabLayout.tabIconTint = android.content.res.ColorStateList(
+            arrayOf(intArrayOf(android.R.attr.state_selected), intArrayOf()),
+            intArrayOf(Color.parseColor("#38BDF8"), Color.parseColor("#94A3B8"))
+        )
+
         tampilkanTabEditor(tabAktifIndex)
         tabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab) = tampilkanTabEditor(tab.position)
