@@ -23,7 +23,7 @@ class KeluarParkirController(
         state: DetailKeluarState,
         metodeBaru: MetodePembayaranKeluar
     ): DetailKeluarState {
-        val totalTagihan = (state.biayaParkir + state.biayaDenda).coerceAtLeast(state.totalBiaya)
+        val totalTagihan = (state.biayaParkir + state.biayaDenda).coerceAtLeast(0L)
         val detailDisiapkan = pembayaranController.siapkanUntukTagihan(
             current = state.detailPembayaran.copy(metode = metodeBaru),
             tagihanBaru = totalTagihan
@@ -39,7 +39,7 @@ class KeluarParkirController(
         state: DetailKeluarState,
         detailBaru: DetailPembayaranKeluar
     ): DetailKeluarState {
-        val totalTagihan = (state.biayaParkir + state.biayaDenda).coerceAtLeast(state.totalBiaya)
+        val totalTagihan = (state.biayaParkir + state.biayaDenda).coerceAtLeast(0L)
         val detailSinkron = pembayaranController.siapkanUntukTagihan(
             current = detailBaru.copy(metode = state.metodePembayaran),
             tagihanBaru = totalTagihan
@@ -58,7 +58,7 @@ class KeluarParkirController(
         val waktuKeluarLabel = if (state.waktuKeluar > 0L) dateFormat.format(Date(state.waktuKeluar)) else ""
         val waktuMasukLabel = if (state.waktuMasuk > 0L) dateFormat.format(Date(state.waktuMasuk)) else ""
         val durasiLabel = if (state.durasiJam > 0) "${state.durasiJam} Jam" else ""
-        val totalTagihan = (state.biayaParkir + state.biayaDenda).coerceAtLeast(state.totalBiaya)
+        val totalTagihan = (state.biayaParkir + state.biayaDenda).coerceAtLeast(0L)
         val labelTiketEfektif = customTemplate.labelTiket.trim()
             .ifBlank { customTemplate.template.labelTiketDefault }
 
