@@ -488,6 +488,15 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         etCatatanDenda.setText(extra.catatanDenda)
     }
 
+    private fun muatRataFooterTersimpan(idOrKode: String): PerataanTeksStruk? {
+        val raw = prefsList().getString("rata_footer_$idOrKode", null) ?: return null
+        return PerataanTeksStruk.fromKode(raw)
+    }
+
+    private fun simpanRataFooterTersimpan(idOrKode: String, rata: PerataanTeksStruk) {
+        prefsList().edit().putString("rata_footer_$idOrKode", rata.kode).apply()
+    }
+
     private fun cetakTestPreview() {
         if (sedangTestPrint) return
         val teksStruk = tvPreviewTemplate.text?.toString().orEmpty()
@@ -685,7 +694,10 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         rataLabelLokasi = itemTersimpan?.rataLabelLokasi ?: PerataanTeksStruk.fromKode(intent.getStringExtra("RATA_LABEL_LOKASI_TEMPLATE") ?: customAwal.rataLabelLokasi.kode)
         rataSubJudul = itemTersimpan?.rataSubJudul ?: PerataanTeksStruk.fromKode(intent.getStringExtra("RATA_SUB_JUDUL_TEMPLATE") ?: customAwal.rataSubJudul.kode)
         rataAlamat = itemTersimpan?.rataAlamat ?: PerataanTeksStruk.fromKode(intent.getStringExtra("RATA_ALAMAT_TEMPLATE") ?: customAwal.rataAlamat.kode)
-        rataFooter = PerataanTeksStruk.fromKode(intent.getStringExtra("RATA_FOOTER_TEMPLATE") ?: PerataanTeksStruk.CENTER.kode)
+        rataFooter = intent.getStringExtra("RATA_FOOTER_TEMPLATE")?.let { PerataanTeksStruk.fromKode(it) }
+            ?: muatRataFooterTersimpan(itemIdEdit ?: "override_${templateAktif.kode}")
+            ?: muatRataFooterTersimpan(templateAktif.kode)
+            ?: PerataanTeksStruk.CENTER
         modeTiketAktif = modeTiketAwal
 
         etNamaTemplate.setText(namaAwal)
@@ -788,6 +800,9 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
                 rataLabelLokasi = itemOverride?.rataLabelLokasi ?: custom.rataLabelLokasi
                 rataSubJudul = itemOverride?.rataSubJudul ?: custom.rataSubJudul
                 rataAlamat = itemOverride?.rataAlamat ?: custom.rataAlamat
+                rataFooter = muatRataFooterTersimpan("override_${dipilih.kode}")
+                    ?: muatRataFooterTersimpan(dipilih.kode)
+                    ?: PerataanTeksStruk.CENTER
                 modeTiketAktif = templateStore.normalisasiModeTiket(
                     itemOverride?.modeGenerateTiket ?: custom.modeGenerateTiket
                 )
@@ -1486,6 +1501,9 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
                         val idxExisting = daftarCustom.indexOfFirst { it.id == targetId }
                         if (idxExisting >= 0) daftarCustom[idxExisting] = itemBaru else daftarCustom.add(itemBaru)
                         simpanCustomItemsLokal(daftarCustom)
+
+                        simpanRataFooterTersimpan(targetId, rataFooter)
+                        simpanRataFooterTersimpan(templateAktif.kode, rataFooter)
 
                         templateStore.simpanCustomTemplate(finalCustom)
                         templateStore.simpanExtraTemplate(targetId, finalCustom.extra)
