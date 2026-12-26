@@ -1,6 +1,7 @@
 package id.eparkir.rayns.keluar
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -28,6 +29,7 @@ import com.journeyapps.barcodescanner.CaptureActivity
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanIntentResult
 import com.journeyapps.barcodescanner.ScanOptions
+import id.eparkir.rayns.MainActivity
 import id.eparkir.rayns.PosHeaderController
 import id.eparkir.rayns.databinding.ActivityKeluarParkirBinding
 import id.eparkir.rayns.keluar.config.D1ApiClient
@@ -1444,6 +1446,28 @@ class KeluarParkirActivity : AppCompatActivity() {
         }.start()
     }
 
+    private fun simpanSnapshotStrukTerakhir(
+        transaksiId: String,
+        platNomor: String,
+        teksStruk: String,
+        barisStruk: List<PrinterManager.BarisCetakEscPos>
+    ) {
+        val arr = JSONArray()
+        barisStruk.forEach { b ->
+            arr.put(JSONObject().apply {
+                put("teks", b.teks)
+                put("bold", b.bold)
+            })
+        }
+        getSharedPreferences("eparkir_last_keluar_receipt", MODE_PRIVATE).edit()
+            .putString("transaksi_id", transaksiId)
+            .putString("plat_nomor", platNomor)
+            .putString("teks_struk", teksStruk)
+            .putString("baris_json", arr.toString())
+            .putLong("waktu_ms", System.currentTimeMillis())
+            .apply()
+    }
+
     private fun setupAksiCariDanKonfirmasi() {
         binding.btnKembaliCariTiket.setOnClickListener { tampilkanHalamanSatu() }
 
@@ -1566,6 +1590,7 @@ class KeluarParkirActivity : AppCompatActivity() {
                             transaksiId = hasil.tiket.id
                         ) { fotoKeluarUrl ->
                             val dataUpdate = hashMapOf<String, Any>(
+                                "status" to "KELUAR",
                                 "lokasiKey" to lokasiKey,
                                 "kodeGate" to gateEfektif,
                                 "namaLokasi" to lokasiEfektif,
@@ -1584,6 +1609,7 @@ class KeluarParkirActivity : AppCompatActivity() {
                                 "biayaParkir" to hasil.totalBiaya,
                                 "totalBiaya" to hasil.totalBiaya,
                                 "tarif" to hasil.totalBiaya,
+                                "tarifAwal" to hasil.totalBiaya,
                                 "templateKode" to opsiDipakai.jenisEnum.kode,
                                 "templateId" to opsiDipakai.id,
                                 "metodePembayaran" to detailBayarBaru.metode.name,
@@ -1603,42 +1629,36 @@ class KeluarParkirActivity : AppCompatActivity() {
                                 data = dataUpdate
                             )
 
-                            stateKeluar = stateKeluar.copy(
-                                transaksiId = hasil.tiket.id,
-                                operatorUid = session.uid,
-                                operatorEmail = session.email.orEmpty(),
-                                waktuMasuk = hasil.tiket.waktuMasuk,
-                                waktuKeluar = hasil.waktuKeluar,
-                                durasiJam = hasil.durasiJam,
-                                biayaParkir = hasil.totalBiaya,
-                                totalBiaya = hasil.totalBiaya,
-                                metodePembayaran = detailBayarBaru.metode,
-                                templateStruk = opsiDipakai.jenisEnum,
-                                detailPembayaran = detailBayarBaru,
-                                strukSiapCetak = teksStruk,
-                                sudahLunas = true
-                            )
-
                             strukTerakhirBaris = barisStruk
                             strukTerakhirTeks = teksStruk
                             platTerakhirTerkirim = hasil.tiket.platNomor
                             sudahTerkirimKeDashboard = true
+                            simpanSnapshotStrukTerakhir(
+                                transaksiId = hasil.tiket.id,
+                                platNomor = hasil.tiket.platNomor,
+                                teksStruk = teksStruk,
+                                barisStruk = barisStruk
+                            )
 
-                            tampilkanRingkasan(hasil)
-                            perbaruiPreviewLogoStruk(opsiDipakai)
-                            sedangMenghitungSaldoKartu = true
-                            binding.etSisaSaldoKeluar.setText(detailBayarBaru.saldoTersisa.toString())
-                            sedangMenghitungSaldoKartu = false
-                            sedangMemperbaruiPreview = true
-                            binding.etPreviewStrukKeluar.setText(teksStruk)
-                            sedangMemperbaruiPreview = false
                             binding.etPlatKeluar.text?.clear()
                             binding.containerBingkaiPlatKeluar.visibility = View.GONE
                             bersihkanBitmapFotoPlatKeluar()
-                            tampilkanLangkahPreviewCetak()
-                            binding.btnCetakPrinterKeluar.isEnabled = true
-                            binding.tvStatusKeluar.text =
-                                "Status: ${hasil.tiket.platNomor} terkirim ke dashboard (Rp ${rupiahFmt.format(hasil.totalBiaya)}). Klik Cetak Printer untuk mencetak."
+
+                            val intentDasbor = Intent(this@KeluarParkirActivity, MainActivity::class.java).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                                putExtra("KELUAR_BERHASIL_ID", hasil.tiket.id)
+                                putExtra("KELUAR_BERHASIL_PLAT", hasil.tiket.platNomor)
+                                putExtra("KELUAR_BERHASIL_JENIS", hasil.tiket.jenisKendaraan)
+                                putExtra("KELUAR_BERHASIL_MASUK", dateFormat.format(Date(waktuMasukDipakai)))
+                                putExtra("KELUAR_BERHASIL_KELUAR", dateFormat.format(Date(waktuKeluarEfektif)))
+                                putExtra("KELUAR_BERHASIL_GATE", gateEfektif)
+                                putExtra("KELUAR_BERHASIL_LOKASI", lokasiEfektif)
+                                putExtra("KELUAR_BERHASIL_TARIF", hasil.totalBiaya)
+                                putExtra("KELUAR_BERHASIL_FOTO_URL", fotoKeluarUrl)
+                            }
+                            setResult(RESULT_OK, intentDasbor)
+                            startActivity(intentDasbor)
+                            finish()
                         }
                     }
                 },
