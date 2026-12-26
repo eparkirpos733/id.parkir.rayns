@@ -17,17 +17,51 @@ class TemplateStrukStore(private val context: Context) {
     private val appContext = context.applicationContext
     private val random = SecureRandom()
 
+    companion object {
+        private const val FALLBACK_USER_KEY = "pos_operator_default"
+        private const val LEGACY_USER_KEY = "guest"
+    }
+
     fun getCurrentUserKey(): String {
         val sessionPrefs = appContext.getSharedPreferences("eparkir_auth_session", Context.MODE_PRIVATE)
         val raw = sessionPrefs.getString("uid", null)
             ?: sessionPrefs.getString("email", null)
             ?: appContext.getSharedPreferences("eparkir_session", Context.MODE_PRIVATE)
                 .getString("user_key", null)
-            ?: "guest"
-        return raw.trim()
+                ?.takeUnless { it.equals(LEGACY_USER_KEY, ignoreCase = true) }
+            ?: FALLBACK_USER_KEY
+
+        val sanitized = raw.trim()
             .lowercase(Locale.ROOT)
             .replace(Regex("[^a-z0-9._-]"), "_")
-            .ifBlank { "guest" }
+            .ifBlank { FALLBACK_USER_KEY }
+
+        if (sanitized == LEGACY_USER_KEY) return FALLBACK_USER_KEY
+        migrasiScopeLamaJikaAda(sanitized)
+        return sanitized
+    }
+
+    private fun migrasiScopeLamaJikaAda(targetKey: String) {
+        val legacyStoreName = "eparkir_template_store_$LEGACY_USER_KEY"
+        val legacyPrefs = appContext.getSharedPreferences(legacyStoreName, Context.MODE_PRIVATE)
+        val targetPrefs = appContext.getSharedPreferences("eparkir_template_store_$targetKey", Context.MODE_PRIVATE)
+        if (legacyPrefs.all.isEmpty()) return
+
+        val editor = targetPrefs.edit()
+        legacyPrefs.all.forEach { (k, v) ->
+            if (!targetPrefs.contains(k)) {
+                when (v) {
+                    is String -> editor.putString(k, v)
+                    is Boolean -> editor.putBoolean(k, v)
+                    is Int -> editor.putInt(k, v)
+                    is Long -> editor.putLong(k, v)
+                    is Float -> editor.putFloat(k, v)
+                }
+            }
+        }
+        editor.apply()
+        legacyPrefs.edit().clear().apply()
+        appContext.deleteSharedPreferences(legacyStoreName)
     }
 
     private fun prefs(userKey: String = getCurrentUserKey()) =
@@ -65,10 +99,8 @@ class TemplateStrukStore(private val context: Context) {
         val raw = p.getString("custom_template_${template.kode}", null)
         val base = CustomTemplateStruk.dariDefault(template)
 
-        val fallbackExtraRaw = p.getString("extra_template_override_${template.kode}", null)
+        val fallbackExtraRaw = p.getString("extra_template_${template.kode}", null)
             ?.trim()?.takeIf { it.isNotEmpty() && !it.equals("null", ignoreCase = true) }
-            ?: p.getString("extra_template_${template.kode}", null)
-                ?.trim()?.takeIf { it.isNotEmpty() && !it.equals("null", ignoreCase = true) }
 
         if (raw.isNullOrBlank()) {
             return base.copy(extra = ExtraTemplateConfig.fromJson(fallbackExtraRaw))
@@ -81,11 +113,7 @@ class TemplateStrukStore(private val context: Context) {
 
             val fotoUrl = o.optCleanString("fotoGedungUrl", base.fotoGedungUrl)
             val fotoFileId = o.optCleanString("fotoGedungFileId", base.fotoGedungFileId)
-            val fotoBase64 = if (fotoUrl.isNotBlank()) {
-                ""
-            } else {
-                o.optCleanString("fotoGedungBase64", base.fotoGedungBase64)
-            }
+            val fotoBase64 = if (fotoUrl.isNotBlank()) "" else o.optCleanString("fotoGedungBase64", base.fotoGedungBase64)
 
             base.copy(
                 judul = o.optCleanString("judul", base.judul),
@@ -120,11 +148,7 @@ class TemplateStrukStore(private val context: Context) {
 
     fun simpanCustomTemplate(custom: CustomTemplateStruk, userKey: String = getCurrentUserKey()) {
         val cleanUrl = custom.fotoGedungUrl.trim()
-        val cleanBase64 = if (cleanUrl.isNotBlank()) {
-            ""
-        } else {
-            custom.fotoGedungBase64.takeIf { it.length <= 200_000 }.orEmpty()
-        }
+        val cleanBase64 = if (cleanUrl.isNotBlank()) "" else custom.fotoGedungBase64.takeIf { it.length <= 200_000 }.orEmpty()
 
         val obj = JSONObject().apply {
             put("judul", custom.judul)
@@ -202,18 +226,10 @@ class TemplateStrukStore(private val context: Context) {
         val safeQuality = quality.coerceIn(10, 100)
         val srcWidth = bitmap.width.coerceAtLeast(1)
         val srcHeight = bitmap.height.coerceAtLeast(1)
-        val ratio = minOf(
-            safeMaxDim.toFloat() / srcWidth,
-            safeMaxDim.toFloat() / srcHeight,
-            1f
-        )
+        val ratio = minOf(safeMaxDim.toFloat() / srcWidth, safeMaxDim.toFloat() / srcHeight, 1f)
         val w = (srcWidth * ratio).toInt().coerceAtLeast(1)
         val h = (srcHeight * ratio).toInt().coerceAtLeast(1)
-        val scaled = if (w == srcWidth && h == srcHeight) {
-            bitmap
-        } else {
-            Bitmap.createScaledBitmap(bitmap, w, h, true)
-        }
+        val scaled = if (w == srcWidth && h == srcHeight) bitmap else Bitmap.createScaledBitmap(bitmap, w, h, true)
         val out = ByteArrayOutputStream()
         scaled.compress(Bitmap.CompressFormat.JPEG, safeQuality, out)
         if (scaled !== bitmap && !scaled.isRecycled) scaled.recycle()
@@ -225,7 +241,8 @@ class TemplateStrukStore(private val context: Context) {
         return try {
             val clean = if (base64.startsWith("data:image", true)) base64.substringAfter(",", "") else base64
             val bytes = Base64.decode(clean, Base64.DEFAULT)
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            val opts = BitmapFactory.Options().apply { inSampleSize = if (bytes.size > 512_000) 2 else 1 }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
         } catch (_: Exception) {
             null
         }
@@ -247,17 +264,21 @@ class TemplateStrukStore(private val context: Context) {
             ?: prefs(userKey).getString("qris_merchant", "").orEmpty()
         if (saved.isNotBlank()) return saved.trim()
 
-        val resolved = runCatching {
-            QrisConfigStore(appContext).resolveQrisConfig(kodeGate, namaLokasi)
-        }.getOrNull()
+        val resolved = runCatching { QrisConfigStore(appContext).resolveQrisConfig(kodeGate, namaLokasi) }.getOrNull()
         val merchant = resolved?.merchant.orEmpty().trim()
         if (merchant.isNotBlank()) return merchant
 
         return namaLokasi.trim().ifBlank { kodeGate.trim() }
     }
 
-    fun ambilMetodeDefaultTersinkron(userKey: String = getCurrentUserKey()): MetodePembayaranKeluar {
-        val raw = prefs(userKey).getString("metode_bayar_default", MetodePembayaranKeluar.TUNAI.name)
+    fun ambilMetodeDefaultTersinkron(
+        lokasiKey: String = "",
+        userKey: String = getCurrentUserKey()
+    ): MetodePembayaranKeluar {
+        val p = prefs(userKey)
+        val scopedKey = if (lokasiKey.isNotBlank()) "metode_bayar_default_${lokasiKey.trim()}" else null
+        val raw = (scopedKey?.let { p.getString(it, null) })
+            ?: p.getString("metode_bayar_default", MetodePembayaranKeluar.TUNAI.name)
         return runCatching { MetodePembayaranKeluar.valueOf(raw.orEmpty()) }
             .getOrDefault(MetodePembayaranKeluar.TUNAI)
     }
@@ -306,11 +327,7 @@ class TemplateStrukStore(private val context: Context) {
         editor.apply()
     }
 
-    fun generateKodeTiket(
-        prefixRaw: String,
-        modeRaw: String,
-        panjangAcak: Int = 6
-    ): String {
+    fun generateKodeTiket(prefixRaw: String, modeRaw: String, panjangAcak: Int = 6): String {
         val p = normalisasiPrefixTiket(prefixRaw, "TKT")
         val n = panjangAcak.coerceIn(4, 10)
         val suffix = if (normalisasiModeTiket(modeRaw) == "ANGKA") {
