@@ -15,6 +15,8 @@ object TemplateDbSyncClient {
     private const val PATH_TEMPLATE_ITEM = "/api/templates/item"
     private const val PATH_TEMPLATE_ACTIVE = "/api/templates/active"
     private const val MAX_BASE64_CHARS = 200_000
+    private const val FONT_MIN = 8
+    private const val FONT_MAX = 36
 
     data class RemoteTemplateItem(
         val id: String,
@@ -99,7 +101,7 @@ object TemplateDbSyncClient {
     }
 
     private fun normalisasiFont(nilai: Int, fallback: Int): Int =
-        if (nilai in 8..36) nilai else fallback
+        if (nilai in FONT_MIN..FONT_MAX) nilai else fallback.coerceIn(FONT_MIN, FONT_MAX)
 
     private fun normalisasiModeTiket(raw: String, fallback: String): String =
         when (raw.trim().uppercase()) {
@@ -112,8 +114,7 @@ object TemplateDbSyncClient {
         val trimmed = raw?.trim().orEmpty()
         if (trimmed.isEmpty() || trimmed.equals("null", ignoreCase = true)) return "{}"
         return try {
-            val obj = JSONObject(trimmed)
-            obj.toString()
+            JSONObject(trimmed).toString()
         } catch (_: Exception) {
             "{}"
         }
@@ -124,6 +125,19 @@ object TemplateDbSyncClient {
 
     private fun resolveUserKey(userKey: String?): String =
         userKey?.trim().orEmpty()
+
+    private fun isResponseOk(code: Int, raw: String): Boolean {
+        if (code !in 200..299) return false
+        if (raw.isBlank()) return code == 204
+        return runCatching {
+            val obj = JSONObject(raw)
+            when {
+                obj.has("ok") -> obj.optBoolean("ok", false)
+                obj.has("success") -> obj.optBoolean("success", false)
+                else -> true
+            }
+        }.getOrDefault(false)
+    }
 
     fun fetchTemplatesJson(lokasiKey: String, userKey: String? = null): JSONObject? {
         var conn: HttpURLConnection? = null
@@ -143,12 +157,9 @@ object TemplateDbSyncClient {
                 WorkerApiAuth.applyHeaders(this, includeJsonContentType = false, source = "android_template_get")
             }
             val code = conn.responseCode
-            val raw = if (code in 200..299) {
-                conn.inputStream.bufferedReader().use { it.readText() }
-            } else {
-                ""
-            }
-            if (raw.isBlank()) null else JSONObject(raw)
+            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            val raw = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (code !in 200..299 || raw.isBlank()) null else JSONObject(raw)
         } catch (_: Exception) {
             null
         } finally {
@@ -199,9 +210,10 @@ object TemplateDbSyncClient {
                 readTimeout = 15_000
                 WorkerApiAuth.applyHeaders(this, includeJsonContentType = false, source = "android_template_active_delete")
             }
-            if (conn.responseCode !in 200..299) return false
-            val raw = conn.inputStream.bufferedReader().use { it.readText() }
-            runCatching { JSONObject(raw).optBoolean("ok", false) }.getOrDefault(false)
+            val code = conn.responseCode
+            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            val raw = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            isResponseOk(code, raw)
         } catch (_: Exception) {
             false
         } finally {
@@ -227,9 +239,10 @@ object TemplateDbSyncClient {
                 readTimeout = 15_000
                 WorkerApiAuth.applyHeaders(this, includeJsonContentType = false, source = "android_template_delete")
             }
-            if (conn.responseCode !in 200..299) return false
-            val raw = conn.inputStream.bufferedReader().use { it.readText() }
-            runCatching { JSONObject(raw).optBoolean("ok", false) }.getOrDefault(false)
+            val code = conn.responseCode
+            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            val raw = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            isResponseOk(code, raw)
         } catch (_: Exception) {
             false
         } finally {
@@ -252,9 +265,10 @@ object TemplateDbSyncClient {
                 writer.write(body)
                 writer.flush()
             }
-            if (conn.responseCode !in 200..299) return false
-            val raw = conn.inputStream.bufferedReader().use { it.readText() }
-            runCatching { JSONObject(raw).optBoolean("ok", false) }.getOrDefault(false)
+            val code = conn.responseCode
+            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            val raw = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            isResponseOk(code, raw)
         } catch (_: Exception) {
             false
         } finally {
@@ -369,7 +383,8 @@ object TemplateDbSyncClient {
 
     fun parseTemplatesResponse(root: JSONObject): RemoteTemplateState? {
         return try {
-            if (!root.optBoolean("ok", false)) return null
+            val isOk = if (root.has("ok")) root.optBoolean("ok", false) else root.optBoolean("success", false)
+            if (!isOk) return null
 
             val activeObj = root.optJSONObject("active")
             val activeId = activeObj?.optCleanString("active_template_id").orEmpty()
