@@ -32,6 +32,8 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import com.google.android.material.card.MaterialCardView
 import id.eparkir.rayns.auth.AuthManager
+import id.eparkir.rayns.auth.WorkerApiAuth
+import id.eparkir.rayns.auth.WorkerApiConfig
 import id.eparkir.rayns.databinding.ActivityMainBinding
 import id.eparkir.rayns.keluar.DetailKendaraanKeluarActivity
 import id.eparkir.rayns.keluar.KeluarParkirActivity
@@ -47,7 +49,11 @@ import id.eparkir.rayns.perangkat.PerangkatPosPrinterActivity
 import id.eparkir.rayns.storage.FotoStorageClient
 import id.eparkir.rayns.tarif.MasterTarifActivity
 import id.eparkir.rayns.template.DaftarTemplateStrukActivity
+import org.json.JSONObject
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -95,6 +101,7 @@ class MainActivity : BaseActivity() {
     private var fotoProfilPathAktif = ""
     private var fotoProfilUrlAktif = ""
     private var profilFotoDownloadUrlInFlight = ""
+    private var profilD1FetchInFlight = false
     private var izinSudahDiproses = false
 
     private val rupiahFormatter = NumberFormat.getNumberInstance(Locale("id", "ID"))
@@ -149,7 +156,7 @@ class MainActivity : BaseActivity() {
                 fotoPath = fotoBaru.ifBlank { fotoProfilPathAktif },
                 fotoUrl = fotoUrlBaru.ifBlank { fotoProfilUrlAktif }
             )
-            muatInfoProfilOperator()
+            muatInfoProfilOperator(fetchD1 = true)
         }
     }
 
@@ -185,7 +192,7 @@ class MainActivity : BaseActivity() {
             perbaruiTampilanMetrik()
             renderDaftarMasuk()
             renderDaftarKeluar()
-            muatInfoProfilOperator()
+            muatInfoProfilOperator(fetchD1 = true)
             muatDataKendaraanDariD1(forceRefresh = true)
 
             mainHandler.removeCallbacks(pollRunnable)
@@ -220,6 +227,7 @@ class MainActivity : BaseActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        muatInfoProfilOperator(fetchD1 = true)
         muatDataKendaraanDariD1(forceRefresh = true)
     }
 
@@ -236,7 +244,7 @@ class MainActivity : BaseActivity() {
                 finish()
                 return
             }
-            muatInfoProfilOperator()
+            muatInfoProfilOperator(fetchD1 = true)
             muatDataKendaraanDariD1(forceRefresh = true)
         } catch (e: Throwable) {
             catatDanTampilkanError("onResume", e)
@@ -379,56 +387,71 @@ class MainActivity : BaseActivity() {
                     subtitle = "Shift Operasional Aktif",
                     badgeText = "LIVE",
                     isBackNavigation = false,
-                    onNavClick = { binding.drawerLayout.openDrawer(GravityCompat.START) }
+                    onNavClick = {
+                        muatInfoProfilOperator(fetchD1 = true)
+                        binding.drawerLayout.openDrawer(GravityCompat.START)
+                    }
                 )
             }
         }
 
         runCatching {
-            drawerController = DrawerPosController(binding.layoutDrawerPos.root) { menuKey ->
-                when (menuKey) {
-                    "nav_dashboard" -> {
-                        terapkanModeTampilan(ModeTampilan.SEMUA)
-                        binding.tvStatusTransaksi.text = "Status: Dashboard POS aktif"
-                    }
-                    "nav_gate_masuk" -> startActivity(Intent(this, MasukParkirActivity::class.java))
-                    "nav_gate_keluar" -> startActivity(Intent(this, KeluarParkirActivity::class.java))
-                    "nav_kendaraan_area" -> tampilkanInfoDialog("Kendaraan di Area (In-House)", "Kendaraan aktif di area saat ini: $kendaraanAktifCount unit.")
-                    "nav_member_langganan" -> tampilkanInfoDialog("Member & Langganan", "Modul pengecekan status member / langganan bulanan siap dihubungkan ke database.")
-                    "nav_tiket_hilang" -> tampilkanInfoDialog("Tiket Hilang & Denda", "Biaya administrasi / denda tiket hilang saat ini: ${formatRupiah(dendaTiketHilang)}.")
-                    "nav_koreksi_transaksi" -> tampilkanInfoDialog("Koreksi / Pembatalan Tiket", "Gunakan fitur ini untuk mencatat koreksi atau pembatalan transaksi secara terdata.")
-                    "nav_riwayat_transaksi" -> tampilkanInfoDialog(
-                        "Riwayat Transaksi",
-                        "Masuk shift ini: $masukShiftCount kendaraan\nKeluar shift ini: ${daftarKeluar.size} kendaraan\nPendapatan shift: ${formatRupiah(pendapatanShift)}"
-                    )
-                    "nav_rekap_shift" -> tampilkanInfoDialog(
-                        "Rekap Shift & Tutup Kasir",
-                        "Kendaraan Masuk Aktif: $kendaraanAktifCount\nKendaraan Keluar: ${daftarKeluar.size}\nPendapatan Shift: ${formatRupiah(pendapatanShift)}"
-                    )
-                    "nav_laporan_periode" -> startActivity(Intent(this, LaporanPeriodeActivity::class.java))
-                    "nav_master_tarif" -> startActivity(Intent(this, MasterTarifActivity::class.java))
-                    "nav_template_struk", "nav_identitas_lokasi" -> startActivity(Intent(this, DaftarTemplateStrukActivity::class.java))
-                    "nav_pengaturan_pembayaran" -> startActivity(Intent(this, DaftarPembayaranActivity::class.java))
-                    "nav_perangkat_printer" -> startActivity(Intent(this, PerangkatPosPrinterActivity::class.java))
-                    "nav_profil_operator" -> profilOperatorLauncher.launch(
-                        Intent(this, ProfilOperatorActivity::class.java).apply {
-                            putExtra("NAMA_OPERATOR", namaOperatorAktif)
-                            putExtra("EMAIL_AKUN", emailOperatorAktif)
-                            putExtra("FOTO_PROFIL_PATH", fotoProfilPathAktif)
-                            putExtra("FOTO_PROFIL_URL", fotoProfilUrlAktif)
+            drawerController = DrawerPosController(
+                drawerRoot = binding.layoutDrawerPos.root,
+                onMenuSelected = { menuKey ->
+                    when (menuKey) {
+                        "nav_dashboard" -> {
+                            terapkanModeTampilan(ModeTampilan.SEMUA)
+                            binding.tvStatusTransaksi.text = "Status: Dashboard POS aktif"
                         }
-                    )
-                    "nav_logout" -> {
-                        runCatching { authManager?.logoutBersih() }
-                        startActivity(Intent(this, LoginActivity::class.java).apply {
-                            putExtra("FORCE_LOGIN", true)
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                        })
-                        finish()
+                        "nav_gate_masuk" -> startActivity(Intent(this, MasukParkirActivity::class.java))
+                        "nav_gate_keluar" -> startActivity(Intent(this, KeluarParkirActivity::class.java))
+                        "nav_kendaraan_area" -> tampilkanInfoDialog("Kendaraan di Area (In-House)", "Kendaraan aktif di area saat ini: $kendaraanAktifCount unit.")
+                        "nav_member_langganan" -> tampilkanInfoDialog("Member & Langganan", "Modul pengecekan status member / langganan bulanan siap dihubungkan ke database.")
+                        "nav_tiket_hilang" -> tampilkanInfoDialog("Tiket Hilang & Denda", "Biaya administrasi / denda tiket hilang saat ini: ${formatRupiah(dendaTiketHilang)}.")
+                        "nav_koreksi_transaksi" -> tampilkanInfoDialog("Koreksi / Pembatalan Tiket", "Gunakan fitur ini untuk mencatat koreksi atau pembatalan transaksi secara terdata.")
+                        "nav_riwayat_transaksi" -> tampilkanInfoDialog(
+                            "Riwayat Transaksi",
+                            "Masuk shift ini: $masukShiftCount kendaraan\nKeluar shift ini: ${daftarKeluar.size} kendaraan\nPendapatan shift: ${formatRupiah(pendapatanShift)}"
+                        )
+                        "nav_rekap_shift" -> tampilkanInfoDialog(
+                            "Rekap Shift & Tutup Kasir",
+                            "Kendaraan Masuk Aktif: $kendaraanAktifCount\nKendaraan Keluar: ${daftarKeluar.size}\nPendapatan Shift: ${formatRupiah(pendapatanShift)}"
+                        )
+                        "nav_laporan_periode" -> startActivity(Intent(this, LaporanPeriodeActivity::class.java))
+                        "nav_master_tarif" -> startActivity(Intent(this, MasterTarifActivity::class.java))
+                        "nav_template_struk", "nav_identitas_lokasi" -> startActivity(Intent(this, DaftarTemplateStrukActivity::class.java))
+                        "nav_pengaturan_pembayaran" -> startActivity(Intent(this, DaftarPembayaranActivity::class.java))
+                        "nav_perangkat_printer" -> startActivity(Intent(this, PerangkatPosPrinterActivity::class.java))
+                        "nav_profil_operator" -> profilOperatorLauncher.launch(
+                            Intent(this, ProfilOperatorActivity::class.java).apply {
+                                putExtra("NAMA_OPERATOR", namaOperatorAktif)
+                                putExtra("EMAIL_AKUN", emailOperatorAktif)
+                                putExtra("FOTO_PROFIL_PATH", fotoProfilPathAktif)
+                                putExtra("FOTO_PROFIL_URL", fotoProfilUrlAktif)
+                            }
+                        )
+                        "nav_logout" -> {
+                            runCatching { authManager?.logoutBersih() }
+                            startActivity(Intent(this, LoginActivity::class.java).apply {
+                                putExtra("FORCE_LOGIN", true)
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                            })
+                            finish()
+                        }
                     }
+                    binding.drawerLayout.closeDrawer(GravityCompat.START)
+                },
+                onDrawerOpened = {
+                    terapkanIdentitasOperator(
+                        nama = namaOperatorAktif,
+                        email = emailOperatorAktif,
+                        fotoPath = fotoProfilPathAktif,
+                        fotoUrl = fotoProfilUrlAktif
+                    )
+                    muatInfoProfilOperator(fetchD1 = true)
                 }
-                binding.drawerLayout.closeDrawer(GravityCompat.START)
-            }
+            )
             drawerController?.bind(activeMenuKey = "nav_dashboard")
         }
     }
@@ -649,10 +672,17 @@ class MainActivity : BaseActivity() {
     }
 
     private fun setupOperatorHeader() {
-        val emailAkun = intent.getStringExtra("EMAIL_AKUN") ?: authManager?.emailAktif().orEmpty()
-        val namaAwal = intent.getStringExtra("NAMA_OPERATOR").orEmpty()
-        val uid = authManager?.uidAktif().orEmpty().trim()
+        val manager = authManager
+        val emailAkun = intent.getStringExtra("EMAIL_AKUN")
+            ?.trim()
+            ?.takeIf { it.isNotBlank() }
+            ?: manager?.emailAktif().orEmpty()
+        val uid = manager?.uidAktif().orEmpty().trim()
         val prefs = getSharedPreferences("eparkir_operator_prefs", MODE_PRIVATE)
+
+        val namaAwal = intent.getStringExtra("NAMA_OPERATOR").orEmpty().trim()
+            .ifBlank { if (uid.isNotBlank()) prefs.getString("nama_$uid", "").orEmpty().trim() else "" }
+            .ifBlank { manager?.fullNameAktif().orEmpty().trim() }
         val fotoPref = if (uid.isNotBlank()) prefs.getString("foto_profil_$uid", "").orEmpty() else ""
         val fotoUrlPref = intent.getStringExtra("FOTO_PROFIL_URL").orEmpty().trim()
             .ifBlank { if (uid.isNotBlank()) prefs.getString("foto_profil_url_$uid", "").orEmpty() else "" }
@@ -720,8 +750,10 @@ class MainActivity : BaseActivity() {
         fotoPath: String = fotoProfilPathAktif,
         fotoUrl: String = fotoProfilUrlAktif
     ) {
-        namaOperatorAktif = nama
-        emailOperatorAktif = email
+        val namaBersih = nama.trim().ifBlank { namaOperatorAktif }
+        val emailBersih = email.trim().ifBlank { emailOperatorAktif }
+        namaOperatorAktif = namaBersih
+        emailOperatorAktif = emailBersih
 
         val pathEfektif = fotoPath.trim().ifBlank { fotoProfilPathAktif.trim() }
         if (pathEfektif.isNotBlank()) fotoProfilPathAktif = pathEfektif
@@ -729,18 +761,18 @@ class MainActivity : BaseActivity() {
         if (urlEfektif.isNotBlank()) fotoProfilUrlAktif = urlEfektif
 
         binding.tvAkunInfo.text = when {
-            nama.isNotBlank() && email.isNotBlank() -> "$nama • $email"
-            nama.isNotBlank() -> nama
-            email.isNotBlank() -> email
+            namaBersih.isNotBlank() && emailBersih.isNotBlank() -> "$namaBersih • $emailBersih"
+            namaBersih.isNotBlank() -> namaBersih
+            emailBersih.isNotBlank() -> emailBersih
             else -> "Operator: -"
         }
 
         val drawerRoot = binding.layoutDrawerPos.root
         if (drawerController != null) {
-            runCatching { drawerController?.setOperatorInfo(nama = nama, email = email) }
+            runCatching { drawerController?.setOperatorInfo(nama = namaBersih, email = emailBersih) }
         } else {
-            drawerRoot.findViewById<TextView>(R.id.tv_drawer_nama)?.text = nama
-            drawerRoot.findViewById<TextView>(R.id.tv_drawer_email)?.text = email
+            drawerRoot.findViewById<TextView>(R.id.tv_drawer_nama)?.text = namaBersih
+            drawerRoot.findViewById<TextView>(R.id.tv_drawer_email)?.text = emailBersih
         }
 
         drawerRoot.findViewById<ImageView>(R.id.iv_drawer_avatar)?.let { ivFoto ->
@@ -765,29 +797,127 @@ class MainActivity : BaseActivity() {
         }
     }
 
-    private fun muatInfoProfilOperator() {
-        val uid = authManager?.uidAktif().orEmpty().trim()
-        if (uid.isBlank()) return
+    private fun muatInfoProfilOperator(fetchD1: Boolean = false) {
+        val manager = authManager ?: return
+        val uid = manager.uidAktif().trim()
+        val emailAuth = manager.emailAktif().trim()
 
         val prefs = getSharedPreferences("eparkir_operator_prefs", MODE_PRIVATE)
-        val namaPref = prefs.getString("nama_$uid", "").orEmpty()
-        val emailPref = prefs.getString("email_$uid", "").orEmpty().ifBlank { authManager?.emailAktif().orEmpty() }
-        val fotoPref = prefs.getString("foto_profil_$uid", "").orEmpty()
-        val fotoUrlPref = prefs.getString("foto_profil_url_$uid", "").orEmpty()
-        val fileLokalDefault = File(File(filesDir, "operator_photos"), "profil_$uid.jpg").absolutePath
+        val namaPref = if (uid.isNotBlank()) prefs.getString("nama_$uid", "").orEmpty().trim() else ""
+        val emailPref = (if (uid.isNotBlank()) prefs.getString("email_$uid", "").orEmpty().trim() else "")
+            .ifBlank { emailAuth }
+        val fotoPref = if (uid.isNotBlank()) prefs.getString("foto_profil_$uid", "").orEmpty().trim() else ""
+        val fotoUrlPref = if (uid.isNotBlank()) prefs.getString("foto_profil_url_$uid", "").orEmpty().trim() else ""
+        val fileLokalDefault = if (uid.isNotBlank()) {
+            File(File(filesDir, "operator_photos"), "profil_$uid.jpg").absolutePath
+        } else ""
+
         val fotoLokalAwal = when {
             fotoProfilPathAktif.isNotBlank() && File(fotoProfilPathAktif).exists() -> fotoProfilPathAktif
             fotoPref.isNotBlank() && File(fotoPref).exists() -> fotoPref
-            File(fileLokalDefault).exists() -> fileLokalDefault
+            fileLokalDefault.isNotBlank() && File(fileLokalDefault).exists() -> fileLokalDefault
             else -> ""
         }
-        val fotoUrlAwal = fotoUrlPref.trim().ifBlank { fotoProfilUrlAktif }
+        val namaAwal = namaPref
+            .ifBlank { manager.fullNameAktif().trim() }
+            .ifBlank { namaOperatorAktif }
+
         terapkanIdentitasOperator(
-            nama = namaPref.ifBlank { namaOperatorAktif },
+            nama = namaAwal,
             email = emailPref,
             fotoPath = fotoLokalAwal,
-            fotoUrl = fotoUrlAwal
+            fotoUrl = fotoUrlPref.ifBlank { fotoProfilUrlAktif }
         )
+
+        if (!fetchD1 || profilD1FetchInFlight) return
+        if (uid.isBlank() && emailPref.isBlank()) return
+
+        profilD1FetchInFlight = true
+        Thread {
+            val hasil = runCatching {
+                val query = buildString {
+                    append(WorkerApiConfig.endpoint("/api/profile"))
+                    val params = mutableListOf<String>()
+                    if (uid.isNotBlank()) params.add("uid=${URLEncoder.encode(uid, "UTF-8")}")
+                    if (emailPref.isNotBlank()) params.add("email=${URLEncoder.encode(emailPref, "UTF-8")}")
+                    if (params.isNotEmpty()) append("?" + params.joinToString("&"))
+                }
+                val conn = (URL(query).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 10_000
+                    readTimeout = 12_000
+                    WorkerApiAuth.applyHeaders(this, includeJsonContentType = false, source = "android_profile_main")
+                    val token = manager.tokenAktif().trim()
+                    if (token.isNotBlank()) {
+                        setRequestProperty("X-Session-Token", token)
+                    }
+                }
+                val code = conn.responseCode
+                val body = if (code in 200..299) {
+                    conn.inputStream.bufferedReader().use { it.readText() }
+                } else ""
+                conn.disconnect()
+                if (code in 200..299) body else ""
+            }.getOrDefault("")
+
+            runOnUiThread {
+                profilD1FetchInFlight = false
+                if (isFinishing || isDestroyed || body.isBlank()) return@runOnUiThread
+
+                val root = runCatching { JSONObject(body) }.getOrNull() ?: return@runOnUiThread
+                val userObj = root.optJSONObject("user")
+                    ?: root.optJSONObject("data")
+                    ?: root.optJSONObject("profile")
+                    ?: root
+
+                val namaDb = userObj.optString("full_name")
+                    .ifBlank { userObj.optString("fullName") }
+                    .ifBlank { userObj.optString("nama") }
+                    .trim()
+                val telpDb = userObj.optString("phone")
+                    .ifBlank { userObj.optString("no_telepon") }
+                    .ifBlank { userObj.optString("noTelepon") }
+                    .trim()
+                val nikDb = userObj.optString("nik", "").trim()
+                val usernameDb = userObj.optString("username", "").trim()
+                val emailDb = userObj.optString("email", emailPref).trim().ifBlank { emailPref }
+                val fotoUrlDb = userObj.optString("foto_profil_url")
+                    .ifBlank { userObj.optString("fotoProfilUrl") }
+                    .trim()
+
+                if (namaDb.isNotBlank() || telpDb.isNotBlank() || usernameDb.isNotBlank() || nikDb.isNotBlank()) {
+                    manager.simpanProfilLokal(
+                        fullName = namaDb.ifBlank { manager.fullNameAktif() },
+                        phone = telpDb.ifBlank { manager.phoneAktif() },
+                        username = usernameDb.ifBlank { manager.usernameAktif() },
+                        nik = nikDb.ifBlank { manager.nikAktif() }
+                    )
+                }
+
+                if (uid.isNotBlank()) {
+                    val editor = getSharedPreferences("eparkir_operator_prefs", MODE_PRIVATE).edit()
+                    if (namaDb.isNotBlank()) editor.putString("nama_$uid", namaDb)
+                    if (emailDb.isNotBlank()) editor.putString("email_$uid", emailDb)
+                    if (nikDb.isNotBlank()) editor.putString("nik_$uid", nikDb)
+                    if (fotoUrlDb.isNotBlank()) editor.putString("foto_profil_url_$uid", fotoUrlDb)
+                    editor.apply()
+                }
+
+                val urlBerubah = fotoUrlDb.isNotBlank() && fotoUrlDb != fotoProfilUrlAktif
+                if (urlBerubah) {
+                    val avatarUid = uid.ifBlank { "default_operator" }
+                    val cacheFile = File(File(cacheDir, "operator_avatars"), "avatar_$avatarUid.jpg")
+                    if (cacheFile.exists()) cacheFile.delete()
+                }
+
+                terapkanIdentitasOperator(
+                    nama = namaDb.ifBlank { namaOperatorAktif },
+                    email = emailDb,
+                    fotoPath = fotoProfilPathAktif,
+                    fotoUrl = fotoUrlDb.ifBlank { fotoProfilUrlAktif }
+                )
+            }
+        }.start()
     }
 
     private fun perbaruiTampilanMetrik() {
