@@ -124,6 +124,37 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
     private lateinit var swTampilkanInfoKartu: SwitchMaterial
     private lateinit var swTampilkanFooter: SwitchMaterial
 
+    // Kontrol tambahan superset 25 template (opsional bila XML belum punya ID-nya)
+    private var swModeRingkas: SwitchMaterial? = null
+    private var swTampilkanNomorTiketAsal: SwitchMaterial? = null
+    private var swTampilkanShift: SwitchMaterial? = null
+    private var etLabelShift: EditText? = null
+    private var etShiftKasirSampel: EditText? = null
+    private var swTampilkanJenisKendaraan: SwitchMaterial? = null
+    private var swTampilkanRincianTarif: SwitchMaterial? = null
+    private var swTampilkanDiskon: SwitchMaterial? = null
+    private var swTampilkanPajakNominal: SwitchMaterial? = null
+    private var swTampilkanCatatanPajak: SwitchMaterial? = null
+    private var swTampilkanStatusLunas: SwitchMaterial? = null
+    private var swDendaHanyaJikaAda: SwitchMaterial? = null
+    private var swTampilkanAlasanKoreksi: SwitchMaterial? = null
+    private var etAlasanKoreksiSampel: EditText? = null
+    private var swTampilkanSelisihBayar: SwitchMaterial? = null
+    private var swTampilkanDisclaimer: SwitchMaterial? = null
+    private var etTeksDisclaimer: EditText? = null
+    private var actvRataDisclaimer: AutoCompleteTextView? = null
+    private var swTampilkanNominalBayar: SwitchMaterial? = null
+    private var swTampilkanKembalian: SwitchMaterial? = null
+    private var swTampilkanSaldoTerpakai: SwitchMaterial? = null
+    private var swTampilkanJenisKartu: SwitchMaterial? = null
+    private var swTampilkanReferensiQris: SwitchMaterial? = null
+    private var swAutoCut: SwitchMaterial? = null
+    private var swBukaCashDrawer: SwitchMaterial? = null
+    private var etJedaAntarCopyMs: EditText? = null
+    private var swCetakArsipKasir: SwitchMaterial? = null
+    private var swTampilkanBarcode: SwitchMaterial? = null
+    private var swTampilkanQr: SwitchMaterial? = null
+
     private var cardRincianTunai: MaterialCardView? = null
     private var cardRincianQris: MaterialCardView? = null
     private var cardRincianUangElektronik: MaterialCardView? = null
@@ -194,6 +225,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
     private var rataSubJudul: PerataanTeksStruk = PerataanTeksStruk.LEFT
     private var rataAlamat: PerataanTeksStruk = PerataanTeksStruk.CENTER
     private var rataFooter: PerataanTeksStruk = PerataanTeksStruk.CENTER
+    private var rataDisclaimer: PerataanTeksStruk = PerataanTeksStruk.CENTER
     private var modeTiketAktif: String = TemplateStrukKeluar.entries.first().modeTiketDefault
 
     private var sedangMengisiForm: Boolean = false
@@ -521,6 +553,36 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         swTampilkanInfoKartu = findViewById(R.id.swTampilkanInfoKartu)
         swTampilkanFooter = findViewById(R.id.swTampilkanFooter)
 
+        swModeRingkas = findOptionalSwitch("swModeRingkas")
+        swTampilkanNomorTiketAsal = findOptionalSwitch("swTampilkanNomorTiketAsal")
+        swTampilkanShift = findOptionalSwitch("swTampilkanShift")
+        etLabelShift = findOptionalEditText("etLabelShift")
+        etShiftKasirSampel = findOptionalEditText("etShiftKasirSampel")
+        swTampilkanJenisKendaraan = findOptionalSwitch("swTampilkanJenisKendaraan")
+        swTampilkanRincianTarif = findOptionalSwitch("swTampilkanRincianTarif")
+        swTampilkanDiskon = findOptionalSwitch("swTampilkanDiskon")
+        swTampilkanPajakNominal = findOptionalSwitch("swTampilkanPajakNominal")
+        swTampilkanCatatanPajak = findOptionalSwitch("swTampilkanCatatanPajak")
+        swTampilkanStatusLunas = findOptionalSwitch("swTampilkanStatusLunas")
+        swDendaHanyaJikaAda = findOptionalSwitch("swDendaHanyaJikaAda")
+        swTampilkanAlasanKoreksi = findOptionalSwitch("swTampilkanAlasanKoreksi")
+        etAlasanKoreksiSampel = findOptionalEditText("etAlasanKoreksiSampel")
+        swTampilkanSelisihBayar = findOptionalSwitch("swTampilkanSelisihBayar")
+        swTampilkanDisclaimer = findOptionalSwitch("swTampilkanDisclaimer")
+        etTeksDisclaimer = findOptionalEditText("etTeksDisclaimer")
+        actvRataDisclaimer = findOptionalAutoComplete("actvRataDisclaimer")
+        swTampilkanNominalBayar = findOptionalSwitch("swTampilkanNominalBayar")
+        swTampilkanKembalian = findOptionalSwitch("swTampilkanKembalian")
+        swTampilkanSaldoTerpakai = findOptionalSwitch("swTampilkanSaldoTerpakai")
+        swTampilkanJenisKartu = findOptionalSwitch("swTampilkanJenisKartu")
+        swTampilkanReferensiQris = findOptionalSwitch("swTampilkanReferensiQris")
+        swAutoCut = findOptionalSwitch("swAutoCut")
+        swBukaCashDrawer = findOptionalSwitch("swBukaCashDrawer")
+        etJedaAntarCopyMs = findOptionalEditText("etJedaAntarCopyMs")
+        swCetakArsipKasir = findOptionalSwitch("swCetakArsipKasir")
+        swTampilkanBarcode = findOptionalSwitch("swTampilkanBarcode")
+        swTampilkanQr = findOptionalSwitch("swTampilkanQr")
+
         cardRincianTunai = findOptionalCard("cardRincianTunai")
         cardRincianQris = findOptionalCard("cardRincianQris")
         cardRincianUangElektronik = findOptionalCard("cardRincianUangElektronik")
@@ -675,8 +737,10 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         etSubHeaderTemplate.setText(extra.subHeader)
         rataSubHeader = extra.rataSubHeader
         rataFooter = extra.rataFooter
+        rataDisclaimer = extra.rataDisclaimer
         actvRataSubHeader.setText(rataSubHeader.label, false)
         actvRataFooter?.setText(rataFooter.label, false)
+        actvRataDisclaimer?.setText(rataDisclaimer.label, false)
 
         val baseFontHeader = templateStore.normalisasiFontSize(etFontHeader.text?.toString()?.toIntOrNull() ?: 16, 16)
         val baseFontBody = templateStore.normalisasiFontSize(etFontBody.text?.toString()?.toIntOrNull() ?: 12, 12)
@@ -707,20 +771,47 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         etSpasiFooter.setText(extra.spasiFooter.coerceIn(1, 5).toString())
         etSpasiBaris.setText(extra.spasiBaris.coerceIn(1, 3).toString())
 
+        swModeRingkas?.isChecked = extra.modeRingkas
         swTampilkanJudul.isChecked = extra.tampilkanJudul
         swTampilkanSubHeader.isChecked = extra.tampilkanSubHeader
         swTampilkanLokasi.isChecked = extra.tampilkanLokasi
         swTampilkanAlamat.isChecked = extra.tampilkanAlamat
         swTampilkanSubJudul.isChecked = extra.tampilkanSubJudul
         swTampilkanTiket.isChecked = extra.tampilkanTiket
+        swTampilkanNomorTiketAsal?.isChecked = extra.tampilkanNomorTiketAsal
         swTampilkanGateInOut.isChecked = extra.tampilkanGateInOut
         swTampilkanOperator.isChecked = extra.tampilkanOperator
+        swTampilkanShift?.isChecked = extra.tampilkanShift
+        etLabelShift?.setText(extra.labelShift)
+        swTampilkanJenisKendaraan?.isChecked = extra.tampilkanJenisKendaraan
         swTampilkanPlatNomor.isChecked = extra.tampilkanPlatNomor
         swTampilkanDurasi.isChecked = extra.tampilkanDurasi
+        swTampilkanRincianTarif?.isChecked = extra.tampilkanRincianTarif
+        swTampilkanDiskon?.isChecked = extra.tampilkanDiskon
+        swTampilkanPajakNominal?.isChecked = extra.tampilkanPajakNominal
+        swTampilkanCatatanPajak?.isChecked = extra.tampilkanCatatanPajak
+        swTampilkanStatusLunas?.isChecked = extra.tampilkanStatusLunas
         swTampilkanBiayaParkir.isChecked = extra.tampilkanBiayaParkir
         swTampilkanDenda.isChecked = extra.tampilkanDenda
+        swDendaHanyaJikaAda?.isChecked = extra.dendaHanyaJikaAda
+        swTampilkanAlasanKoreksi?.isChecked = extra.tampilkanAlasanKoreksi
+        swTampilkanSelisihBayar?.isChecked = extra.tampilkanSelisihBayar
+        swTampilkanNominalBayar?.isChecked = extra.tampilkanNominalBayar
+        swTampilkanKembalian?.isChecked = extra.tampilkanKembalian
+        swTampilkanSaldoTerpakai?.isChecked = extra.tampilkanSaldoTerpakai
+        swTampilkanJenisKartu?.isChecked = extra.tampilkanJenisKartu
+        swTampilkanReferensiQris?.isChecked = extra.tampilkanReferensiQris
         swTampilkanInfoKartu.isChecked = extra.tampilkanInfoKartu
+        swTampilkanDisclaimer?.isChecked = extra.tampilkanDisclaimer
+        etTeksDisclaimer?.setText(extra.teksDisclaimer)
         swTampilkanFooter.isChecked = extra.tampilkanFooter
+
+        swAutoCut?.isChecked = extra.autoCut
+        swBukaCashDrawer?.isChecked = extra.bukaCashDrawer
+        etJedaAntarCopyMs?.setText(extra.jedaAntarCopyMs.toString())
+        swCetakArsipKasir?.isChecked = extra.cetakArsipKasir
+        swTampilkanBarcode?.isChecked = extra.tampilkanBarcode
+        swTampilkanQr?.isChecked = extra.tampilkanQr
 
         swTampilkanMetodeTunai.isChecked = extra.tampilkanMetodeTunai
         swTampilkanMetodeQris.isChecked = extra.tampilkanMetodeQris
@@ -772,7 +863,11 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
 
         val (durasiTeks, biayaSampel) = hitungDurasiDanBiayaPreview(waktuMasukStr, waktuKeluarStr, custom.extra)
         val dendaSampel = if (custom.extra.tampilkanDenda) 5000L else 0L
-        val totalSampel = biayaSampel + dendaSampel
+        val tarifDasarSampel = if (custom.extra.tampilkanRincianTarif) 3000L else 0L
+        val tarifProgresifSampel = if (custom.extra.tampilkanRincianTarif) (biayaSampel - tarifDasarSampel).coerceAtLeast(0L) else 0L
+        val diskonSampel = if (custom.extra.tampilkanDiskon) 0L else 0L
+        val pajakSampel = if (custom.extra.tampilkanPajakNominal) (biayaSampel / 10L) else 0L
+        val totalSampel = (biayaSampel + dendaSampel + pajakSampel - diskonSampel).coerceAtLeast(0L)
 
         val uangTunaiInput = etUangTunaiSampel?.text?.toString()?.trim()?.toLongOrNull()
         val uangDiterimaSampel: Long? = if (uangTunaiInput != null && uangTunaiInput > 0L) uangTunaiInput else null
@@ -791,6 +886,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         val saldoAwalSampel = (saldoAwalInput ?: custom.extra.saldoAwalDefault).coerceAtLeast(0L)
         val terpotongInput = etNominalTerpotongSampel?.text?.toString()?.trim()?.toLongOrNull() ?: 0L
         val adaPotongan = terpotongInput > 0L
+        val saldoTerpakaiSampel = if (adaPotongan) terpotongInput else totalSampel
         val sisaSaldoSampel = if (adaPotongan) {
             (saldoAwalSampel - terpotongInput).coerceAtLeast(0L)
         } else {
@@ -849,6 +945,12 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         val platSampel = etPlatNomorSampel.text?.toString()?.trim()?.uppercase(Locale.ROOT).orEmpty().ifBlank { "B 1234 XYZ" }
         val lebarChars = if (custom.extra.lebarKertasMm == 80) 48 else 32
         val labelPlat = custom.extra.labelPlatNomor.trim().ifBlank { "No. Polisi" }
+        val shiftSampel = etShiftKasirSampel?.text?.toString()?.trim().orEmpty().ifBlank {
+            if (custom.extra.tampilkanShift) "Shift 1" else ""
+        }
+        val alasanKoreksiSampel = etAlasanKoreksiSampel?.text?.toString()?.trim().orEmpty().ifBlank {
+            if (custom.extra.tampilkanAlasanKoreksi) "Tiket hilang / koreksi manual" else ""
+        }
 
         val sampel = DataStrukKeluar(
             namaLokasi = custom.labelLokasi,
@@ -858,16 +960,32 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             namaOperator = custom.extra.namaOperatorDefault.ifBlank {
                 if (custom.extra.tampilkanOperator) "Kasir" else ""
             },
+            shiftKasir = shiftSampel,
             labelTiket = custom.labelTiket,
             kodeTiket = contohKode,
+            nomorTiketAsal = if (custom.extra.tampilkanNomorTiketAsal) "${custom.prefixTiket}OLD-001" else "",
             labelPlatNomor = labelPlat,
             platNomor = if (custom.extra.tampilkanPlatNomor) platSampel else "",
-            jenisKendaraan = "MOTOR",
+            jenisKendaraan = if (custom.extra.tampilkanJenisKendaraan) "MOTOR" else "",
             waktuMasuk = waktuMasukStr,
             waktuKeluar = waktuKeluarStr,
             durasiTeks = if (custom.extra.tampilkanDurasi) durasiTeks else "",
+            tarifDasar = tarifDasarSampel,
+            tarifProgresif = tarifProgresifSampel,
+            diskon = diskonSampel,
             biayaParkir = biayaSampel,
             biayaDenda = dendaSampel,
+            pajakNominal = pajakSampel,
+            catatanPajak = if (custom.extra.tampilkanCatatanPajak) "Termasuk pajak daerah" else "",
+            statusLunas = true,
+            alasanKoreksi = alasanKoreksiSampel,
+            selisihBayar = if (custom.extra.tampilkanSelisihBayar) dendaSampel else 0L,
+            nomorKartu = custom.extra.nomorKartuDefault,
+            jenisKartu = jenisKartu,
+            saldoAwal = saldoAwalSampel,
+            saldoTerpakai = saldoTerpakaiSampel,
+            sisaSaldo = sisaSaldoSampel,
+            referensiQris = refQrisSampel,
             lebarKarakter = lebarChars,
             pembayaran = pembayaranSampel
         )
@@ -901,7 +1019,14 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         Toast.makeText(this, "Mengirim test print ke printer...", Toast.LENGTH_SHORT).show()
 
         ioExecutor.execute {
-            val hasil = kirimKePrinterThermal(barisBold, logoBitmap, custom.extra.lebarKertasMm)
+            val copies = custom.extra.jumlahCopy.coerceIn(1, 5)
+            val delayMs = custom.extra.jedaAntarCopyMs.coerceIn(0, 3000).toLong()
+            var hasil = ""
+            for (i in 1..copies) {
+                hasil = kirimKePrinterThermal(barisBold, logoBitmap, custom.extra.lebarKertasMm)
+                if (!hasil.startsWith("Test print", ignoreCase = true)) break
+                if (i < copies && delayMs > 0L) Thread.sleep(delayMs)
+            }
             runOnUiThread {
                 sedangTestPrint = false
                 btnTest?.isEnabled = true
@@ -1086,6 +1211,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             ?: muatRataFooterTersimpan("override_${templateAktif.kode}")
             ?: muatRataFooterTersimpan(templateAktif.kode)
             ?: extraAktif.rataFooter
+        rataDisclaimer = extraAktif.rataDisclaimer
         extraAktif = extraAktif.copy(rataFooter = rataFooter)
         modeTiketAktif = modeTiketAwal
 
@@ -1193,6 +1319,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
                 rataSubJudul = itemOverride?.rataSubJudul ?: custom.rataSubJudul
                 rataAlamat = itemOverride?.rataAlamat ?: custom.rataAlamat
                 rataFooter = rataFooterDasar
+                rataDisclaimer = extraDasar.rataDisclaimer
                 modeTiketAktif = templateStore.normalisasiModeTiket(
                     itemOverride?.modeGenerateTiket ?: custom.modeGenerateTiket
                 )
@@ -1201,6 +1328,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
                 actvRataSubJudul.setText(rataSubJudul.label, false)
                 actvRataAlamat.setText(rataAlamat.label, false)
                 actvRataFooter?.setText(rataFooter.label, false)
+                actvRataDisclaimer?.setText(rataDisclaimer.label, false)
                 actvModeTiketTemplate.setText(modeTiketAktif, false)
                 isiFormExtra(extraAktif)
                 if (!muatWaktuPreview("override_${dipilih.kode}", dipilih.kode)) {
@@ -1238,6 +1366,13 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             pasangDropdownAutoComplete(viewFooter, opsiPerataanLabels, rataFooter.label, 160) { p, t ->
                 rataFooter = opsiPerataan.getOrElse(p) { opsiPerataan.firstOrNull { it.label.equals(t, true) } ?: PerataanTeksStruk.CENTER }
                 extraAktif = extraAktif.copy(rataFooter = rataFooter)
+                if (!sedangMengisiForm) perbaruiPreview(ambilCustomDariForm())
+            }
+        }
+        actvRataDisclaimer?.let { viewDisc ->
+            pasangDropdownAutoComplete(viewDisc, opsiPerataanLabels, rataDisclaimer.label, 160) { p, t ->
+                rataDisclaimer = opsiPerataan.getOrElse(p) { opsiPerataan.firstOrNull { it.label.equals(t, true) } ?: PerataanTeksStruk.CENTER }
+                extraAktif = extraAktif.copy(rataDisclaimer = rataDisclaimer)
                 if (!sedangMengisiForm) perbaruiPreview(ambilCustomDariForm())
             }
         }
@@ -1308,7 +1443,12 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             etFontSubHeader,
             etFontLokasi,
             etFontAlamat,
-            etFontSubJudul
+            etFontSubJudul,
+            etLabelShift,
+            etShiftKasirSampel,
+            etAlasanKoreksiSampel,
+            etTeksDisclaimer,
+            etJedaAntarCopyMs
         ).forEach { it.addTextChangedListener(watcherUmum) }
 
         etAlamatGedungTemplate.addTextChangedListener(object : TextWatcher {
@@ -1343,6 +1483,37 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             swTebalAlamat,
             swTebalSubJudul
         ).forEach { sw ->
+            sw.setOnCheckedChangeListener { _, _ ->
+                if (!sedangMengisiForm) perbaruiPreview(ambilCustomDariForm())
+            }
+        }
+
+        val switchesTambahan = listOfNotNull(
+            swModeRingkas,
+            swTampilkanNomorTiketAsal,
+            swTampilkanShift,
+            swTampilkanJenisKendaraan,
+            swTampilkanRincianTarif,
+            swTampilkanDiskon,
+            swTampilkanPajakNominal,
+            swTampilkanCatatanPajak,
+            swTampilkanStatusLunas,
+            swDendaHanyaJikaAda,
+            swTampilkanAlasanKoreksi,
+            swTampilkanSelisihBayar,
+            swTampilkanNominalBayar,
+            swTampilkanKembalian,
+            swTampilkanSaldoTerpakai,
+            swTampilkanJenisKartu,
+            swTampilkanReferensiQris,
+            swTampilkanDisclaimer,
+            swAutoCut,
+            swBukaCashDrawer,
+            swCetakArsipKasir,
+            swTampilkanBarcode,
+            swTampilkanQr
+        )
+        switchesTambahan.forEach { sw ->
             sw.setOnCheckedChangeListener { _, _ ->
                 if (!sedangMengisiForm) perbaruiPreview(ambilCustomDariForm())
             }
@@ -1392,7 +1563,10 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         simpanCustomItemsLokal(daftar)
 
         val def = CustomTemplateStruk.dariDefault(templateAktif)
-        extraAktif = ExtraTemplateConfig()
+        extraAktif = ExtraTemplateConfig(
+            tampilkanDenda = templateAktif.tampilkanDenda,
+            modeRingkas = templateAktif.ringkas
+        )
         sedangMengisiForm = true
         etNamaTemplate.setText(templateAktif.labelTampilan)
         etJudulTemplate.setText(def.judul)
@@ -1424,6 +1598,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         rataSubJudul = PerataanTeksStruk.LEFT
         rataAlamat = PerataanTeksStruk.CENTER
         rataFooter = PerataanTeksStruk.CENTER
+        rataDisclaimer = PerataanTeksStruk.CENTER
         modeTiketAktif = templateStore.normalisasiModeTiket(def.modeGenerateTiket)
         actvPilihTemplate.setText(templateAktif.labelTampilan, false)
         actvRataJudul.setText(rataJudul.label, false)
@@ -1431,6 +1606,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         actvRataSubJudul.setText(rataSubJudul.label, false)
         actvRataAlamat.setText(rataAlamat.label, false)
         actvRataFooter?.setText(rataFooter.label, false)
+        actvRataDisclaimer?.setText(rataDisclaimer.label, false)
         actvModeTiketTemplate.setText(modeTiketAktif, false)
         isiFormExtra(extraAktif)
         sedangMengisiForm = false
@@ -1468,6 +1644,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             .ifBlank { extraAktif.gateKeluarDefault.ifBlank { "GATE-OUT" } }
 
         val extraBaru = extraAktif.copy(
+            modeRingkas = swModeRingkas?.isChecked ?: extraAktif.modeRingkas,
             tampilkanJudul = swTampilkanJudul.isChecked,
             tampilkanSubHeader = swTampilkanSubHeader.isChecked,
             subHeader = etSubHeaderTemplate.text?.toString()?.trim().orEmpty(),
@@ -1476,8 +1653,12 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             tampilkanAlamat = swTampilkanAlamat.isChecked,
             tampilkanSubJudul = swTampilkanSubJudul.isChecked,
             tampilkanTiket = swTampilkanTiket.isChecked,
+            tampilkanNomorTiketAsal = swTampilkanNomorTiketAsal?.isChecked ?: extraAktif.tampilkanNomorTiketAsal,
             tampilkanFooter = swTampilkanFooter.isChecked,
             rataFooter = rataFooter,
+            tampilkanDisclaimer = swTampilkanDisclaimer?.isChecked ?: extraAktif.tampilkanDisclaimer,
+            teksDisclaimer = etTeksDisclaimer?.text?.toString()?.trim() ?: extraAktif.teksDisclaimer,
+            rataDisclaimer = rataDisclaimer,
             fontJudul = etFontJudul?.text?.toString()?.trim()?.toIntOrNull()?.coerceIn(10, 28)
                 ?: extraAktif.fontJudul ?: fontHeader,
             tebalJudul = swTebalJudul?.isChecked ?: extraAktif.tebalJudul ?: boldHeader,
@@ -1498,6 +1679,13 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             lebarKertasMm = lebarMm,
             jumlahCopy = copyCount,
             feedLines = feedCount,
+            autoCut = swAutoCut?.isChecked ?: extraAktif.autoCut,
+            bukaCashDrawer = swBukaCashDrawer?.isChecked ?: extraAktif.bukaCashDrawer,
+            jedaAntarCopyMs = etJedaAntarCopyMs?.text?.toString()?.trim()?.toIntOrNull()?.coerceIn(0, 5000)
+                ?: extraAktif.jedaAntarCopyMs,
+            cetakArsipKasir = swCetakArsipKasir?.isChecked ?: extraAktif.cetakArsipKasir,
+            tampilkanBarcode = swTampilkanBarcode?.isChecked ?: extraAktif.tampilkanBarcode,
+            tampilkanQr = swTampilkanQr?.isChecked ?: extraAktif.tampilkanQr,
             karakterGaris = charGaris,
             garisSetelahLokasi = swGarisSetelahLokasi?.isChecked ?: extraAktif.garisSetelahLokasi,
             garisSetelahDurasi = swGarisSetelahDurasi?.isChecked ?: extraAktif.garisSetelahDurasi,
@@ -1505,10 +1693,26 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             tampilkanGateInOut = swTampilkanGateInOut.isChecked,
             gateKeluarDefault = gateKeluarInput,
             tampilkanOperator = swTampilkanOperator.isChecked,
+            tampilkanShift = swTampilkanShift?.isChecked ?: extraAktif.tampilkanShift,
+            labelShift = etLabelShift?.text?.toString()?.trim().orEmpty().ifBlank { extraAktif.labelShift },
+            tampilkanJenisKendaraan = swTampilkanJenisKendaraan?.isChecked ?: extraAktif.tampilkanJenisKendaraan,
             tampilkanPlatNomor = swTampilkanPlatNomor.isChecked,
             tampilkanDurasi = swTampilkanDurasi.isChecked,
+            tampilkanRincianTarif = swTampilkanRincianTarif?.isChecked ?: extraAktif.tampilkanRincianTarif,
+            tampilkanDiskon = swTampilkanDiskon?.isChecked ?: extraAktif.tampilkanDiskon,
+            tampilkanPajakNominal = swTampilkanPajakNominal?.isChecked ?: extraAktif.tampilkanPajakNominal,
+            tampilkanCatatanPajak = swTampilkanCatatanPajak?.isChecked ?: extraAktif.tampilkanCatatanPajak,
+            tampilkanStatusLunas = swTampilkanStatusLunas?.isChecked ?: extraAktif.tampilkanStatusLunas,
             tampilkanBiayaParkir = swTampilkanBiayaParkir.isChecked,
             tampilkanDenda = swTampilkanDenda.isChecked,
+            dendaHanyaJikaAda = swDendaHanyaJikaAda?.isChecked ?: extraAktif.dendaHanyaJikaAda,
+            tampilkanAlasanKoreksi = swTampilkanAlasanKoreksi?.isChecked ?: extraAktif.tampilkanAlasanKoreksi,
+            tampilkanSelisihBayar = swTampilkanSelisihBayar?.isChecked ?: extraAktif.tampilkanSelisihBayar,
+            tampilkanNominalBayar = swTampilkanNominalBayar?.isChecked ?: extraAktif.tampilkanNominalBayar,
+            tampilkanKembalian = swTampilkanKembalian?.isChecked ?: extraAktif.tampilkanKembalian,
+            tampilkanSaldoTerpakai = swTampilkanSaldoTerpakai?.isChecked ?: extraAktif.tampilkanSaldoTerpakai,
+            tampilkanJenisKartu = swTampilkanJenisKartu?.isChecked ?: extraAktif.tampilkanJenisKartu,
+            tampilkanReferensiQris = swTampilkanReferensiQris?.isChecked ?: extraAktif.tampilkanReferensiQris,
             tampilkanInfoKartu = swTampilkanInfoKartu.isChecked,
             tampilkanMetodeTunai = swTampilkanMetodeTunai.isChecked,
             labelMetodeTunai = etLabelMetodeTunai.text?.toString()?.trim().orEmpty().ifBlank { "Tunai" },
@@ -1753,6 +1957,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
                         tampilkanGaris = obj.optBoolean("tampilkanGaris", CustomTemplateStruk.defaultTampilkanGaris(jenis)),
                         footer = obj.optString("footer"),
                         isDefaultItem = obj.optBoolean("isDefaultItem", false),
+                        aktifDiDaftar = obj.optBoolean("aktifDiDaftar", true),
                         rataJudul = PerataanTeksStruk.fromKode(obj.optString("rataJudul")),
                         rataLabelLokasi = PerataanTeksStruk.fromKode(obj.optString("rataLabelLokasi")),
                         rataSubJudul = PerataanTeksStruk.fromKode(obj.optString("rataSubJudul", PerataanTeksStruk.LEFT.kode)),
@@ -1801,6 +2006,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
                 put("rataAlamat", item.rataAlamat.kode)
                 put("extraJson", item.extra.toJson())
                 put("isDefaultItem", item.isDefaultItem)
+                put("aktifDiDaftar", item.aktifDiDaftar)
             })
         }
         editor.putString("items_$userScopeKey", arr.toString()).apply()
@@ -1825,6 +2031,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             aktifId == targetId ||
             aktifId == "bawaan_${templateAktif.kode}" ||
             aktifId == "override_${templateAktif.kode}"
+        val aktifDiDaftarSebelumnya = cariItemTersimpan(targetId, templateAktif)?.aktifDiDaftar ?: true
 
         val kirimKeD1DanCache: (CustomTemplateStruk, Boolean) -> Unit = { finalCustom, uploadGagal ->
             val itemBaru = ItemTemplateStruk(
@@ -1851,6 +2058,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
                 tampilkanGaris = finalCustom.tampilkanGaris,
                 footer = finalCustom.footer,
                 isDefaultItem = isAktifSekarang,
+                aktifDiDaftar = aktifDiDaftarSebelumnya,
                 rataJudul = finalCustom.rataJudul,
                 rataLabelLokasi = finalCustom.rataLabelLokasi,
                 rataSubJudul = finalCustom.rataSubJudul,
