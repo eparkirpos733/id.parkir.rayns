@@ -92,8 +92,20 @@ class D1ApiClient(
     }
 
     // ========================
-    // ENTRIES & PAYMENTS
+    // ENTRIES, PAYMENTS & TEMPLATES
     // ========================
+    fun getTemplates(
+        lokasiKey: String = "default",
+        userKey: String = "",
+        onComplete: ((Boolean, String) -> Unit)? = null
+    ) {
+        val query = buildQuery(
+            "lokasi_key" to lokasiKey.trim().ifBlank { "default" },
+            "user_key" to userKey.trim()
+        )
+        getJson("/templates$query", onComplete)
+    }
+
     fun getActiveEntries(
         lokasiKey: String = "",
         operatorUid: String = "",
