@@ -11,7 +11,9 @@ import android.os.Bundle
 import android.view.View
 import android.widget.ArrayAdapter
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
@@ -25,7 +27,6 @@ import com.journeyapps.barcodescanner.CaptureActivity
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanIntentResult
 import com.journeyapps.barcodescanner.ScanOptions
-import id.eparkir.rayns.BaseActivity
 import id.eparkir.rayns.PosHeaderController
 import id.eparkir.rayns.databinding.ActivityKeluarParkirBinding
 import id.eparkir.rayns.keluar.config.KeluarFirebaseStore
@@ -63,7 +64,7 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ceil
 
-class KeluarParkirActivity : BaseActivity() {
+class KeluarParkirActivity : AppCompatActivity() {
 
     private data class OpsiTemplateDropdown(
         val id: String,
@@ -130,8 +131,6 @@ class KeluarParkirActivity : BaseActivity() {
 
     private val rupiahFmt = NumberFormat.getNumberInstance(Locale("id", "ID"))
     private val dateFormat = SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale("id", "ID")).apply { isLenient = false }
-
-    override fun applyTopInsetToContent(): Boolean = false
 
     private val bluetoothPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -206,14 +205,30 @@ class KeluarParkirActivity : BaseActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         binding = ActivityKeluarParkirBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
         val headerTopBase = binding.layoutHeaderPos.root.paddingTop
+        val headerLeftBase = binding.layoutHeaderPos.root.paddingLeft
+        val headerRightBase = binding.layoutHeaderPos.root.paddingRight
         ViewCompat.setOnApplyWindowInsetsListener(binding.layoutHeaderPos.root) { view, insets ->
             val statusBars = insets.getInsets(WindowInsetsCompat.Type.statusBars())
-            view.updatePadding(top = headerTopBase + statusBars.top)
+            val horizontalBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.updatePadding(
+                left = headerLeftBase + horizontalBars.left,
+                top = headerTopBase + statusBars.top,
+                right = headerRightBase + horizontalBars.right
+            )
+            insets
+        }
+
+        val scrollBottomBase = binding.scrollKontenKeluar.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(binding.scrollKontenKeluar) { view, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            view.updatePadding(bottom = scrollBottomBase + maxOf(systemBars.bottom, ime.bottom))
             insets
         }
 
