@@ -121,6 +121,7 @@ class KeluarParkirActivity : AppCompatActivity() {
     private var pendingPlatCetak: String = ""
     private var uriFotoPlatSementara: Uri? = null
     private var bitmapFotoPlatKeluarTerakhir: Bitmap? = null
+    private var bitmapLogoPreviewTerakhir: Bitmap? = null
     private var sedangMengunggahFoto: Boolean = false
     private var menungguAksiFotoSetelahIzin: Boolean = false
 
@@ -556,6 +557,7 @@ class KeluarParkirActivity : AppCompatActivity() {
         opsiTemplateTerpilih = terpilih
         binding.actvTemplateKeluar.setAdapter(ArrayAdapter(this, android.R.layout.simple_list_item_1, daftarBaru.map { it.labelTampilan }))
         binding.actvTemplateKeluar.setText(terpilih.labelTampilan, false)
+        perbaruiPreviewLogoStruk(terpilih)
     }
 
     private fun setupDropdownTemplateDanBayar() {
@@ -574,6 +576,7 @@ class KeluarParkirActivity : AppCompatActivity() {
             templateStrukStore.simpanTemplateAktif(dipilih.jenisEnum)
             templateStrukStore.simpanIdTemplateAktif(dipilih.id)
             previewDieditManual = false
+            perbaruiPreviewLogoStruk(dipilih)
             ringkasanAktif?.let { muatUlangPreviewStruk(it, paksaTimpaManual = true) }
         }
 
@@ -609,6 +612,56 @@ class KeluarParkirActivity : AppCompatActivity() {
             jenisEnum = aktif,
             custom = templateStrukStore.ambilCustomTemplate(aktif)
         )
+    }
+
+    private fun perbaruiPreviewLogoStruk(opsi: OpsiTemplateDropdown) {
+        val custom = opsi.custom
+        if (!custom.tampilkanLogo) {
+            binding.ivPreviewLogoStrukKeluar.setImageDrawable(null)
+            binding.containerLogoPreviewStrukKeluar.visibility = View.GONE
+            return
+        }
+
+        val bmpBase64 = templateStrukStore.decodeFotoGedungBitmap(custom.fotoGedungBase64)
+        if (bmpBase64 != null) {
+            bitmapLogoPreviewTerakhir = bmpBase64
+            binding.ivPreviewLogoStrukKeluar.setImageBitmap(bmpBase64)
+            binding.containerLogoPreviewStrukKeluar.visibility = View.VISIBLE
+            return
+        }
+
+        val cacheKeys = listOf(opsi.id, "override_${opsi.jenisEnum.kode}", opsi.jenisEnum.kode).distinct()
+        val cachedBmp = cacheKeys
+            .map { templateStrukStore.cacheLogoFile(it) }
+            .firstOrNull { it.exists() }
+            ?.let { BitmapFactory.decodeFile(it.absolutePath) }
+        if (cachedBmp != null) {
+            bitmapLogoPreviewTerakhir = cachedBmp
+            binding.ivPreviewLogoStrukKeluar.setImageBitmap(cachedBmp)
+            binding.containerLogoPreviewStrukKeluar.visibility = View.VISIBLE
+            return
+        }
+
+        val url = custom.fotoGedungUrl.trim()
+        if (url.startsWith("http", ignoreCase = true)) {
+            val targetCache = templateStrukStore.cacheLogoFile(opsi.id)
+            Thread {
+                val ok = FotoStorageClient.downloadKeFile(url, targetCache)
+                val bmp = if (ok && targetCache.exists()) BitmapFactory.decodeFile(targetCache.absolutePath) else null
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    val aktif = ambilOpsiTemplateTerpilih()
+                    if (aktif.id == opsi.id && bmp != null && aktif.custom.tampilkanLogo) {
+                        bitmapLogoPreviewTerakhir = bmp
+                        binding.ivPreviewLogoStrukKeluar.setImageBitmap(bmp)
+                        binding.containerLogoPreviewStrukKeluar.visibility = View.VISIBLE
+                    }
+                }
+            }.start()
+        } else {
+            binding.ivPreviewLogoStrukKeluar.setImageDrawable(null)
+            binding.containerLogoPreviewStrukKeluar.visibility = View.GONE
+        }
     }
 
     private fun ambilMetodeTerpilih(): MetodePembayaranKeluar {
@@ -1002,8 +1055,9 @@ class KeluarParkirActivity : AppCompatActivity() {
     ).first
 
     private fun muatUlangPreviewStruk(ringkasan: RingkasanKeluar, paksaTimpaManual: Boolean) {
-        if (previewDieditManual && !paksaTimpaManual) return
         val opsiTerpilih = ambilOpsiTemplateTerpilih()
+        perbaruiPreviewLogoStruk(opsiTerpilih)
+        if (previewDieditManual && !paksaTimpaManual) return
         val teksPreview = susunTeksStrukDariState(
             ringkasan = ringkasan,
             detailBayar = susunDetailPembayaranSaatIni(ringkasan.totalBiaya),
@@ -1299,6 +1353,7 @@ class KeluarParkirActivity : AppCompatActivity() {
                             )
 
                             tampilkanRingkasan(hasil)
+                            perbaruiPreviewLogoStruk(opsiDipakai)
                             sedangMenghitungSaldoKartu = true
                             binding.etSisaSaldoKeluar.setText(detailBayarBaru.saldoTersisa.toString())
                             sedangMenghitungSaldoKartu = false
@@ -1601,6 +1656,7 @@ class KeluarParkirActivity : AppCompatActivity() {
         transaksiListener = null
         transaksiRef = null
         bersihkanBitmapFotoPlatKeluar()
+        bitmapLogoPreviewTerakhir = null
         printerManager.tutupExecutor()
         tarifStore.tutupExecutor()
         keluarStore.shutdown()
