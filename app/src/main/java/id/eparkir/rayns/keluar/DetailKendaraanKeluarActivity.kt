@@ -54,6 +54,7 @@ import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.abs
 import kotlin.math.ceil
 
@@ -105,6 +106,9 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
     private var bayarKartuDieditManual: Boolean = false
     private var sisaSaldoDieditManual: Boolean = false
     private var tarifDieditManual: Boolean = false
+
+    private val fotoKeluarDownloadInFlight = AtomicBoolean(false)
+    private val qrisDownloadInFlight = AtomicBoolean(false)
 
     private var transaksiId: String = ""
     private var platNomor: String = ""
@@ -362,69 +366,72 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
 
     private fun muatGambarQrisDetail() {
         val tagihan = parseAngkaEditText(binding.etTarifKeluarDetail, tarifParkir)
-
-        val resolved = qrisConfigStore.resolveQrisConfig(kodeGate, namaLokasi)
-        val fallback = if (
-            resolved.base64.isBlank() && resolved.url.isBlank() && resolved.payloadStatis.isBlank()
-        ) {
-            scanSharedPrefsQrisFallback()
-        } else {
-            QrisFallbackData()
-        }
-
-        val merchant = resolved.merchant.ifBlank { fallback.merchant }.ifBlank { "QRIS Parkir" }
-        val base64 = resolved.base64.ifBlank { fallback.base64 }
-        val url = resolved.url.ifBlank { fallback.url }
-        val payloadStatis = resolved.payloadStatis.ifBlank { fallback.payloadStatis }
-
-        binding.root.findViewById<TextView>(
-            resources.getIdentifier("tvMerchantQrisDetail", "id", packageName)
-        )?.text = "Merchant: $merchant"
-
-        binding.root.findViewById<TextView>(
-            resources.getIdentifier("tvNominalQrisDetail", "id", packageName)
-        )?.text = "Nominal Otomatis: ${formatRupiah(tagihan)}"
-
         val ivQris = binding.root.findViewById<ImageView>(
             resources.getIdentifier("ivQrisDetail", "id", packageName)
         ) ?: return
 
-        val bmp = qrisConfigStore.decodeBitmap(base64) ?: decodeBitmapAman(base64)
-        if (bmp != null) {
-            ivQris.setImageBitmap(bmp)
-            return
-        }
+        val gateSnapshot = kodeGate
+        val lokasiSnapshot = namaLokasi
 
-        if (payloadStatis.startsWith("000201")) {
-            val payload = QrisDinamisHelper.buatPayloadDinamis(payloadStatis, tagihan) ?: payloadStatis
-            val qrBmp = QrisDinamisHelper.generateQrBitmap(payload)
-            if (qrBmp != null) {
-                ivQris.setImageBitmap(qrBmp)
-                return
+        Thread {
+            val resolved = qrisConfigStore.resolveQrisConfig(gateSnapshot, lokasiSnapshot)
+            val fallback = if (
+                resolved.base64.isBlank() && resolved.url.isBlank() && resolved.payloadStatis.isBlank()
+            ) {
+                scanSharedPrefsQrisFallback()
+            } else {
+                QrisFallbackData()
             }
-        }
 
-        if (url.startsWith("http", ignoreCase = true)) {
-            val cacheKey = (kodeGate.ifBlank { namaLokasi }.ifBlank { "default" })
-                .replace(Regex("[^A-Za-z0-9_-]"), "_")
-            val cacheFile = File(cacheDir, "qris_detail_$cacheKey.jpg")
-            Thread {
-                val ok = FotoStorageClient.downloadKeFile(url, cacheFile)
-                val downloaded = if (ok && cacheFile.exists()) {
-                    BitmapFactory.decodeFile(cacheFile.absolutePath)
-                } else {
-                    cariFileCacheQrisLokal()
-                }
-                runOnUiThread {
-                    if (isFinishing || isDestroyed) return@runOnUiThread
-                    ivQris.setImageBitmap(downloaded ?: buatBitmapPlaceholderQris("Gagal muat URL QRIS"))
-                }
-            }.start()
-            return
-        }
+            val merchant = resolved.merchant.ifBlank { fallback.merchant }.ifBlank { "QRIS Parkir" }
+            val base64 = resolved.base64.ifBlank { fallback.base64 }
+            val url = resolved.url.ifBlank { fallback.url }
+            val payloadStatis = resolved.payloadStatis.ifBlank { fallback.payloadStatis }
 
-        val cached = cariFileCacheQrisLokal()
-        ivQris.setImageBitmap(cached ?: buatBitmapPlaceholderQris("Atur di Pengaturan QRIS"))
+            val bmpFromBase64 = qrisConfigStore.decodeBitmap(base64) ?: decodeBitmapAman(base64)
+            val bmpFromPayload = if (bmpFromBase64 == null && payloadStatis.startsWith("000201")) {
+                val payload = QrisDinamisHelper.buatPayloadDinamis(payloadStatis, tagihan) ?: payloadStatis
+                QrisDinamisHelper.generateQrBitmap(payload)
+            } else null
+
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                binding.root.findViewById<TextView>(
+                    resources.getIdentifier("tvMerchantQrisDetail", "id", packageName)
+                )?.text = "Merchant: $merchant"
+                binding.root.findViewById<TextView>(
+                    resources.getIdentifier("tvNominalQrisDetail", "id", packageName)
+                )?.text = "Nominal Otomatis: ${formatRupiah(tagihan)}"
+
+                when {
+                    bmpFromBase64 != null -> ivQris.setImageBitmap(bmpFromBase64)
+                    bmpFromPayload != null -> ivQris.setImageBitmap(bmpFromPayload)
+                    url.startsWith("http", ignoreCase = true) -> {
+                        if (!qrisDownloadInFlight.compareAndSet(false, true)) return@runOnUiThread
+                        val cacheKey = (gateSnapshot.ifBlank { lokasiSnapshot }.ifBlank { "default" })
+                            .replace(Regex("[^A-Za-z0-9_-]"), "_")
+                        val cacheFile = File(cacheDir, "qris_detail_$cacheKey.jpg")
+                        Thread {
+                            val ok = FotoStorageClient.downloadKeFile(url, cacheFile)
+                            val downloaded = if (ok && cacheFile.exists()) {
+                                BitmapFactory.decodeFile(cacheFile.absolutePath)
+                            } else {
+                                cariFileCacheQrisLokal()
+                            }
+                            qrisDownloadInFlight.set(false)
+                            runOnUiThread {
+                                if (isFinishing || isDestroyed) return@runOnUiThread
+                                ivQris.setImageBitmap(downloaded ?: buatBitmapPlaceholderQris("Gagal muat URL QRIS"))
+                            }
+                        }.start()
+                    }
+                    else -> {
+                        val cached = cariFileCacheQrisLokal()
+                        ivQris.setImageBitmap(cached ?: buatBitmapPlaceholderQris("Atur di Pengaturan QRIS"))
+                    }
+                }
+            }
+        }.start()
     }
 
     private fun fileCacheFotoKeluar(): File {
@@ -440,6 +447,13 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
             return
         }
         val cacheFile = fileCacheFotoKeluar()
+        if (cacheFile.exists() && cacheFile.length() > 0L) {
+            BitmapFactory.decodeFile(cacheFile.absolutePath)?.let {
+                onLoaded(it)
+                return
+            }
+        }
+        if (!fotoKeluarDownloadInFlight.compareAndSet(false, true)) return
         Thread {
             var bmp: Bitmap? = null
             if (FotoStorageClient.downloadKeFile(bersih, cacheFile)) {
@@ -447,6 +461,7 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
             } else if (cacheFile.exists()) {
                 bmp = BitmapFactory.decodeFile(cacheFile.absolutePath)
             }
+            fotoKeluarDownloadInFlight.set(false)
             runOnUiThread {
                 if (!isFinishing && !isDestroyed) onLoaded(bmp)
             }
@@ -574,7 +589,7 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
         val sisaSaldo = sisaSaldoRaw.toLongOrNull()
             ?: if (saldoAwal > 0L) (saldoAwal - bayarKartu).coerceAtLeast(0L) else 0L
         val qris = qrisConfigStore.resolveQrisConfig(kodeGate, namaLokasi)
-        val merchantEfektif = qris.merchant.ifBlank { scanSharedPrefsQrisFallback().merchant }.ifBlank { "QRIS Parkir" }
+        val merchantEfektif = qris.merchant.ifBlank { "QRIS Parkir" }
 
         return DetailPembayaranKeluar(
             metode = metode,
@@ -717,10 +732,12 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
 
         val (tarifBaru, durasiBaru) = hitungTarifDariInput(masukStr, keluarStr, jenisStr, tarifParkir)
         durasiTeks = durasiBaru
-        tarifParkir = tarifBaru
+        if (durasiBaru != "Invalid") {
+            tarifParkir = tarifBaru
+        }
 
         sedangMengisiTarifOtomatis = true
-        binding.etTarifKeluarDetail.setText(tarifBaru.toString())
+        binding.etTarifKeluarDetail.setText(tarifParkir.toString())
         sedangMengisiTarifOtomatis = false
 
         bayarKartuDieditManual = false
@@ -1191,6 +1208,15 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
         val jenisBaru = if (binding.rbMobilKeluarDetail.isChecked) "Mobil" else "Motor"
         val masukBaruStr = binding.etWaktuMasukKeluarDetail.text?.toString()?.trim().orEmpty()
         val keluarBaruStr = binding.etWaktuKeluarKeluarDetail.text?.toString()?.trim().orEmpty()
+
+        val masukMillis = masukBaruStr.takeIf { it.isNotBlank() }?.let(::parseMillis)
+        val keluarMillis = keluarBaruStr.takeIf { it.isNotBlank() }?.let(::parseMillis)
+        if (masukMillis != null && keluarMillis != null && keluarMillis < masukMillis) {
+            binding.tvStatusDetailKeluar.text = "Status: Waktu keluar tidak boleh lebih awal dari waktu masuk."
+            Toast.makeText(this, "Waktu keluar lebih awal dari waktu masuk.", Toast.LENGTH_SHORT).show()
+            return
+        }
+
         val tarifInputManual = parseAngkaEditText(binding.etTarifKeluarDetail, tarifParkir)
         val tarifBaru = if (tarifDieditManual) {
             tarifInputManual
@@ -1207,8 +1233,6 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
 
         platNomor = platBaru
         jenisKendaraan = jenisBaru
-        val masukMillis = masukBaruStr.takeIf { it.isNotBlank() }?.let(::parseMillis)
-        val keluarMillis = keluarBaruStr.takeIf { it.isNotBlank() }?.let(::parseMillis)
         val fmt = buatDateFormat()
         if (masukBaruStr.isNotBlank()) waktuMasuk = masukMillis?.let { fmt.format(Date(it)) } ?: masukBaruStr
         if (keluarBaruStr.isNotBlank()) waktuKeluar = keluarMillis?.let { fmt.format(Date(it)) } ?: keluarBaruStr
