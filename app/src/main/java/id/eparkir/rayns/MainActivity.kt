@@ -252,7 +252,7 @@ class MainActivity : BaseActivity() {
     }
 
     private fun pasangPenangkapCrashLokal() {
-        if (previousExceptionHandler != null) return
+        if (!BuildConfig.DEBUG || previousExceptionHandler != null) return
         previousExceptionHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             runCatching {
@@ -264,6 +264,7 @@ class MainActivity : BaseActivity() {
     }
 
     private fun tampilkanLogTerakhirJikaAda() {
+        if (!BuildConfig.DEBUG) return
         runCatching {
             val fileCrash = File(cacheDir, "last_crash.txt")
             if (fileCrash.exists()) {
@@ -278,8 +279,14 @@ class MainActivity : BaseActivity() {
 
     private fun catatDanTampilkanError(lokasi: String, e: Throwable) {
         val topFrame = e.stackTrace.firstOrNull()?.toString().orEmpty()
-        val pesan = "$lokasi -> ${e.javaClass.simpleName}: ${e.message.orEmpty()} ($topFrame)"
-        runCatching { File(cacheDir, "last_crash.txt").writeText(pesan) }
+        val pesan = if (BuildConfig.DEBUG) {
+            "$lokasi -> ${e.javaClass.simpleName}: ${e.message.orEmpty()} ($topFrame)"
+        } else {
+            "Terjadi kendala memuat dashboard. Silakan coba lagi."
+        }
+        if (BuildConfig.DEBUG) {
+            runCatching { File(cacheDir, "last_crash.txt").writeText(pesan) }
+        }
         if (::binding.isInitialized) binding.tvStatusTransaksi.text = "Error: $pesan"
         Toast.makeText(this, pesan, Toast.LENGTH_LONG).show()
     }
@@ -783,6 +790,7 @@ class MainActivity : BaseActivity() {
             }
             val bmp = muatBitmapProfilAman(sumberAvatar)
             if (bmp != null) {
+                ivFoto.setPadding(0, 0, 0, 0)
                 ivFoto.clearColorFilter()
                 ivFoto.imageTintList = null
                 ivFoto.scaleType = ImageView.ScaleType.CENTER_CROP
@@ -790,6 +798,8 @@ class MainActivity : BaseActivity() {
                 return@let
             }
             if (ivFoto.drawable == null) {
+                val pad = dp(12)
+                ivFoto.setPadding(pad, pad, pad, pad)
                 ivFoto.scaleType = ImageView.ScaleType.CENTER_INSIDE
                 ivFoto.setImageResource(android.R.drawable.ic_menu_camera)
                 ivFoto.setColorFilter(Color.parseColor("#38BDF8"))
