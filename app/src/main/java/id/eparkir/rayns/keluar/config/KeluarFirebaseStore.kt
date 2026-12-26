@@ -266,6 +266,7 @@ class KeluarFirebaseStore(
         val lokasiKey = sanitizeKey(gate.ifBlank { lokasi }.ifBlank { lokasiKeyAktif })
         val kodeTiket = kodeBarcodeById[idBersih].orEmpty().ifBlank { idBersih }
         val fotoEfektif = fotoKeluarUrlById[idBersih].orEmpty().trim()
+        val namaOperator = session.email?.substringBefore("@")?.uppercase(Locale.ROOT).orEmpty()
 
         val payload = linkedMapOf<String, Any?>(
             "id" to idBersih,
@@ -274,6 +275,7 @@ class KeluarFirebaseStore(
             "nama_lokasi" to lokasi,
             "operator_uid" to session.uid,
             "operator_email" to session.email.orEmpty(),
+            "nama_operator" to namaOperator,
             "kode_gate" to gate,
             "gate_keluar" to gate,
             "kode_tiket" to kodeTiket,
@@ -281,6 +283,7 @@ class KeluarFirebaseStore(
             "jenis_kendaraan" to tiketSelesai.jenisKendaraan,
             "waktu_masuk" to waktuMasukStr,
             "waktu_keluar" to waktuKeluarStr,
+            "waktu_keluar_millis" to keluarMillis,
             "tarif_awal" to tarifAwal,
             "tarif_per_jam" to tarifPerJam,
             "biaya_parkir" to tiketSelesai.totalBiaya,
@@ -305,25 +308,33 @@ class KeluarFirebaseStore(
     }
 
     fun perbaruiTransaksi(transaksiId: String, data: Map<String, Any>, onComplete: (() -> Unit)? = null) {
+        perbaruiTransaksiDenganHasil(transaksiId, data) { _, _ ->
+            onComplete?.invoke()
+        }
+    }
+
+    fun perbaruiTransaksiDenganHasil(
+        transaksiId: String,
+        data: Map<String, Any>,
+        onComplete: ((Boolean, String) -> Unit)? = null
+    ) {
         val idBersih = transaksiId.trim()
         if (idBersih.isBlank()) {
-            onComplete?.invoke()
+            onComplete?.invoke(false, "ID transaksi kosong")
             return
         }
         val session = getOperatorSession()
         (data["fotoKeluarUrl"] as? String)?.trim()?.takeIf { it.isNotEmpty() }?.let {
             fotoKeluarUrlById[idBersih] = it
         }
-        sinkronkanUpdateKeD1(idBersih, session, data) {
-            onComplete?.invoke()
-        }
+        sinkronkanUpdateKeD1(idBersih, session, data, onComplete)
     }
 
     private fun sinkronkanUpdateKeD1(
         transaksiId: String,
         session: SesiOperator,
         data: Map<String, Any>,
-        onDone: (() -> Unit)? = null
+        onDone: ((Boolean, String) -> Unit)? = null
     ) {
         val idBersih = transaksiId.trim()
         val formatWaktu = SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale("id", "ID")).apply { isLenient = false }
@@ -346,11 +357,12 @@ class KeluarFirebaseStore(
             ?: (data["waktuMasuk"] as? Number)?.toLong()
         val keluarMillis = (data["waktuKeluarMillis"] as? Number)?.toLong()
             ?: (data["waktuKeluar"] as? Number)?.toLong()
+            ?: System.currentTimeMillis()
 
         val waktuMasukStr = (data["waktuMasukStr"] as? String).orEmpty().trim()
             .ifBlank { masukMillis?.takeIf { it > 0L }?.let { formatWaktu.format(Date(it)) }.orEmpty() }
         val waktuKeluarStr = (data["waktuKeluarStr"] as? String).orEmpty().trim()
-            .ifBlank { keluarMillis?.takeIf { it > 0L }?.let { formatWaktu.format(Date(it)) }.orEmpty() }
+            .ifBlank { keluarMillis.takeIf { it > 0L }?.let { formatWaktu.format(Date(it)) }.orEmpty() }
 
         val uangDiterima = (data["uangDiterima"] as? Number)?.toLong() ?: totalTagihan
         val kembalian = (data["kembalian"] as? Number)?.toLong() ?: (uangDiterima - totalTagihan).coerceAtLeast(0L)
@@ -358,13 +370,21 @@ class KeluarFirebaseStore(
             .ifBlank { fotoKeluarUrlById[idBersih].orEmpty() }
             .also { if (it.isNotBlank() && idBersih.isNotBlank()) fotoKeluarUrlById[idBersih] = it }
 
+        val operatorUid = (data["operatorUid"] as? String).orEmpty().trim().ifBlank { session.uid }
+        val operatorEmail = (data["operatorEmail"] as? String).orEmpty().trim().ifBlank { session.email.orEmpty() }
+        val namaOperator = (data["namaOperator"] as? String).orEmpty().trim()
+            .ifBlank { operatorEmail.substringBefore("@").uppercase(Locale.ROOT) }
+        val templateKode = (data["templateKode"] as? String).orEmpty().trim()
+        val templateId = (data["templateId"] as? String).orEmpty().trim()
+
         val d1Payload = LinkedHashMap<String, Any?>().apply {
             put("id", idBersih)
             put("user_key", userKey(session))
             put("lokasi_key", lokasiKey)
             put("nama_lokasi", namaLokasi)
-            put("operator_uid", session.uid)
-            put("operator_email", session.email.orEmpty())
+            put("operator_uid", operatorUid)
+            put("operator_email", operatorEmail)
+            put("nama_operator", namaOperator)
             put("kode_gate", kodeGate)
             put("gate_keluar", kodeGate)
             put(
@@ -376,6 +396,7 @@ class KeluarFirebaseStore(
             put("jenis_kendaraan", (data["jenisKendaraan"] as? String).orEmpty().trim())
             put("waktu_masuk", waktuMasukStr)
             put("waktu_keluar", waktuKeluarStr)
+            put("waktu_keluar_millis", keluarMillis)
             put("durasi_teks", (data["durasiTeks"] as? String).orEmpty().trim())
             put("biaya_parkir", biayaParkir)
             put("biaya_denda", biayaDenda)
@@ -389,11 +410,15 @@ class KeluarFirebaseStore(
             put("pembayaran_parkir_kartu", biayaParkir)
             put("saldo_tersisa", (data["saldoTersisa"] as? Number)?.toLong() ?: 0L)
             put("foto_keluar_url", fotoKeluarUrl)
+            put("template_kode", templateKode)
+            put("template_id", templateId)
             put("status", (data["status"] as? String).orEmpty().trim().ifBlank { StatusTiket.KELUAR.name })
             put("updated_at", System.currentTimeMillis())
         }
 
-        d1ApiClient.upsertTransaksiKeluar(d1Payload) { _, _ -> onDone?.invoke() }
+        d1ApiClient.upsertTransaksiKeluar(d1Payload) { ok, err ->
+            onDone?.invoke(ok, err)
+        }
     }
 
     fun hapusTransaksi(transaksiId: String, platNomor: String = "", onResult: ((Boolean, String) -> Unit)? = null) {
