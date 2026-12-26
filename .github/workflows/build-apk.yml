@@ -59,10 +59,11 @@ jobs:
 
       - name: Decode release keystore
         run: |
-          mkdir -p app
-          printf '%s' "${{ secrets.KEYSTORE_BASE64 }}" | tr -d '[:space:]' | base64 -d > app/eparkir-release.jks
-          ls -lh app/eparkir-release.jks
-          test -s app/eparkir-release.jks || { echo "ERROR: File keystore kosong atau gagal decode"; exit 1; }
+          KEYSTORE_TMP="${{ runner.temp }}/eparkir-release.jks"
+          printf '%s' "${{ secrets.KEYSTORE_BASE64 }}" | tr -d '[:space:]' | base64 -d > "$KEYSTORE_TMP"
+          ls -lh "$KEYSTORE_TMP"
+          test -s "$KEYSTORE_TMP" || { echo "ERROR: File keystore kosong atau gagal decode"; exit 1; }
+          echo "EPARKIR_KEYSTORE_PATH=$KEYSTORE_TMP" >> "$GITHUB_ENV"
 
       - name: Resolve release version
         id: ver
@@ -82,7 +83,7 @@ jobs:
 
       - name: Build signed Release APK
         env:
-          EPARKIR_KEYSTORE_PATH: app/eparkir-release.jks
+          EPARKIR_KEYSTORE_PATH: ${{ env.EPARKIR_KEYSTORE_PATH }}
           EPARKIR_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           EPARKIR_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           EPARKIR_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
@@ -92,19 +93,26 @@ jobs:
 
       - name: Cleanup keystore
         if: always()
-        run: rm -f app/eparkir-release.jks
+        run: rm -f "${{ runner.temp }}/eparkir-release.jks" app/eparkir-release.jks
 
       - name: Package Release APK and R8 mapping
         run: |
           VER_NAME="${{ steps.ver.outputs.name }}"
           mkdir -p release-assets
+          idx=1
           for apk in app/build/outputs/apk/release/*-release*.apk; do
             [ -e "$apk" ] || continue
-            cp "$apk" "release-assets/E-Parkir-POS-v${VER_NAME}-release.apk"
+            if [ "$idx" -eq 1 ]; then
+              cp "$apk" "release-assets/E-Parkir-POS-v${VER_NAME}-release.apk"
+            else
+              cp "$apk" "release-assets/E-Parkir-POS-v${VER_NAME}-release-${idx}.apk"
+            fi
+            idx=$((idx + 1))
           done
           if [ -f "app/build/outputs/mapping/release/mapping.txt" ]; then
             cp "app/build/outputs/mapping/release/mapping.txt" "release-assets/mapping-v${VER_NAME}.txt"
           fi
+          ls -lh release-assets
 
       - name: Upload R8 mapping artifact
         if: always()
@@ -114,17 +122,6 @@ jobs:
           path: app/build/outputs/mapping/release/mapping.txt
           if-no-files-found: ignore
 
-      - name: Bersihkan asset lama di release-latest
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          if gh release view release-latest >/dev/null 2>&1; then
-            ASSETS=$(gh release view release-latest --json assets --jq '.assets[].name' | grep -E '\.(apk|apks|txt)$' || true)
-            for asset in $ASSETS; do
-              gh release delete-asset release-latest "$asset" --yes || true
-            done
-          fi
-
       - name: Upload Release APK & mapping ke GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
@@ -133,3 +130,18 @@ jobs:
           files: release-assets/*
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Bersihkan asset lama di release-latest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VER_NAME="${{ steps.ver.outputs.name }}"
+          KEEP_REGEX="^(E-Parkir-POS-v${VER_NAME}-release(-[0-9]+)?\.apk|mapping-v${VER_NAME}\.txt)$"
+          if gh release view release-latest >/dev/null 2>&1; then
+            ASSETS=$(gh release view release-latest --json assets --jq '.assets[].name' | grep -E '\.(apk|apks|txt)$' || true)
+            for asset in $ASSETS; do
+              if ! echo "$asset" | grep -qE "$KEEP_REGEX"; then
+                gh release delete-asset release-latest "$asset" --yes || true
+              fi
+            done
+          fi
