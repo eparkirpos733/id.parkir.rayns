@@ -104,6 +104,9 @@ class MainActivity : BaseActivity() {
     private var profilD1FetchInFlight = false
     private var transaksiFetchInFlight = false
     private var izinSudahDiproses = false
+    private var skipD1OverwriteUntilMs = 0L
+    private var pendingKeluarIds = setOf<String>()
+    private var pendingKeluarPlats = setOf<String>()
 
     private val rupiahFormatter = NumberFormat.getNumberInstance(Locale("id", "ID"))
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -236,6 +239,10 @@ class MainActivity : BaseActivity() {
         val platKeluar = src?.getStringExtra("KELUAR_BERHASIL_PLAT").orEmpty().trim()
         if (idKeluar.isBlank() && platKeluar.isBlank()) return
 
+        skipD1OverwriteUntilMs = System.currentTimeMillis() + 5_000L
+        if (idKeluar.isNotBlank()) pendingKeluarIds = pendingKeluarIds + idKeluar
+        if (platKeluar.isNotBlank()) pendingKeluarPlats = pendingKeluarPlats + platKeluar.uppercase(Locale.ROOT)
+
         val cocok = daftarMasuk.firstOrNull {
             (idKeluar.isNotBlank() && it.id == idKeluar) ||
                 (platKeluar.isNotBlank() && it.platNomor.equals(platKeluar, ignoreCase = true))
@@ -259,7 +266,10 @@ class MainActivity : BaseActivity() {
             status = "KELUAR"
         )
         if (itemKeluar.id.isNotBlank() || itemKeluar.platNomor.isNotBlank()) {
-            daftarKeluar.removeAll { it.id == itemKeluar.id && it.id.isNotBlank() }
+            daftarKeluar.removeAll {
+                (it.id == itemKeluar.id && it.id.isNotBlank()) ||
+                    (it.platNomor.equals(itemKeluar.platNomor, ignoreCase = true) && it.platNomor.isNotBlank())
+            }
             daftarKeluar.add(0, itemKeluar)
         }
 
@@ -521,9 +531,18 @@ class MainActivity : BaseActivity() {
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
 
+                val sekarang = System.currentTimeMillis()
+                val lindungiPending = sekarang < skipD1OverwriteUntilMs
+
                 val listMasukBaru = daftarD1
                     .filter { it.id.isNotBlank() }
                     .filter { it.status.uppercase(Locale.ROOT).ifBlank { "MASUK" } != "KELUAR" }
+                    .filterNot { item ->
+                        lindungiPending && (
+                            item.id in pendingKeluarIds ||
+                                item.platNomor.uppercase(Locale.ROOT) in pendingKeluarPlats
+                            )
+                    }
                     .map { item ->
                         KendaraanLogItem(
                             id = item.id,
@@ -591,56 +610,82 @@ class MainActivity : BaseActivity() {
                 transaksiFetchInFlight = false
                 if (isFinishing || isDestroyed) return@runOnUiThread
 
+                val sekarang = System.currentTimeMillis()
+                val lindungiPending = sekarang < skipD1OverwriteUntilMs
+                var sinkronBerhasil = false
+
                 if (responseBody.isNotBlank()) {
                     val root = runCatching { JSONObject(responseBody) }.getOrNull()
                     val arr = root?.optJSONArray("transactions") ?: root?.optJSONArray("entries")
                     if (arr != null) {
-                        val listKeluarBaru = mutableListOf<KendaraanLogItem>()
-                        var totalPendapatan = 0L
+                        sinkronBerhasil = true
+                        val mapKeluar = linkedMapOf<String, KendaraanLogItem>()
 
                         for (i in 0 until arr.length()) {
                             val obj = arr.optJSONObject(i) ?: continue
                             val id = obj.optString("id", obj.optString("kode_tiket", "")).trim()
                             if (id.isBlank()) continue
+                            val statusRow = obj.optString("status", "KELUAR").trim().uppercase(Locale.ROOT)
+                            if (statusRow.isNotEmpty() && statusRow != "KELUAR" && statusRow != "SELESAI") continue
+
                             val totalTagihan = obj.optLong(
                                 "total_tagihan",
                                 obj.optLong("biaya_parkir", 0L) + obj.optLong("biaya_denda", 0L)
                             )
                             val waktuKeluar = obj.optString("waktu_keluar", "").trim()
                             val waktuMasuk = obj.optString("waktu_masuk", "").trim()
+                            val plat = obj.optString("plat_nomor", "").trim()
 
-                            listKeluarBaru.add(
-                                KendaraanLogItem(
-                                    id = id,
-                                    platNomor = obj.optString("plat_nomor", "").trim(),
-                                    jenisKendaraan = obj.optString("jenis_kendaraan", "").trim(),
-                                    waktu = waktuKeluar.ifBlank { waktuMasuk },
-                                    waktuMasuk = waktuMasuk,
-                                    kodeBarcode = obj.optString("kode_tiket", "").trim(),
-                                    formatBarcode = "",
-                                    fotoKendaraanUrl = "",
-                                    fotoKeluarUrl = obj.optString("foto_keluar_url", "").trim(),
-                                    fotoKendaraanBase64 = "",
-                                    gate = obj.optString("gate_keluar", obj.optString("kode_gate", "")).trim(),
-                                    namaLokasi = obj.optString("nama_lokasi", "").trim(),
-                                    tarif = totalTagihan,
-                                    status = "KELUAR"
-                                )
+                            val item = KendaraanLogItem(
+                                id = id,
+                                platNomor = plat,
+                                jenisKendaraan = obj.optString("jenis_kendaraan", "").trim(),
+                                waktu = waktuKeluar.ifBlank { waktuMasuk },
+                                waktuMasuk = waktuMasuk,
+                                kodeBarcode = obj.optString("kode_tiket", "").trim(),
+                                formatBarcode = "",
+                                fotoKendaraanUrl = "",
+                                fotoKeluarUrl = obj.optString("foto_keluar_url", "").trim(),
+                                fotoKendaraanBase64 = "",
+                                gate = obj.optString("gate_keluar", obj.optString("kode_gate", "")).trim(),
+                                namaLokasi = obj.optString("nama_lokasi", "").trim(),
+                                tarif = totalTagihan,
+                                status = "KELUAR"
                             )
-                            totalPendapatan += totalTagihan
+                            mapKeluar[id] = item
                         }
 
-                        daftarKeluar.clear()
-                        daftarKeluar.addAll(listKeluarBaru)
-                        pendapatanShift = totalPendapatan
+                        if (lindungiPending) {
+                            daftarKeluar
+                                .filter { it.id in pendingKeluarIds || it.platNomor.uppercase(Locale.ROOT) in pendingKeluarPlats }
+                                .forEach { pendingItem ->
+                                    val key = pendingItem.id.ifBlank { pendingItem.platNomor.uppercase(Locale.ROOT) }
+                                    if (key.isNotBlank() && mapKeluar.keys.none { k -> k == pendingItem.id || mapKeluar[k]?.platNomor.equals(pendingItem.platNomor, true) }) {
+                                        mapKeluar[key] = pendingItem
+                                    }
+                                }
+                        } else {
+                            pendingKeluarIds = emptySet()
+                            pendingKeluarPlats = emptySet()
+                        }
+
+                        val listKeluarBaru = mapKeluar.values.toList()
+                        if (listKeluarBaru.isNotEmpty() || !lindungiPending) {
+                            daftarKeluar.clear()
+                            daftarKeluar.addAll(listKeluarBaru)
+                            pendapatanShift = daftarKeluar.sumOf { it.tarif }
+                        }
                     }
                 }
 
                 masukShiftCount = daftarMasuk.size + daftarKeluar.size
                 perbaruiTampilanMetrik()
                 renderDaftarKeluar()
-                binding.tvStatusTransaksi.text =
+                binding.tvStatusTransaksi.text = if (sinkronBerhasil) {
                     "Status: Tersinkron (D1) • Masuk: ${daftarMasuk.size} | Keluar: ${daftarKeluar.size}"
+                } else {
+                    "Status: Gagal sinkron keluar (D1) • Masuk: ${daftarMasuk.size} | Keluar: ${daftarKeluar.size}"
+                }
             }
         }.start()
     }
