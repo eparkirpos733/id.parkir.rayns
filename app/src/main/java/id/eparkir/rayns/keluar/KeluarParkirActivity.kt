@@ -280,16 +280,15 @@ class KeluarParkirActivity : AppCompatActivity() {
         setupAksiCariDanKonfirmasi()
         muatAturanTarifAktif()
         muatLokasiAktif()
-        sinkronkanTemplateDariD1(paksa = true)
         mulaiAmatiKendaraanMasuk()
     }
 
     override fun onResume() {
         super.onResume()
         muatAturanTarifAktif()
-        refreshDaftarTemplateDropdown(pertahankanPilihanSaatIni = true)
-        ringkasanAktif?.let { muatUlangPreviewStruk(it, paksaTimpaManual = false) }
-        sinkronkanTemplateDariD1(paksa = false)
+        refreshDaftarTemplateDropdown(pertahankanPilihanSaatIni = false)
+        ringkasanAktif?.let { muatUlangPreviewStruk(it, paksaTimpaManual = true) }
+        sinkronkanTemplateDariD1(paksa = true)
         siapkanKoneksiBluetoothOtomatis()
     }
 
@@ -301,7 +300,7 @@ class KeluarParkirActivity : AppCompatActivity() {
         val userKey = templateStrukStore.getCurrentUserKey()
         val lokasiKey = kodeGateAktif.trim()
             .ifBlank { namaLokasiAktif.trim() }
-            .ifBlank { "default" }
+            .ifBlank { userKey }
 
         d1ApiClient.getTemplates(
             lokasiKey = lokasiKey,
@@ -424,6 +423,7 @@ class KeluarParkirActivity : AppCompatActivity() {
             if (parsed) {
                 runOnUiThread {
                     if (isFinishing || isDestroyed) return@runOnUiThread
+                    previewDieditManual = false
                     refreshDaftarTemplateDropdown(pertahankanPilihanSaatIni = false)
                     ringkasanAktif?.let { muatUlangPreviewStruk(it, paksaTimpaManual = true) }
                 }
@@ -949,7 +949,7 @@ class KeluarParkirActivity : AppCompatActivity() {
                     }
                     if (base64.isNotBlank() || url.isNotBlank() || payloadStatis.isNotBlank()) break
                 }
-                if (base64.isNotBlank() || url.isNotBlank() || payloadStatis.isNotBlank()) break
+                if (base64.isNotBlank() || url.isNotBlank() || payloadStatis.isBlank()) break
             }
         }
 
@@ -1465,7 +1465,7 @@ class KeluarParkirActivity : AppCompatActivity() {
                         val lokasiKey = (gateEfektif.ifBlank { lokasiEfektif })
                             .trim()
                             .replace(Regex("[^A-Za-z0-9_-]"), "_")
-                            .ifBlank { "default" }
+                            .ifBlank { templateStrukStore.getCurrentUserKey() }
                         val kodeTiketRaw = keluarStore.ambilKodeBarcode(hasil.tiket.id).ifBlank { hasil.tiket.id }
 
                         binding.tvStatusKeluar.text = "Status: Mengunggah foto keluar (jika ada)..."
