@@ -177,7 +177,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
     private lateinit var ivPreviewStrukGedung: ImageView
     private lateinit var tvPreviewTemplate: TextView
 
-    private var userScopeKey: String = "guest"
+    private lateinit var userScopeKey: String
     private var itemIdEdit: String? = null
     private var alamatGedungEdit: String = ""
     private var fotoGedungBase64Edit: String = ""
@@ -214,17 +214,27 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
     ) { uri: Uri? ->
         if (uri == null) return@registerForActivityResult
         try {
-            contentResolver.openInputStream(uri)?.use { stream ->
-                val bitmap = BitmapFactory.decodeStream(stream)
-                if (bitmap != null) {
-                    pendingLogoBitmap = bitmap
-                    hapusFotoGedungFlag = false
-                    fotoGedungBase64Edit = templateStore.encodeFotoGedungToBase64(bitmap)
-                    perbaruiPreviewFotoGedung()
-                    perbaruiPreview(ambilCustomDariForm())
-                } else {
-                    Toast.makeText(this, "Gagal membaca gambar", Toast.LENGTH_SHORT).show()
-                }
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+            val maxSide = maxOf(bounds.outWidth, bounds.outHeight).coerceAtLeast(1)
+            val sample = if (maxSide > 1280) {
+                var s = 1
+                while (maxSide / s > 1280) s *= 2
+                s
+            } else 1
+            val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+            val bitmap = contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
+            if (bitmap != null) {
+                pendingLogoBitmap?.takeIf { !it.isRecycled && it !== bitmap }?.recycle()
+                pendingLogoBitmap = bitmap
+                hapusFotoGedungFlag = false
+                fotoGedungUrlEdit = ""
+                fotoGedungFileIdEdit = ""
+                fotoGedungBase64Edit = templateStore.encodeFotoGedungToBase64(bitmap)
+                perbaruiPreviewFotoGedung()
+                perbaruiPreview(ambilCustomDariForm())
+            } else {
+                Toast.makeText(this, "Gagal membaca gambar", Toast.LENGTH_SHORT).show()
             }
         } catch (_: Exception) {
             Toast.makeText(this, "Gagal memuat foto gedung", Toast.LENGTH_SHORT).show()
@@ -262,6 +272,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         }
 
         findViewById<Button>(R.id.btnHapusFotoGedung).setOnClickListener {
+            pendingLogoBitmap?.takeIf { !it.isRecycled }?.recycle()
             pendingLogoBitmap = null
             fotoGedungBase64Edit = ""
             fotoGedungUrlEdit = ""
@@ -289,8 +300,9 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
     }
 
     override fun onDestroy() {
+        pendingLogoBitmap?.takeIf { !it.isRecycled }?.recycle()
         pendingLogoBitmap = null
-        ioExecutor.shutdown()
+        ioExecutor.shutdownNow()
         super.onDestroy()
     }
 
@@ -790,7 +802,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             "Sisa Saldo Kartu Sampel: -"
         }
 
-        val metodeDefaultSync = templateStore.ambilMetodeDefaultTersinkron(userScopeKey)
+        val metodeDefaultSync = templateStore.ambilMetodeDefaultTersinkron(userKey = userScopeKey)
         val metodeAktif = when {
             metodeDefaultSync == MetodePembayaranKeluar.TUNAI && custom.extra.tampilkanMetodeTunai -> MetodePembayaranKeluar.TUNAI
             metodeDefaultSync == MetodePembayaranKeluar.QRIS && custom.extra.tampilkanMetodeQris -> MetodePembayaranKeluar.QRIS
@@ -866,7 +878,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
     }
 
     private fun cetakTestPreview() {
-        if (sedangTestPrint) return
+        if (sedangTestPrint || ioExecutor.isShutdown) return
         val custom = ambilCustomDariForm()
         val (_, barisBold) = rakitSampelDanBaris(custom)
         if (barisBold.isEmpty()) {
@@ -1012,17 +1024,17 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         templateAktif = if (!jenisKode.isNullOrBlank()) {
             TemplateStrukKeluar.fromKode(jenisKode)
         } else {
-            templateStore.ambilTemplateAktif()
+            templateStore.ambilTemplateAktif(userScopeKey)
         }
 
         val itemTersimpan = cariItemTersimpan(itemIdEdit, templateAktif)
-        val customAwal = templateStore.ambilCustomTemplate(templateAktif)
+        val customAwal = templateStore.ambilCustomTemplate(templateAktif, userScopeKey)
 
         val extraIntentJson = intent.getStringExtra("EXTRA_TEMPLATE_JSON").orEmpty()
         extraAktif = when {
             extraIntentJson.isNotBlank() -> ExtraTemplateConfig.fromJson(extraIntentJson)
             itemTersimpan != null -> itemTersimpan.extra
-            itemIdEdit != null -> templateStore.ambilExtraTemplate(itemIdEdit!!)
+            itemIdEdit != null -> templateStore.ambilExtraTemplate(itemIdEdit!!, userScopeKey)
             else -> customAwal.extra
         }
 
@@ -1137,7 +1149,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             terapkanVisibilitasKolom(dipilih)
             if (!sedangMengisiForm) {
                 val itemOverride = cariItemTersimpan(null, dipilih)
-                val custom = templateStore.ambilCustomTemplate(dipilih)
+                val custom = templateStore.ambilCustomTemplate(dipilih, userScopeKey)
                 val extraDasar = itemOverride?.extra ?: custom.extra
                 val rataFooterDasar = extraDasar.rataFooter.takeIf { it != PerataanTeksStruk.CENTER }
                     ?: muatRataFooterTersimpan("override_${dipilih.kode}")
@@ -1172,6 +1184,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
                 fotoGedungBase64Edit = itemOverride?.fotoGedungBase64 ?: custom.fotoGedungBase64
                 fotoGedungUrlEdit = itemOverride?.fotoGedungUrl ?: custom.fotoGedungUrl
                 fotoGedungFileIdEdit = itemOverride?.fotoGedungFileId ?: custom.fotoGedungFileId
+                pendingLogoBitmap?.takeIf { !it.isRecycled }?.recycle()
                 pendingLogoBitmap = null
                 hapusFotoGedungFlag = false
 
@@ -1364,9 +1377,9 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
     }
 
     private fun resetFormKeDefaultTemplate() {
-        templateStore.resetTemplateKeDefault(templateAktif)
-        itemIdEdit?.let { templateStore.hapusExtraTemplate(it) }
-        templateStore.hapusExtraTemplate("override_${templateAktif.kode}")
+        templateStore.resetTemplateKeDefault(templateAktif, userScopeKey)
+        itemIdEdit?.let { templateStore.hapusExtraTemplate(it, userScopeKey) }
+        templateStore.hapusExtraTemplate("override_${templateAktif.kode}", userScopeKey)
         prefsList().edit()
             .remove(kunciWaktuPreview("override_${templateAktif.kode}"))
             .remove(kunciWaktuPreview(templateAktif.kode))
@@ -1402,6 +1415,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         fotoGedungBase64Edit = ""
         fotoGedungUrlEdit = ""
         fotoGedungFileIdEdit = ""
+        pendingLogoBitmap?.takeIf { !it.isRecycled }?.recycle()
         pendingLogoBitmap = null
         hapusFotoGedungFlag = true
 
@@ -1586,7 +1600,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             }
         }
 
-        if (!hapusFotoGedungFlag && fotoGedungUrlEdit.isNotBlank()) {
+        if (!hapusFotoGedungFlag && fotoGedungUrlEdit.isNotBlank() && !ioExecutor.isShutdown) {
             tvStatusFotoGedung.text = "Status Foto Gedung: Memuat dari cloud..."
             ivPreviewFotoGedung.visibility = View.VISIBLE
             ioExecutor.execute {
@@ -1660,9 +1674,9 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             val clean = line.trim()
             val target = teks.trim()
             if (clean.isEmpty() || target.isEmpty()) return false
-            if (clean == target) return true
+            if (clean.equals(target, ignoreCase = true)) return true
             val formatted = formatter.ratakanBaris(target, lebarChars, rata).trim()
-            return clean == formatted || clean.contains(target, ignoreCase = true)
+            return clean.equals(formatted, ignoreCase = true)
         }
 
         var lineStart = 0
@@ -1712,7 +1726,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
                 if (id.isBlank()) continue
                 val jenis = TemplateStrukKeluar.fromKode(obj.optString("jenisKode"))
                 val extra = ExtraTemplateConfig.fromJson(
-                    obj.optString("extraJson").ifBlank { templateStore.ambilExtraTemplate(id).toJson() }
+                    obj.optString("extraJson").ifBlank { templateStore.ambilExtraTemplate(id, userScopeKey).toJson() }
                 )
                 hasil.add(
                     ItemTemplateStruk(
@@ -1754,8 +1768,10 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
 
     private fun simpanCustomItemsLokal(items: List<ItemTemplateStruk>) {
         val arr = JSONArray()
+        val editor = prefsList().edit()
         for (item in items) {
-            templateStore.simpanExtraTemplate(item.id, item.extra)
+            templateStore.simpanExtraTemplate(item.id, item.extra, userScopeKey)
+            editor.putBoolean("extra_present_${item.id}", true)
             arr.put(JSONObject().apply {
                 put("id", item.id)
                 put("namaTemplate", item.namaTemplate)
@@ -1787,11 +1803,11 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
                 put("isDefaultItem", item.isDefaultItem)
             })
         }
-        prefsList().edit().putString("items_$userScopeKey", arr.toString()).apply()
+        editor.putString("items_$userScopeKey", arr.toString()).apply()
     }
 
     private fun simpanPerubahanTemplate() {
-        if (sedangMenyimpan) return
+        if (sedangMenyimpan || ioExecutor.isShutdown) return
         sedangMenyimpan = true
         val btnSimpan = findViewById<Button>(R.id.btnSimpanTemplate)
         btnSimpan.isEnabled = false
@@ -1804,15 +1820,13 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         val targetId = if (isBawaan) "override_${templateAktif.kode}" else itemIdEdit!!
         val hapusFlag = hapusFotoGedungFlag
 
-        val aktifKode = templateStore.ambilTemplateAktif().kode
-        val aktifId = templateStore.ambilIdTemplateAktif()
+        val aktifId = templateStore.ambilIdTemplateAktif(userScopeKey)
         val isAktifSekarang = aktifId.isBlank() ||
             aktifId == targetId ||
             aktifId == "bawaan_${templateAktif.kode}" ||
-            aktifId == "override_${templateAktif.kode}" ||
-            aktifKode == templateAktif.kode
+            aktifId == "override_${templateAktif.kode}"
 
-        val kirimKeD1DanCache: (CustomTemplateStruk) -> Unit = { finalCustom ->
+        val kirimKeD1DanCache: (CustomTemplateStruk, Boolean) -> Unit = { finalCustom, uploadGagal ->
             val itemBaru = ItemTemplateStruk(
                 id = targetId,
                 namaTemplate = namaTemplate,
@@ -1885,16 +1899,25 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
                         simpanWaktuPreview("override_${templateAktif.kode}")
                         simpanWaktuPreview(templateAktif.kode)
 
-                        templateStore.simpanCustomTemplate(finalCustom)
-                        templateStore.simpanExtraTemplate(targetId, finalCustom.extra)
-                        prefsList().edit().putBoolean("extra_present_$targetId", true).apply()
+                        templateStore.simpanCustomTemplate(finalCustom, userScopeKey)
+                        templateStore.simpanExtraTemplate(targetId, finalCustom.extra, userScopeKey)
+                        prefsList().edit()
+                            .putBoolean("extra_present_$targetId", true)
+                            .putLong("last_local_sync_ms", nowMillis)
+                            .apply()
                         if (isAktifSekarang) {
-                            templateStore.simpanTemplateAktif(templateAktif)
-                            templateStore.simpanIdTemplateAktif(targetId)
+                            templateStore.simpanTemplateAktif(templateAktif, userScopeKey)
+                            templateStore.simpanIdTemplateAktif(targetId, userScopeKey)
                         }
 
+                        pendingLogoBitmap?.takeIf { !it.isRecycled }?.recycle()
                         pendingLogoBitmap = null
-                        Toast.makeText(this, "Template tersimpan di D1", Toast.LENGTH_SHORT).show()
+                        val pesan = if (uploadGagal) {
+                            "Template tersimpan di D1 (logo gagal upload, pakai cache lokal)"
+                        } else {
+                            "Template tersimpan di D1"
+                        }
+                        Toast.makeText(this, pesan, Toast.LENGTH_LONG).show()
                         finish()
                     } else {
                         Toast.makeText(
@@ -1920,7 +1943,8 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
                     useUniqueFileName = true,
                     lokasiKey = userScopeKey
                 )
-                val updated = if (res.ok && res.url.isNotBlank()) {
+                val uploadGagal = !(res.ok && res.url.isNotBlank())
+                val updated = if (!uploadGagal) {
                     fotoGedungUrlEdit = res.url
                     fotoGedungFileIdEdit = res.fileId
                     fotoGedungBase64Edit = ""
@@ -1938,11 +1962,11 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
                         btnSimpan.isEnabled = true
                         return@runOnUiThread
                     }
-                    kirimKeD1DanCache(updated)
+                    kirimKeD1DanCache(updated, uploadGagal)
                 }
             }
         } else {
-            kirimKeD1DanCache(customAwal)
+            kirimKeD1DanCache(customAwal, false)
         }
     }
 }
