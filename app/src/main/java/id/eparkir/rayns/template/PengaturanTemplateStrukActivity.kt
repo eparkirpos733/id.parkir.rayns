@@ -1884,6 +1884,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
                         templateStore.simpanExtraTemplate(targetId, finalCustom.extra)
                         prefsList().edit().putBoolean("extra_present_$targetId", true).apply()
                         if (isAktifSekarang) {
+                            templateStore.simpanTemplateAktif(templateAktif)
                             templateStore.simpanIdTemplateAktif(targetId)
                         }
 
