@@ -40,8 +40,17 @@ data class ExtraTemplateConfig(
     val rataSubHeader: PerataanTeksStruk = PerataanTeksStruk.CENTER,
     val tampilkanSubHeader: Boolean = true,
     val tampilkanTiket: Boolean = true,
+    val tampilkanNomorTiketAsal: Boolean = false,
     val tampilkanFooter: Boolean = true,
     val rataFooter: PerataanTeksStruk = PerataanTeksStruk.CENTER,
+
+    // Disclaimer / klausul hukum terpisah dari footer (contoh: GEDUNG_MODE_2)
+    val tampilkanDisclaimer: Boolean = false,
+    val teksDisclaimer: String = "",
+    val rataDisclaimer: PerataanTeksStruk = PerataanTeksStruk.CENTER,
+
+    // Mode ringkas eksplisit (selain preset enum.ringkas)
+    val modeRingkas: Boolean = false,
 
     val fontJudul: Int? = null,
     val tebalJudul: Boolean? = null,
@@ -62,8 +71,11 @@ data class ExtraTemplateConfig(
     val tampilkanOperator: Boolean = false,
     val labelOperator: String = "Kasir",
     val namaOperatorDefault: String = "",
+    val tampilkanShift: Boolean = false,
+    val labelShift: String = "Shift",
 
     val labelKendaraan: String = "Kendaraan",
+    val tampilkanJenisKendaraan: Boolean = true,
     val tampilkanPlatNomor: Boolean = true,
     val labelPlatNomor: String = "No. Polisi",
     val labelMasuk: String = "Masuk",
@@ -72,14 +84,30 @@ data class ExtraTemplateConfig(
     val tampilkanDurasi: Boolean = true,
     val formatJamSajaKeluar: Boolean = false,
 
+    // Rincian tarif, pajak, status & koreksi/denda
+    val tampilkanRincianTarif: Boolean = false,
+    val tampilkanDiskon: Boolean = false,
+    val tampilkanPajakNominal: Boolean = false,
+    val tampilkanCatatanPajak: Boolean = true,
+    val tampilkanStatusLunas: Boolean = true,
     val tampilkanBiayaParkir: Boolean = true,
     val labelBiayaParkir: String = "Biaya Parkir",
     val tampilkanDenda: Boolean = false,
+    val dendaHanyaJikaAda: Boolean = true,
     val labelDenda: String = "Denda",
     val catatanDenda: String = "",
+    val tampilkanAlasanKoreksi: Boolean = false,
+    val tampilkanSelisihBayar: Boolean = false,
+
+    // Pembayaran & kartu/saldo
+    val tampilkanNominalBayar: Boolean = true,
+    val tampilkanKembalian: Boolean = true,
     val labelMetodeBayar: String = "Bayar",
     val labelSaldoAwal: String = "Saldo Awal",
     val labelSaldoAkhir: String = "Sisa Saldo",
+    val tampilkanSaldoTerpakai: Boolean = false,
+    val tampilkanJenisKartu: Boolean = false,
+    val tampilkanReferensiQris: Boolean = true,
     val tampilkanInfoKartu: Boolean = true,
 
     val tampilkanMetodeTunai: Boolean = true,
@@ -96,6 +124,7 @@ data class ExtraTemplateConfig(
     val nomorKartuDefault: String = "",
     val saldoAwalDefault: Long = 0L,
 
+    // Spasi, garis & kontrol hardware thermal
     val spasiSetelahHeader: Int = 1,
     val spasiFooter: Int = 2,
     val spasiBaris: Int = 1,
@@ -105,6 +134,10 @@ data class ExtraTemplateConfig(
     val lebarKertasMm: Int = 58,
     val jumlahCopy: Int = 1,
     val feedLines: Int = 3,
+    val autoCut: Boolean = false,
+    val bukaCashDrawer: Boolean = false,
+    val jedaAntarCopyMs: Int = 300,
+    val cetakArsipKasir: Boolean = false,
     val tampilkanBarcode: Boolean = false,
     val tampilkanQr: Boolean = false
 ) {
@@ -188,8 +221,14 @@ data class ExtraTemplateConfig(
         put("rataSubHeader", rataSubHeader.kode)
         put("tampilkanSubHeader", tampilkanSubHeader)
         put("tampilkanTiket", tampilkanTiket)
+        put("tampilkanNomorTiketAsal", tampilkanNomorTiketAsal)
         put("tampilkanFooter", tampilkanFooter)
         put("rataFooter", rataFooter.kode)
+
+        put("tampilkanDisclaimer", tampilkanDisclaimer)
+        put("teksDisclaimer", teksDisclaimer)
+        put("rataDisclaimer", rataDisclaimer.kode)
+        put("modeRingkas", modeRingkas)
 
         putNullableInt("fontJudul", fontJudul)
         putNullableBool("tebalJudul", tebalJudul)
@@ -210,7 +249,11 @@ data class ExtraTemplateConfig(
         put("tampilkanOperator", tampilkanOperator)
         put("labelOperator", labelOperator)
         put("namaOperatorDefault", namaOperatorDefault)
+        put("tampilkanShift", tampilkanShift)
+        put("labelShift", labelShift)
+
         put("labelKendaraan", labelKendaraan)
+        put("tampilkanJenisKendaraan", tampilkanJenisKendaraan)
         put("tampilkanPlatNomor", tampilkanPlatNomor)
         put("labelPlatNomor", labelPlatNomor)
         put("labelMasuk", labelMasuk)
@@ -218,15 +261,31 @@ data class ExtraTemplateConfig(
         put("labelDurasi", labelDurasi)
         put("tampilkanDurasi", tampilkanDurasi)
         put("formatJamSajaKeluar", formatJamSajaKeluar)
+
+        put("tampilkanRincianTarif", tampilkanRincianTarif)
+        put("tampilkanDiskon", tampilkanDiskon)
+        put("tampilkanPajakNominal", tampilkanPajakNominal)
+        put("tampilkanCatatanPajak", tampilkanCatatanPajak)
+        put("tampilkanStatusLunas", tampilkanStatusLunas)
         put("tampilkanBiayaParkir", tampilkanBiayaParkir)
         put("labelBiayaParkir", labelBiayaParkir)
         put("tampilkanDenda", tampilkanDenda)
+        put("dendaHanyaJikaAda", dendaHanyaJikaAda)
         put("labelDenda", labelDenda)
         put("catatanDenda", catatanDenda)
+        put("tampilkanAlasanKoreksi", tampilkanAlasanKoreksi)
+        put("tampilkanSelisihBayar", tampilkanSelisihBayar)
+
+        put("tampilkanNominalBayar", tampilkanNominalBayar)
+        put("tampilkanKembalian", tampilkanKembalian)
         put("labelMetodeBayar", labelMetodeBayar)
         put("labelSaldoAwal", labelSaldoAwal)
         put("labelSaldoAkhir", labelSaldoAkhir)
+        put("tampilkanSaldoTerpakai", tampilkanSaldoTerpakai)
+        put("tampilkanJenisKartu", tampilkanJenisKartu)
+        put("tampilkanReferensiQris", tampilkanReferensiQris)
         put("tampilkanInfoKartu", tampilkanInfoKartu)
+
         put("tampilkanMetodeTunai", tampilkanMetodeTunai)
         put("labelMetodeTunai", labelMetodeTunai)
         put("catatanMetodeTunai", catatanMetodeTunai)
@@ -245,6 +304,7 @@ data class ExtraTemplateConfig(
         put("labelNomorKartu", labelNomorKartu)
         put("nomorKartuDefault", nomorKartuDefault)
         put("saldoAwalDefault", saldoAwalDefault)
+
         put("spasiSetelahHeader", spasiSetelahHeader)
         put("spasiFooter", spasiFooter)
         put("spasiBaris", spasiBaris)
@@ -254,6 +314,10 @@ data class ExtraTemplateConfig(
         put("lebarKertasMm", lebarKertasMm)
         put("jumlahCopy", jumlahCopy)
         put("feedLines", feedLines)
+        put("autoCut", autoCut)
+        put("bukaCashDrawer", bukaCashDrawer)
+        put("jedaAntarCopyMs", jedaAntarCopyMs)
+        put("cetakArsipKasir", cetakArsipKasir)
         put("tampilkanBarcode", tampilkanBarcode)
         put("tampilkanQr", tampilkanQr)
     }.toString()
@@ -322,10 +386,17 @@ data class ExtraTemplateConfig(
                     ),
                     tampilkanSubHeader = o.optBoolean("tampilkanSubHeader", true),
                     tampilkanTiket = o.optBoolean("tampilkanTiket", true),
+                    tampilkanNomorTiketAsal = o.optBoolean("tampilkanNomorTiketAsal", false),
                     tampilkanFooter = o.optBoolean("tampilkanFooter", true),
                     rataFooter = PerataanTeksStruk.fromKode(
                         o.optString("rataFooter", PerataanTeksStruk.CENTER.kode)
                     ),
+                    tampilkanDisclaimer = o.optBoolean("tampilkanDisclaimer", false),
+                    teksDisclaimer = o.optString("teksDisclaimer", ""),
+                    rataDisclaimer = PerataanTeksStruk.fromKode(
+                        o.optString("rataDisclaimer", PerataanTeksStruk.CENTER.kode)
+                    ),
+                    modeRingkas = o.optBoolean("modeRingkas", false),
                     fontJudul = optNullableInt(o, "fontJudul"),
                     tebalJudul = optNullableBool(o, "tebalJudul"),
                     fontSubHeader = optNullableInt(o, "fontSubHeader"),
@@ -344,7 +415,10 @@ data class ExtraTemplateConfig(
                     tampilkanOperator = o.optBoolean("tampilkanOperator", false),
                     labelOperator = o.optString("labelOperator", "Kasir"),
                     namaOperatorDefault = o.optString("namaOperatorDefault", ""),
+                    tampilkanShift = o.optBoolean("tampilkanShift", false),
+                    labelShift = o.optString("labelShift", "Shift"),
                     labelKendaraan = o.optString("labelKendaraan", "Kendaraan"),
+                    tampilkanJenisKendaraan = o.optBoolean("tampilkanJenisKendaraan", true),
                     tampilkanPlatNomor = o.optBoolean("tampilkanPlatNomor", true),
                     labelPlatNomor = o.optString("labelPlatNomor", "No. Polisi"),
                     labelMasuk = o.optString("labelMasuk", "Masuk"),
@@ -352,14 +426,27 @@ data class ExtraTemplateConfig(
                     labelDurasi = o.optString("labelDurasi", "Durasi"),
                     tampilkanDurasi = o.optBoolean("tampilkanDurasi", true),
                     formatJamSajaKeluar = o.optBoolean("formatJamSajaKeluar", false),
+                    tampilkanRincianTarif = o.optBoolean("tampilkanRincianTarif", false),
+                    tampilkanDiskon = o.optBoolean("tampilkanDiskon", false),
+                    tampilkanPajakNominal = o.optBoolean("tampilkanPajakNominal", false),
+                    tampilkanCatatanPajak = o.optBoolean("tampilkanCatatanPajak", true),
+                    tampilkanStatusLunas = o.optBoolean("tampilkanStatusLunas", true),
                     tampilkanBiayaParkir = o.optBoolean("tampilkanBiayaParkir", true),
                     labelBiayaParkir = o.optString("labelBiayaParkir", "Biaya Parkir"),
                     tampilkanDenda = o.optBoolean("tampilkanDenda", false),
+                    dendaHanyaJikaAda = o.optBoolean("dendaHanyaJikaAda", true),
                     labelDenda = o.optString("labelDenda", "Denda"),
                     catatanDenda = o.optString("catatanDenda", ""),
+                    tampilkanAlasanKoreksi = o.optBoolean("tampilkanAlasanKoreksi", false),
+                    tampilkanSelisihBayar = o.optBoolean("tampilkanSelisihBayar", false),
+                    tampilkanNominalBayar = o.optBoolean("tampilkanNominalBayar", true),
+                    tampilkanKembalian = o.optBoolean("tampilkanKembalian", true),
                     labelMetodeBayar = o.optString("labelMetodeBayar", "Bayar"),
                     labelSaldoAwal = o.optString("labelSaldoAwal", "Saldo Awal"),
                     labelSaldoAkhir = o.optString("labelSaldoAkhir", "Sisa Saldo"),
+                    tampilkanSaldoTerpakai = o.optBoolean("tampilkanSaldoTerpakai", false),
+                    tampilkanJenisKartu = o.optBoolean("tampilkanJenisKartu", false),
+                    tampilkanReferensiQris = o.optBoolean("tampilkanReferensiQris", true),
                     tampilkanInfoKartu = o.optBoolean("tampilkanInfoKartu", true),
                     tampilkanMetodeTunai = tunaiCfg.aktif,
                     labelMetodeTunai = tunaiCfg.label,
@@ -383,6 +470,10 @@ data class ExtraTemplateConfig(
                     lebarKertasMm = if (o.optInt("lebarKertasMm", 58) == 80) 80 else 58,
                     jumlahCopy = o.optInt("jumlahCopy", 1).coerceIn(1, 5),
                     feedLines = o.optInt("feedLines", 3).coerceIn(0, 10),
+                    autoCut = o.optBoolean("autoCut", false),
+                    bukaCashDrawer = o.optBoolean("bukaCashDrawer", false),
+                    jedaAntarCopyMs = o.optInt("jedaAntarCopyMs", 300).coerceIn(0, 5000),
+                    cetakArsipKasir = o.optBoolean("cetakArsipKasir", false),
                     tampilkanBarcode = o.optBoolean("tampilkanBarcode", false),
                     tampilkanQr = o.optBoolean("tampilkanQr", false)
                 )
