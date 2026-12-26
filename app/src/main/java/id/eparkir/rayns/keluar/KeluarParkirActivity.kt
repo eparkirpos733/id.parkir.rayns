@@ -423,9 +423,8 @@ class KeluarParkirActivity : AppCompatActivity() {
             if (parsed) {
                 runOnUiThread {
                     if (isFinishing || isDestroyed) return@runOnUiThread
-                    previewDieditManual = false
-                    refreshDaftarTemplateDropdown(pertahankanPilihanSaatIni = false)
-                    ringkasanAktif?.let { muatUlangPreviewStruk(it, paksaTimpaManual = true) }
+                    refreshDaftarTemplateDropdown(pertahankanPilihanSaatIni = true)
+                    ringkasanAktif?.let { muatUlangPreviewStruk(it, paksaTimpaManual = previewDieditManual.not()) }
                 }
             }
         }
@@ -608,6 +607,7 @@ class KeluarParkirActivity : AppCompatActivity() {
 
         val hasil = mutableListOf<OpsiTemplateDropdown>()
         val idSudahMasuk = mutableSetOf<String>()
+        val jenisSudahMasuk = mutableSetOf<TemplateStrukKeluar>()
 
         try {
             val arr = JSONArray(rawJson)
@@ -620,6 +620,7 @@ class KeluarParkirActivity : AppCompatActivity() {
                     obj.optString("jenisTemplate", TemplateStrukKeluar.MALL_MODE_1.kode)
                 }
                 val jenis = TemplateStrukKeluar.fromKode(kodeJenis)
+                jenisSudahMasuk.add(jenis)
 
                 val extraRaw = obj.optString("extraJson").ifBlank {
                     templateStrukStore.ambilExtraTemplate(id, userKey).toJson()
@@ -684,15 +685,18 @@ class KeluarParkirActivity : AppCompatActivity() {
         } catch (_: Exception) {
         }
 
-        if (hasil.isEmpty()) {
-            TemplateStrukKeluar.entries.forEach { enumTpl ->
+        // Selalu sertakan template bawaan yang belum ada di daftar tersimpan/D1
+        TemplateStrukKeluar.entries.forEach { enumTpl ->
+            val idBawaan = "bawaan_${enumTpl.kode}"
+            val idOverride = "override_${enumTpl.kode}"
+            if (idBawaan !in idSudahMasuk && idOverride !in idSudahMasuk && enumTpl !in jenisSudahMasuk) {
                 val custom = templateStrukStore.ambilCustomTemplate(enumTpl)
                 val rataFooter = templatePrefs.getString("rata_footer_${enumTpl.kode}", null)
                     ?.let { PerataanTeksStruk.fromKode(it) }
                     ?: custom.extra.rataFooter
                 hasil.add(
                     OpsiTemplateDropdown(
-                        id = "bawaan_${enumTpl.kode}",
+                        id = idBawaan,
                         labelTampilan = enumTpl.labelTampilan,
                         jenisEnum = enumTpl,
                         custom = custom,
@@ -715,7 +719,10 @@ class KeluarParkirActivity : AppCompatActivity() {
                 .ifBlank { opsiTemplateTerpilih?.labelTampilan.orEmpty() }
         } else ""
 
-        val terpilih = daftarBaru.firstOrNull { it.id == aktifId && aktifId.isNotBlank() }
+        val terpilih = daftarBaru.firstOrNull {
+            pertahankanPilihanSaatIni && opsiTemplateTerpilih != null && it.id == opsiTemplateTerpilih?.id
+        }
+            ?: daftarBaru.firstOrNull { it.id == aktifId && aktifId.isNotBlank() }
             ?: daftarBaru.firstOrNull {
                 targetLabel.isNotBlank() && (
                     it.labelTampilan.equals(targetLabel, ignoreCase = true) ||
@@ -728,13 +735,19 @@ class KeluarParkirActivity : AppCompatActivity() {
             ?: daftarBaru.first()
 
         opsiTemplateTerpilih = terpilih
-        binding.actvTemplateKeluar.setAdapter(ArrayAdapter(this, android.R.layout.simple_list_item_1, daftarBaru.map { it.labelTampilan }))
+        binding.actvTemplateKeluar.threshold = 0
+        binding.actvTemplateKeluar.setAdapter(
+            ArrayAdapter(this, android.R.layout.simple_list_item_1, daftarBaru.map { it.labelTampilan })
+        )
         binding.actvTemplateKeluar.setText(terpilih.labelTampilan, false)
         perbaruiPreviewLogoStruk(terpilih)
     }
 
     private fun setupDropdownTemplateDanBayar() {
         refreshDaftarTemplateDropdown(pertahankanPilihanSaatIni = false)
+        binding.actvTemplateKeluar.setOnClickListener {
+            binding.actvTemplateKeluar.showDropDown()
+        }
         binding.actvTemplateKeluar.setOnItemClickListener { _, _, position, _ ->
             val dipilih = daftarOpsiTemplate.getOrElse(position) {
                 val aktif = templateStrukStore.ambilTemplateAktif()
@@ -947,7 +960,7 @@ class KeluarParkirActivity : AppCompatActivity() {
                         }
                     } catch (_: Exception) {
                     }
-                    if (base64.isNotBlank() || url.isNotBlank() || payloadStatis.isNotBlank()) break
+                    if (base64.isNotBlank() || url.isNotBlank() || payloadStatis.isBlank()) break
                 }
                 if (base64.isNotBlank() || url.isNotBlank() || payloadStatis.isBlank()) break
             }
