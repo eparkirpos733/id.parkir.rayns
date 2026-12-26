@@ -24,6 +24,7 @@ data class ItemTemplateStruk(
     val tampilkanGaris: Boolean = CustomTemplateStruk.defaultTampilkanGaris(jenisTemplate),
     val footer: String,
     val isDefaultItem: Boolean = false,
+    val aktifDiDaftar: Boolean = true,
     val rataJudul: PerataanTeksStruk = PerataanTeksStruk.CENTER,
     val rataLabelLokasi: PerataanTeksStruk = PerataanTeksStruk.CENTER,
     val rataSubJudul: PerataanTeksStruk = PerataanTeksStruk.LEFT,
