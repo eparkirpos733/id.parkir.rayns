@@ -248,9 +248,36 @@ class KeluarParkirManager(
                 tiketSelesai = tiketSelesai,
                 tarifAwal = ringkasan.tarifAwal,
                 tarifPerJam = ringkasan.tarifPerJam,
-                onSuccess = { onSukses(ringkasan.copy(tiket = tiketSelesai)) },
+                onSuccess = {
+                    tutupEntriAktifJikaAda(tiketSelesai.id)
+                    onSukses(ringkasan.copy(tiket = tiketSelesai))
+                },
                 onFailure = { pesan -> onGagal(pesan.ifBlank { "Gagal memproses kendaraan keluar." }) }
             )
+        }
+    }
+
+    private fun tutupEntriAktifJikaAda(transaksiId: String) {
+        if (transaksiId.isBlank()) return
+        val kandidatMethod = listOf(
+            "hapusTiketMasukAktif",
+            "tutupTiketMasukAktif",
+            "hapusEntryAktif",
+            "deleteEntryAktif"
+        )
+        for (namaMethod in kandidatMethod) {
+            val dipanggil = runCatching {
+                val method = store.javaClass.methods.firstOrNull {
+                    it.name == namaMethod && it.parameterCount == 1 && it.parameterTypes[0] == String::class.java
+                }
+                if (method != null) {
+                    method.invoke(store, transaksiId)
+                    true
+                } else {
+                    false
+                }
+            }.getOrDefault(false)
+            if (dipanggil) break
         }
     }
 
