@@ -124,6 +124,11 @@ class KeluarParkirActivity : AppCompatActivity() {
     private var waktuMasukManualMillis: Long? = null
     private var waktuKeluarManualMillis: Long? = null
 
+    private var strukTerakhirBaris: List<PrinterManager.BarisCetakEscPos> = emptyList()
+    private var strukTerakhirTeks: String = ""
+    private var platTerakhirTerkirim: String = ""
+    private var sudahTerkirimKeDashboard: Boolean = false
+
     private var terakhirAutoConnectBtMs: Long = 0L
     private var terakhirSyncTemplateD1Ms: Long = 0L
     private var pendingBarisCetak: List<PrinterManager.BarisCetakEscPos>? = null
@@ -194,7 +199,7 @@ class KeluarParkirActivity : AppCompatActivity() {
                 runOnUiThread {
                     if (isFinishing || isDestroyed) return@runOnUiThread
                     ringkasanAktif = null
-                    binding.btnKonfirmasiKeluar.isEnabled = false
+                    binding.btnKirimDashboardKeluar.isEnabled = false
                     perbaruiStatusHalamanAktif("Status: $pesan")
                 }
             }
@@ -276,7 +281,7 @@ class KeluarParkirActivity : AppCompatActivity() {
             }
         })
 
-        binding.btnKonfirmasiKeluar.isEnabled = false
+        binding.btnKirimDashboardKeluar.isEnabled = false
         tampilkanHalamanSatu()
 
         setupNavigasiLangkahHalamanDua()
@@ -996,7 +1001,7 @@ class KeluarParkirActivity : AppCompatActivity() {
                         key.startsWith("merchant_") && merchant.isBlank() -> merchant = str
                     }
                 }
-                if (base64.isNotBlank() || url.isNotBlank() || payloadStatis.isBlank()) break
+                if (base64.isNotBlank() || url.isNotBlank() || payloadStatis.isNotBlank()) break
             }
         }
 
@@ -1018,13 +1023,13 @@ class KeluarParkirActivity : AppCompatActivity() {
                             if (base64.isBlank() && itemBase64.isNotBlank()) base64 = itemBase64
                             if (url.isBlank() && itemUrl.isNotBlank()) url = itemUrl
                             if (payloadStatis.isBlank() && itemPayload.isNotBlank()) payloadStatis = itemPayload
-                            if (base64.isNotBlank() || url.isNotBlank() || payloadStatis.isBlank()) break
+                            if (base64.isNotBlank() || url.isNotBlank() || payloadStatis.isNotBlank()) break
                         }
                     } catch (_: Exception) {
                     }
-                    if (base64.isNotBlank() || url.isNotBlank() || payloadStatis.isBlank()) break
+                    if (base64.isNotBlank() || url.isNotBlank() || payloadStatis.isNotBlank()) break
                 }
-                if (base64.isNotBlank() || url.isNotBlank() || payloadStatis.isBlank()) break
+                if (base64.isNotBlank() || url.isNotBlank() || payloadStatis.isNotBlank()) break
             }
         }
 
@@ -1172,19 +1177,23 @@ class KeluarParkirActivity : AppCompatActivity() {
 
     private fun bukaBottomSheetPrinterKeluar() {
         val opsi = ambilOpsiTemplateTerpilih()
-        val (teksBuilt, barisBuilt) = ringkasanAktif?.let {
-            susunStrukTerformatDariState(
-                it,
-                susunDetailPembayaranSaatIni(it.totalBiaya),
-                opsi.jenisEnum,
-                opsi.custom,
-                opsi.rataFooter
-            )
-        } ?: run {
-            val fallback = stateKeluar.strukSiapCetak.ifBlank {
-                binding.etPreviewStrukKeluar.text?.toString().orEmpty()
+        val (teksBuilt, barisBuilt) = if (sudahTerkirimKeDashboard && strukTerakhirTeks.isNotBlank()) {
+            strukTerakhirTeks to strukTerakhirBaris
+        } else {
+            ringkasanAktif?.let {
+                susunStrukTerformatDariState(
+                    it,
+                    susunDetailPembayaranSaatIni(it.totalBiaya),
+                    opsi.jenisEnum,
+                    opsi.custom,
+                    opsi.rataFooter
+                )
+            } ?: run {
+                val fallback = stateKeluar.strukSiapCetak.ifBlank {
+                    binding.etPreviewStrukKeluar.text?.toString().orEmpty()
+                }
+                fallback to fallback.lines().map { PrinterManager.BarisCetakEscPos(it, bold = false) }
             }
-            fallback to fallback.lines().map { PrinterManager.BarisCetakEscPos(it, bold = false) }
         }
         val teks = teksBuilt.ifBlank {
             stateKeluar.strukSiapCetak.ifBlank {
@@ -1441,7 +1450,7 @@ class KeluarParkirActivity : AppCompatActivity() {
         binding.btnCariTiket.setOnClickListener {
             val plat = binding.etPlatKeluar.text?.toString().orEmpty()
             binding.btnCariTiket.isEnabled = false
-            binding.btnKonfirmasiKeluar.isEnabled = false
+            binding.btnKirimDashboardKeluar.isEnabled = false
             perbaruiStatusHalamanAktif("Status: Mencari tiket kendaraan masuk...")
 
             keluarParkirManager.cariTiketAktifByPlat(
@@ -1458,7 +1467,7 @@ class KeluarParkirActivity : AppCompatActivity() {
                         if (isFinishing || isDestroyed) return@runOnUiThread
                         binding.btnCariTiket.isEnabled = true
                         ringkasanAktif = null
-                        binding.btnKonfirmasiKeluar.isEnabled = false
+                        binding.btnKirimDashboardKeluar.isEnabled = false
                         perbaruiStatusHalamanAktif("Status: $pesan")
                     }
                 }
@@ -1487,7 +1496,7 @@ class KeluarParkirActivity : AppCompatActivity() {
             }
         }
 
-        binding.btnKonfirmasiKeluar.setOnClickListener {
+        binding.btnKirimDashboardKeluar.setOnClickListener {
             val data = ringkasanAktif ?: return@setOnClickListener
             val metodeDipilih = ambilMetodeTerpilih()
             if (metodeDipilih == MetodePembayaranKeluar.TUNAI) {
@@ -1510,8 +1519,8 @@ class KeluarParkirActivity : AppCompatActivity() {
                 }
             }
 
-            binding.btnKonfirmasiKeluar.isEnabled = false
-            binding.tvStatusKeluar.text = "Status: Memproses kendaraan keluar..."
+            binding.btnKirimDashboardKeluar.isEnabled = false
+            binding.tvStatusKeluar.text = "Status: Mengirim data keluar ke dashboard..."
 
             val waktuMasukDipakai = waktuMasukManualMillis ?: data.tiket.waktuMasuk
             val waktuKeluarDipakai = waktuKeluarManualMillis ?: data.waktuKeluar
@@ -1575,6 +1584,8 @@ class KeluarParkirActivity : AppCompatActivity() {
                                 "biayaParkir" to hasil.totalBiaya,
                                 "totalBiaya" to hasil.totalBiaya,
                                 "tarif" to hasil.totalBiaya,
+                                "templateKode" to opsiDipakai.jenisEnum.kode,
+                                "templateId" to opsiDipakai.id,
                                 "metodePembayaran" to detailBayarBaru.metode.name,
                                 "uangDiterima" to (detailBayarBaru.uangDiterima ?: hasil.totalBiaya),
                                 "kembalian" to detailBayarBaru.kembalian,
@@ -1608,6 +1619,11 @@ class KeluarParkirActivity : AppCompatActivity() {
                                 sudahLunas = true
                             )
 
+                            strukTerakhirBaris = barisStruk
+                            strukTerakhirTeks = teksStruk
+                            platTerakhirTerkirim = hasil.tiket.platNomor
+                            sudahTerkirimKeDashboard = true
+
                             tampilkanRingkasan(hasil)
                             perbaruiPreviewLogoStruk(opsiDipakai)
                             sedangMenghitungSaldoKartu = true
@@ -1620,21 +1636,50 @@ class KeluarParkirActivity : AppCompatActivity() {
                             binding.containerBingkaiPlatKeluar.visibility = View.GONE
                             bersihkanBitmapFotoPlatKeluar()
                             tampilkanLangkahPreviewCetak()
+                            binding.btnCetakPrinterKeluar.isEnabled = true
                             binding.tvStatusKeluar.text =
-                                "Status: Kendaraan ${hasil.tiket.platNomor} keluar (Rp ${rupiahFmt.format(hasil.totalBiaya)}). Mengirim ke printer..."
-
-                            kirimBarisKePrinterKonfigurasi(barisStruk, teksStruk, hasil.tiket.platNomor)
+                                "Status: ${hasil.tiket.platNomor} terkirim ke dashboard (Rp ${rupiahFmt.format(hasil.totalBiaya)}). Klik Cetak Printer untuk mencetak."
                         }
                     }
                 },
                 onGagal = { pesan ->
                     runOnUiThread {
                         if (isFinishing || isDestroyed) return@runOnUiThread
-                        binding.btnKonfirmasiKeluar.isEnabled = true
+                        binding.btnKirimDashboardKeluar.isEnabled = true
                         binding.tvStatusKeluar.text = "Status: $pesan"
                     }
                 }
             )
+        }
+
+        binding.btnCetakPrinterKeluar.setOnClickListener {
+            val opsi = ambilOpsiTemplateTerpilih()
+            val (teksBuilt, barisBuilt, plat) = if (sudahTerkirimKeDashboard && strukTerakhirTeks.isNotBlank()) {
+                Triple(strukTerakhirTeks, strukTerakhirBaris, platTerakhirTerkirim)
+            } else {
+                val data = ringkasanAktif
+                if (data != null) {
+                    val detailBayar = susunDetailPembayaranSaatIni(data.totalBiaya)
+                    val pair = susunStrukTerformatDariState(
+                        data, detailBayar, opsi.jenisEnum, opsi.custom, opsi.rataFooter
+                    )
+                    Triple(pair.first, pair.second, data.tiket.platNomor)
+                } else {
+                    val fallback = stateKeluar.strukSiapCetak.ifBlank {
+                        binding.etPreviewStrukKeluar.text?.toString().orEmpty()
+                    }
+                    val barisFallback = fallback.lines().map { PrinterManager.BarisCetakEscPos(it, bold = false) }
+                    Triple(fallback, barisFallback, stateKeluar.platNomor)
+                }
+            }
+
+            if (teksBuilt.isBlank()) {
+                binding.tvStatusKeluar.text = "Status: Tidak ada struk untuk dicetak."
+                return@setOnClickListener
+            }
+
+            binding.tvStatusKeluar.text = "Status: Mengirim struk ${plat.ifBlank { "-" }} ke printer..."
+            kirimBarisKePrinterKonfigurasi(barisBuilt, teksBuilt, plat)
         }
     }
 
@@ -1713,7 +1758,7 @@ class KeluarParkirActivity : AppCompatActivity() {
                         runOnUiThread {
                             if (isFinishing || isDestroyed) return@runOnUiThread
                             ringkasanAktif = null
-                            binding.btnKonfirmasiKeluar.isEnabled = false
+                            binding.btnKirimDashboardKeluar.isEnabled = false
                             perbaruiStatusHalamanAktif("Status: $pesan")
                         }
                     }
@@ -1735,6 +1780,10 @@ class KeluarParkirActivity : AppCompatActivity() {
         previewDieditManual = false
         bayarKartuDieditManual = false
         sisaSaldoKartuDieditManual = false
+        sudahTerkirimKeDashboard = false
+        strukTerakhirBaris = emptyList()
+        strukTerakhirTeks = ""
+        platTerakhirTerkirim = ""
 
         val opsiDipilih = ambilOpsiTemplateTerpilih()
         val session = keluarStore.getOperatorSession()
@@ -1767,7 +1816,8 @@ class KeluarParkirActivity : AppCompatActivity() {
         binding.etWaktuKeluarManual.setText(if (ringkasan.waktuKeluar > 0L) dateFormat.format(Date(ringkasan.waktuKeluar)) else "")
         sedangMemperbaruiJamManual = false
 
-        binding.btnKonfirmasiKeluar.isEnabled = true
+        binding.btnKirimDashboardKeluar.isEnabled = true
+        binding.btnCetakPrinterKeluar.isEnabled = true
         tampilkanRingkasan(ringkasan)
         hitungKembalianTunai()
         hitungSaldoKartuOtomatis()
@@ -1816,7 +1866,7 @@ class KeluarParkirActivity : AppCompatActivity() {
                 onGagal = { pesanUsb ->
                     runOnUiThread {
                         if (!isFinishing && !isDestroyed) {
-                            binding.tvStatusKeluar.text = "Status: Keluar tersimpan, cetak USB gagal ($pesanUsb)"
+                            binding.tvStatusKeluar.text = "Status: Cetak USB gagal ($pesanUsb)"
                         }
                     }
                 }
@@ -1844,7 +1894,7 @@ class KeluarParkirActivity : AppCompatActivity() {
             onGagal = { pesanBt ->
                 runOnUiThread {
                     if (isFinishing || isDestroyed) return@runOnUiThread
-                    binding.tvStatusKeluar.text = "Status: Keluar tersimpan, cetak BT gagal ($pesanBt)"
+                    binding.tvStatusKeluar.text = "Status: Cetak BT gagal ($pesanBt)"
                     if (pesanBt.contains("belum dipilih", true) || pesanBt.contains("tidak ditemukan", true)) {
                         bukaBottomSheetPrinterKeluar()
                     }
