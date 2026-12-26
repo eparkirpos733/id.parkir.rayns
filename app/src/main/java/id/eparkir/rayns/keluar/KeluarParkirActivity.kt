@@ -29,6 +29,7 @@ import com.journeyapps.barcodescanner.ScanIntentResult
 import com.journeyapps.barcodescanner.ScanOptions
 import id.eparkir.rayns.PosHeaderController
 import id.eparkir.rayns.databinding.ActivityKeluarParkirBinding
+import id.eparkir.rayns.keluar.config.D1ApiClient
 import id.eparkir.rayns.keluar.config.KeluarFirebaseStore
 import id.eparkir.rayns.keluar.controller.KeluarParkirController
 import id.eparkir.rayns.keluar.model.DetailKeluarState
@@ -55,6 +56,7 @@ import id.eparkir.rayns.template.StrukKeluarFormatter
 import id.eparkir.rayns.template.TemplateStrukKeluar
 import id.eparkir.rayns.template.TemplateStrukStore
 import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 import java.text.NumberFormat
@@ -84,6 +86,7 @@ class KeluarParkirActivity : AppCompatActivity() {
     private lateinit var binding: ActivityKeluarParkirBinding
     private lateinit var headerController: PosHeaderController
     private lateinit var keluarStore: KeluarFirebaseStore
+    private lateinit var d1ApiClient: D1ApiClient
     private lateinit var keluarParkirManager: KeluarParkirManager
     private lateinit var keluarParkirController: KeluarParkirController
     private lateinit var templateStrukStore: TemplateStrukStore
@@ -120,6 +123,7 @@ class KeluarParkirActivity : AppCompatActivity() {
     private var waktuKeluarManualMillis: Long? = null
 
     private var terakhirAutoConnectBtMs: Long = 0L
+    private var terakhirSyncTemplateD1Ms: Long = 0L
     private var pendingBarisCetak: List<PrinterManager.BarisCetakEscPos>? = null
     private var pendingTeksCetak: String? = null
     private var pendingPlatCetak: String = ""
@@ -234,6 +238,7 @@ class KeluarParkirActivity : AppCompatActivity() {
 
         tarifStore = TarifFirebaseStore(this)
         keluarStore = KeluarFirebaseStore(context = this)
+        d1ApiClient = D1ApiClient()
         keluarParkirManager = KeluarParkirManager(
             context = this,
             store = keluarStore,
@@ -275,6 +280,7 @@ class KeluarParkirActivity : AppCompatActivity() {
         setupAksiCariDanKonfirmasi()
         muatAturanTarifAktif()
         muatLokasiAktif()
+        sinkronkanTemplateDariD1(paksa = true)
         mulaiAmatiKendaraanMasuk()
     }
 
@@ -283,7 +289,144 @@ class KeluarParkirActivity : AppCompatActivity() {
         muatAturanTarifAktif()
         refreshDaftarTemplateDropdown(pertahankanPilihanSaatIni = true)
         ringkasanAktif?.let { muatUlangPreviewStruk(it, paksaTimpaManual = false) }
+        sinkronkanTemplateDariD1(paksa = false)
         siapkanKoneksiBluetoothOtomatis()
+    }
+
+    private fun sinkronkanTemplateDariD1(paksa: Boolean) {
+        val sekarang = System.currentTimeMillis()
+        if (!paksa && sekarang - terakhirSyncTemplateD1Ms < 3_000L) return
+        terakhirSyncTemplateD1Ms = sekarang
+
+        val userKey = templateStrukStore.getCurrentUserKey()
+        val lokasiKey = kodeGateAktif.trim()
+            .ifBlank { namaLokasiAktif.trim() }
+            .ifBlank { "default" }
+
+        d1ApiClient.getTemplates(
+            lokasiKey = lokasiKey,
+            userKey = userKey
+        ) { ok, payload ->
+            if (!ok || isFinishing || isDestroyed) return@getTemplates
+
+            val parsed = runCatching {
+                val root = JSONObject(payload)
+                if (!root.optBoolean("ok", false)) return@runCatching null
+
+                val templatePrefs = getSharedPreferences("eparkir_template_list_$userKey", MODE_PRIVATE)
+                val editor = templatePrefs.edit()
+
+                val itemsArr = root.optJSONArray("items") ?: JSONArray()
+                val normalizedItems = JSONArray()
+                for (i in 0 until itemsArr.length()) {
+                    val src = itemsArr.optJSONObject(i) ?: continue
+                    val id = src.optString("id").trim()
+                    if (id.isBlank()) continue
+
+                    val jenisKode = src.optString("jenis_kode").ifBlank {
+                        src.optString("jenisKode", TemplateStrukKeluar.MALL_MODE_1.kode)
+                    }
+                    val jenis = TemplateStrukKeluar.fromKode(jenisKode)
+                    val extraJson = src.optString("extra_json").ifBlank { src.optString("extraJson", "{}") }
+                    val extra = ExtraTemplateConfig.fromJson(extraJson)
+
+                    val obj = JSONObject().apply {
+                        put("id", id)
+                        put("namaTemplate", src.optString("nama_template").ifBlank { src.optString("namaTemplate", jenis.labelTampilan) })
+                        put("jenisKode", jenis.kode)
+                        put("judul", src.optString("judul"))
+                        put("labelLokasi", src.optString("label_lokasi").ifBlank { src.optString("labelLokasi") })
+                        put("subJudulDokumen", src.optString("sub_judul_dokumen").ifBlank { src.optString("subJudulDokumen") })
+                        put("alamatGedung", src.optString("alamat_gedung").ifBlank { src.optString("alamatGedung") })
+                        put("kodeGate", src.optString("kode_gate").ifBlank { src.optString("kodeGate", jenis.kodeGateDefault) })
+                        put("labelTiket", src.optString("label_tiket").ifBlank { src.optString("labelTiket", jenis.labelTiketDefault) })
+                        put("prefixTiket", src.optString("prefix_tiket").ifBlank { src.optString("prefixTiket", jenis.prefixTiketDefault) })
+                        put("modeGenerateTiket", src.optString("mode_generate_tiket").ifBlank { src.optString("modeGenerateTiket", jenis.modeTiketDefault) })
+                        put("catatanTambahan", src.optString("catatan_tambahan").ifBlank { src.optString("catatanTambahan") })
+                        put("fotoGedungBase64", src.optString("foto_gedung_base64").ifBlank { src.optString("fotoGedungBase64") })
+                        put("fotoGedungUrl", src.optString("foto_gedung_url").ifBlank { src.optString("fotoGedungUrl") })
+                        put("fotoGedungFileId", src.optString("foto_gedung_file_id").ifBlank { src.optString("fotoGedungFileId") })
+                        put("tampilkanLogo", src.optInt("tampilkan_logo", if (src.optBoolean("tampilkanLogo", true)) 1 else 0) != 0)
+                        put("ukuranFontHeader", src.optInt("ukuran_font_header", src.optInt("ukuranFontHeader", 16)))
+                        put("ukuranFontBody", src.optInt("ukuran_font_body", src.optInt("ukuranFontBody", 12)))
+                        put("tebalHeader", src.optInt("tebal_header", if (src.optBoolean("tebalHeader", true)) 1 else 0) != 0)
+                        put("tebalBody", src.optInt("tebal_body", if (src.optBoolean("tebalBody", false)) 1 else 0) != 0)
+                        put("tampilkanGaris", src.optInt("tampilkan_garis", if (src.optBoolean("tampilkanGaris", true)) 1 else 0) != 0)
+                        put("footer", src.optString("footer"))
+                        put("isDefaultItem", src.optInt("is_default_item", if (src.optBoolean("isDefaultItem", false)) 1 else 0) != 0)
+                        put("rataJudul", src.optString("rata_judul").ifBlank { src.optString("rataJudul", "LEFT") })
+                        put("rataLabelLokasi", src.optString("rata_label_lokasi").ifBlank { src.optString("rataLabelLokasi", "LEFT") })
+                        put("rataSubJudul", src.optString("rata_sub_judul").ifBlank { src.optString("rataSubJudul", "CENTER") })
+                        put("rataAlamat", src.optString("rata_alamat").ifBlank { src.optString("rataAlamat", "LEFT") })
+                        put("extraJson", extraJson)
+                    }
+                    normalizedItems.put(obj)
+                    editor.putString("rata_footer_$id", extra.rataFooter.kode)
+                    editor.putString("rata_footer_${jenis.kode}", extra.rataFooter.kode)
+                }
+                if (normalizedItems.length() > 0) {
+                    editor.putString("items_$userKey", normalizedItems.toString())
+                }
+
+                val activeObj = root.optJSONObject("active")
+                var activeId = ""
+                var activeEnum: TemplateStrukKeluar? = null
+                if (activeObj != null) {
+                    activeId = activeObj.optString("active_template_id").trim()
+                    val activeKode = activeObj.optString("active_template_kode")
+                        .ifBlank { activeObj.optString("template_kode") }
+                    if (activeKode.isNotBlank()) {
+                        activeEnum = TemplateStrukKeluar.fromKode(activeKode)
+                        val activeExtraJson = activeObj.optString("extra_json", "{}")
+                        val activeExtra = ExtraTemplateConfig.fromJson(activeExtraJson)
+                        val customAktif = CustomTemplateStruk(
+                            template = activeEnum,
+                            judul = activeObj.optString("judul"),
+                            labelLokasi = activeObj.optString("label_lokasi"),
+                            subJudulDokumen = activeObj.optString("sub_judul_dokumen"),
+                            alamatGedung = activeObj.optString("alamat_gedung"),
+                            kodeGate = activeObj.optString("kode_gate").ifBlank { activeEnum.kodeGateDefault },
+                            labelTiket = activeObj.optString("label_tiket").ifBlank { activeEnum.labelTiketDefault },
+                            prefixTiket = activeObj.optString("prefix_tiket").ifBlank { activeEnum.prefixTiketDefault },
+                            modeGenerateTiket = activeObj.optString("mode_generate_tiket").ifBlank { activeEnum.modeTiketDefault },
+                            catatanTambahan = activeObj.optString("catatan_tambahan"),
+                            fotoGedungBase64 = activeObj.optString("foto_gedung_base64"),
+                            fotoGedungUrl = activeObj.optString("foto_gedung_url"),
+                            fotoGedungFileId = activeObj.optString("foto_gedung_file_id"),
+                            tampilkanLogo = activeObj.optInt("tampilkan_logo", 1) != 0,
+                            ukuranFontHeader = activeObj.optInt("ukuran_font_header", 16),
+                            ukuranFontBody = activeObj.optInt("ukuran_font_body", 12),
+                            tebalHeader = activeObj.optInt("tebal_header", 1) != 0,
+                            tebalBody = activeObj.optInt("tebal_body", 0) != 0,
+                            tampilkanGaris = activeObj.optInt("tampilkan_garis", 1) != 0,
+                            footer = activeObj.optString("footer"),
+                            rataJudul = PerataanTeksStruk.fromKode(activeObj.optString("rata_judul")),
+                            rataLabelLokasi = PerataanTeksStruk.fromKode(activeObj.optString("rata_label_lokasi")),
+                            rataSubJudul = PerataanTeksStruk.fromKode(activeObj.optString("rata_sub_judul", "CENTER")),
+                            rataAlamat = PerataanTeksStruk.fromKode(activeObj.optString("rata_alamat")),
+                            extra = activeExtra
+                        )
+                        templateStrukStore.simpanCustomTemplate(activeEnum, customAktif)
+                        editor.putString("rata_footer_${activeEnum.kode}", activeExtra.rataFooter.kode)
+                    }
+                }
+                editor.apply()
+
+                if (activeId.isNotBlank()) {
+                    templateStrukStore.simpanIdTemplateAktif(activeId)
+                }
+                activeEnum?.let { templateStrukStore.simpanTemplateAktif(it) }
+                true
+            }.getOrDefault(false)
+
+            if (parsed) {
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    refreshDaftarTemplateDropdown(pertahankanPilihanSaatIni = false)
+                    ringkasanAktif?.let { muatUlangPreviewStruk(it, paksaTimpaManual = true) }
+                }
+            }
+        }
     }
 
     private fun siapkanKoneksiBluetoothOtomatis() {
@@ -387,6 +530,7 @@ class KeluarParkirActivity : AppCompatActivity() {
                 headerController.updateSubtitle(namaLokasiAktif.ifBlank { "Hitung durasi, tarif & cetak struk" })
                 headerController.updateBadge(kodeGateAktif.trim().ifBlank { "CHECK-OUT" })
                 tampilkanInfoQris()
+                sinkronkanTemplateDariD1(paksa = true)
                 ringkasanAktif?.let { muatUlangPreviewStruk(it, paksaTimpaManual = false) }
             }
         }
@@ -1684,6 +1828,7 @@ class KeluarParkirActivity : AppCompatActivity() {
         transaksiRef = null
         bersihkanBitmapFotoPlatKeluar()
         bitmapLogoPreviewTerakhir = null
+        d1ApiClient.shutdown()
         printerManager.tutupExecutor()
         tarifStore.tutupExecutor()
         keluarStore.shutdown()
