@@ -800,7 +800,7 @@ class MainActivity : BaseActivity() {
     private fun muatInfoProfilOperator(fetchD1: Boolean = false) {
         val manager = authManager ?: return
         val uid = manager.uidAktif().trim()
-        val emailAuth = manager.emailAktif().trim()
+        val emailAuth = manager.emailAktif().orEmpty().trim()
 
         val prefs = getSharedPreferences("eparkir_operator_prefs", MODE_PRIVATE)
         val namaPref = if (uid.isNotBlank()) prefs.getString("nama_$uid", "").orEmpty().trim() else ""
@@ -819,7 +819,7 @@ class MainActivity : BaseActivity() {
             else -> ""
         }
         val namaAwal = namaPref
-            .ifBlank { manager.fullNameAktif().trim() }
+            .ifBlank { manager.fullNameAktif().orEmpty().trim() }
             .ifBlank { namaOperatorAktif }
 
         terapkanIdentitasOperator(
@@ -834,7 +834,7 @@ class MainActivity : BaseActivity() {
 
         profilD1FetchInFlight = true
         Thread {
-            val hasil = runCatching {
+            val responseBody = runCatching {
                 val query = buildString {
                     append(WorkerApiConfig.endpoint("/api/profile"))
                     val params = mutableListOf<String>()
@@ -847,24 +847,24 @@ class MainActivity : BaseActivity() {
                     connectTimeout = 10_000
                     readTimeout = 12_000
                     WorkerApiAuth.applyHeaders(this, includeJsonContentType = false, source = "android_profile_main")
-                    val token = manager.tokenAktif().trim()
+                    val token = manager.tokenAktif().orEmpty().trim()
                     if (token.isNotBlank()) {
                         setRequestProperty("X-Session-Token", token)
                     }
                 }
                 val code = conn.responseCode
-                val body = if (code in 200..299) {
+                val text = if (code in 200..299) {
                     conn.inputStream.bufferedReader().use { it.readText() }
                 } else ""
                 conn.disconnect()
-                if (code in 200..299) body else ""
+                if (code in 200..299) text else ""
             }.getOrDefault("")
 
             runOnUiThread {
                 profilD1FetchInFlight = false
-                if (isFinishing || isDestroyed || body.isBlank()) return@runOnUiThread
+                if (isFinishing || isDestroyed || responseBody.isBlank()) return@runOnUiThread
 
-                val root = runCatching { JSONObject(body) }.getOrNull() ?: return@runOnUiThread
+                val root = runCatching { JSONObject(responseBody) }.getOrNull() ?: return@runOnUiThread
                 val userObj = root.optJSONObject("user")
                     ?: root.optJSONObject("data")
                     ?: root.optJSONObject("profile")
@@ -887,10 +887,10 @@ class MainActivity : BaseActivity() {
 
                 if (namaDb.isNotBlank() || telpDb.isNotBlank() || usernameDb.isNotBlank() || nikDb.isNotBlank()) {
                     manager.simpanProfilLokal(
-                        fullName = namaDb.ifBlank { manager.fullNameAktif() },
-                        phone = telpDb.ifBlank { manager.phoneAktif() },
-                        username = usernameDb.ifBlank { manager.usernameAktif() },
-                        nik = nikDb.ifBlank { manager.nikAktif() }
+                        fullName = namaDb.ifBlank { manager.fullNameAktif().orEmpty() },
+                        phone = telpDb.ifBlank { manager.phoneAktif().orEmpty() },
+                        username = usernameDb.ifBlank { manager.usernameAktif().orEmpty() },
+                        nik = nikDb.ifBlank { manager.nikAktif().orEmpty() }
                     )
                 }
 
