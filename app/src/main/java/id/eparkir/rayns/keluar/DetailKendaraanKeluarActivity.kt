@@ -174,10 +174,10 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
         waktuMasuk = normalisasiWaktuIntent(intent.getStringExtra("WAKTU_MASUK").orEmpty())
         waktuKeluar = normalisasiWaktuIntent(intent.getStringExtra("WAKTU_KELUAR").orEmpty())
         durasiTeks = intent.getStringExtra("DURASI_TEKS").orEmpty().trim()
-        tarifParkir = intent.getLongExtra("TARIF_PARKIR", 0L)
+        tarifParkir = intent.getLongExtra("TARIF_PARKIR", 0L).coerceAtLeast(0L)
         fotoKeluarUrl = intent.getStringExtra("FOTO_KELUAR_URL").orEmpty().trim()
             .ifBlank { store.ambilFotoKeluarUrl(transaksiId) }
-        if (fotoKeluarUrl.isNotBlank()) {
+        if (fotoKeluarUrl.isNotBlank() && transaksiId.isNotBlank()) {
             store.simpanFotoKeluarUrl(transaksiId, fotoKeluarUrl)
         }
         kodeGate = intent.getStringExtra("KODE_GATE").orEmpty().trim().ifBlank { store.ambilKodeGate(transaksiId) }
@@ -655,7 +655,7 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
         binding.etWaktuMasukKeluarDetail.doAfterTextChanged { raw ->
             if (!sedangMengisiForm) {
                 val teks = raw?.toString()?.trim().orEmpty()
-                if (teks.length == 16 || teks.length == 19) {
+                if (teks.length in 16..19 && parseMillis(teks) != null) {
                     tarifDieditManual = false
                     hitungDanTerapkanTarifOtomatis(paksaTimpaManual = true)
                 }
@@ -664,7 +664,7 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
         binding.etWaktuKeluarKeluarDetail.doAfterTextChanged { raw ->
             if (!sedangMengisiForm) {
                 val teks = raw?.toString()?.trim().orEmpty()
-                if (teks.length == 16 || teks.length == 19) {
+                if (teks.length in 16..19 && parseMillis(teks) != null) {
                     tarifDieditManual = false
                     hitungDanTerapkanTarifOtomatis(paksaTimpaManual = true)
                 }
@@ -1259,6 +1259,7 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
                 "biayaParkir" to tarifBaru,
                 "tarif" to tarifBaru,
                 "totalBiaya" to tarifBaru,
+                "status" to "KELUAR",
                 "templateStruk" to templateTerpilih.name,
                 "metodePembayaran" to detailBayar.metode.name,
                 "uangDiterima" to (detailBayar.uangDiterima ?: tarifBaru),
@@ -1272,6 +1273,7 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
             )
             if (fotoKeluarUrl.isNotBlank()) {
                 updateMap["fotoKeluarUrl"] = fotoKeluarUrl
+                store.simpanFotoKeluarUrl(transaksiId, fotoKeluarUrl)
             }
             if (masukBaruStr.isNotBlank()) {
                 updateMap["waktuMasukStr"] = waktuMasuk
@@ -1297,17 +1299,28 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
             }
         }
 
-        setResult(Activity.RESULT_OK, Intent().putExtra("PLAT_NOMOR", platBaru))
+        setResult(
+            Activity.RESULT_OK,
+            Intent()
+                .putExtra("TRANSAKSI_ID", transaksiId)
+                .putExtra("PLAT_NOMOR", platBaru)
+                .putExtra("JENIS_KENDARAAN", jenisBaru)
+                .putExtra("WAKTU_MASUK", waktuMasuk)
+                .putExtra("WAKTU_KELUAR", waktuKeluar)
+                .putExtra("TARIF_PARKIR", tarifBaru)
+        )
         tampilkanHalaman(HalamanDetail.SATU_DETAIL)
         binding.tvStatusDetailKeluar.text =
             "Status: Data keluar $platBaru tersimpan (${detailBayar.metode.name} • ${formatRupiah(tarifBaru)})."
     }
 
     private fun parseMillis(raw: String): Long? {
+        val bersih = raw.trim()
+        if (bersih.isEmpty()) return null
         for (pattern in listOf("dd/MM/yyyy HH:mm:ss", "dd/MM/yyyy HH:mm", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm")) {
             try {
                 val fmt = SimpleDateFormat(pattern, Locale("id", "ID")).apply { isLenient = false }
-                val dt = fmt.parse(raw)
+                val dt = fmt.parse(bersih)
                 if (dt != null && dt.time > 0L) return dt.time
             } catch (_: Exception) {
             }
@@ -1334,7 +1347,13 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
                         if (isFinishing || isDestroyed) return@runOnUiThread
                         if (sukses) {
                             Toast.makeText(this, pesan, Toast.LENGTH_SHORT).show()
-                            setResult(Activity.RESULT_OK, Intent().putExtra("DIHAPUS", true))
+                            setResult(
+                                Activity.RESULT_OK,
+                                Intent()
+                                    .putExtra("DIHAPUS", true)
+                                    .putExtra("TRANSAKSI_ID", transaksiId)
+                                    .putExtra("PLAT_NOMOR", platNomor)
+                            )
                             finish()
                         } else {
                             binding.btnHapusKendaraanKeluar.isEnabled = true
