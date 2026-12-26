@@ -193,6 +193,7 @@ class MainActivity : BaseActivity() {
             renderDaftarMasuk()
             renderDaftarKeluar()
             muatInfoProfilOperator(fetchD1 = true)
+            terapkanHasilKeluarDariIntent(intent)
             muatDataKendaraanDariD1(forceRefresh = true)
 
             mainHandler.removeCallbacks(pollRunnable)
@@ -227,8 +228,49 @@ class MainActivity : BaseActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        terapkanHasilKeluarDariIntent(intent)
         muatInfoProfilOperator(fetchD1 = true)
         muatDataKendaraanDariD1(forceRefresh = true)
+    }
+
+    private fun terapkanHasilKeluarDariIntent(src: Intent?) {
+        val idKeluar = src?.getStringExtra("KELUAR_BERHASIL_ID").orEmpty().trim()
+        val platKeluar = src?.getStringExtra("KELUAR_BERHASIL_PLAT").orEmpty().trim()
+        if (idKeluar.isBlank() && platKeluar.isBlank()) return
+
+        val cocok = daftarMasuk.firstOrNull {
+            (idKeluar.isNotBlank() && it.id == idKeluar) ||
+                (platKeluar.isNotBlank() && it.platNomor.equals(platKeluar, ignoreCase = true))
+        }
+        daftarMasuk.removeAll {
+            (idKeluar.isNotBlank() && it.id == idKeluar) ||
+                (platKeluar.isNotBlank() && it.platNomor.equals(platKeluar, ignoreCase = true))
+        }
+
+        val tarif = src?.getLongExtra("KELUAR_BERHASIL_TARIF", 0L) ?: 0L
+        val itemKeluar = KendaraanLogItem(
+            id = idKeluar.ifBlank { cocok?.id.orEmpty() },
+            platNomor = platKeluar.ifBlank { cocok?.platNomor.orEmpty() },
+            jenisKendaraan = src?.getStringExtra("KELUAR_BERHASIL_JENIS").orEmpty().ifBlank { cocok?.jenisKendaraan.orEmpty() },
+            waktu = src?.getStringExtra("KELUAR_BERHASIL_KELUAR").orEmpty(),
+            waktuMasuk = src?.getStringExtra("KELUAR_BERHASIL_MASUK").orEmpty().ifBlank { cocok?.waktuMasuk.orEmpty() },
+            gate = src?.getStringExtra("KELUAR_BERHASIL_GATE").orEmpty().ifBlank { cocok?.gate.orEmpty() },
+            namaLokasi = src?.getStringExtra("KELUAR_BERHASIL_LOKASI").orEmpty().ifBlank { cocok?.namaLokasi.orEmpty() },
+            fotoKeluarUrl = src?.getStringExtra("KELUAR_BERHASIL_FOTO_URL").orEmpty(),
+            tarif = tarif,
+            status = "KELUAR"
+        )
+        if (itemKeluar.id.isNotBlank() || itemKeluar.platNomor.isNotBlank()) {
+            daftarKeluar.removeAll { it.id == itemKeluar.id && it.id.isNotBlank() }
+            daftarKeluar.add(0, itemKeluar)
+        }
+
+        kendaraanAktifCount = daftarMasuk.size
+        masukShiftCount = daftarMasuk.size + daftarKeluar.size
+        pendapatanShift = daftarKeluar.sumOf { it.tarif }
+        perbaruiTampilanMetrik()
+        renderDaftarMasuk()
+        renderDaftarKeluar()
     }
 
     override fun onResume() {
