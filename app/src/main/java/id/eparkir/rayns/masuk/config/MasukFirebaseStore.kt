@@ -285,6 +285,7 @@ class MasukFirebaseStore(
 
     fun ambilDaftarMasukDariD1(
         session: OperatorSession = getOperatorSession(),
+        includeKeluar: Boolean = true,
         onResult: (List<TransaksiMasukItem>) -> Unit
     ) {
         Thread {
@@ -293,7 +294,7 @@ class MasukFirebaseStore(
                 val emailQuery = URLEncoder.encode(session.email, "UTF-8")
                 val userKeyQuery = URLEncoder.encode(session.userKey, "UTF-8")
                 val url = WorkerApiConfig.endpoint(
-                    "/entries/active?status=MASUK&user_key=$userKeyQuery&operator_uid=$uidQuery&operator_email=$emailQuery"
+                    "/entries/active?user_key=$userKeyQuery&operator_uid=$uidQuery&operator_email=$emailQuery"
                 )
                 val conn = (URL(url).openConnection() as HttpURLConnection).apply {
                     requestMethod = "GET"
@@ -311,8 +312,9 @@ class MasukFirebaseStore(
 
                 val rows = parseRowsFromD1Response(body)
                 val hasil = rows.mapNotNull { obj ->
-                    val status = obj.optString("status", "MASUK")
-                    if (!status.equals("MASUK", ignoreCase = true)) return@mapNotNull null
+                    val status = obj.optString("status", "MASUK").trim().uppercase(Locale.ROOT).ifBlank { "MASUK" }
+                    if (!includeKeluar && status != "MASUK") return@mapNotNull null
+
                     val rowUid = obj.optString("operator_uid", "")
                     val rowEmail = obj.optString("operator_email", "")
                     val rowUserKey = obj.optString("user_key", "")
@@ -323,8 +325,21 @@ class MasukFirebaseStore(
                             (rowUid.isBlank() && rowEmail.isBlank() && rowUserKey.isBlank())
                     if (!cocokOperator) return@mapNotNull null
 
-                    val waktuStr = obj.optString("waktu_masuk", "")
+                    val waktuStr = if (status == "KELUAR") {
+                        obj.optString("waktu_keluar", "").ifBlank { obj.optString("waktu_masuk", "") }
+                    } else {
+                        obj.optString("waktu_masuk", "")
+                    }
                     val millis = parseWaktuMillisAman(obj.optLong("waktu_masuk_millis", 0L), waktuStr)
+                    val tarifEfektif = if (status == "KELUAR") {
+                        obj.optLong("total_tagihan", 0L)
+                            .takeIf { it > 0L }
+                            ?: obj.optLong("biaya_parkir", 0L)
+                                .takeIf { it > 0L }
+                            ?: obj.optLong("tarif_awal", 0L)
+                    } else {
+                        obj.optLong("tarif_awal", 0L)
+                    }
 
                     TransaksiMasukItem(
                         id = obj.optString("id", ""),
@@ -341,8 +356,8 @@ class MasukFirebaseStore(
                         kodeGate = obj.optString("kode_gate", ""),
                         namaLokasi = obj.optString("nama_lokasi", ""),
                         alamatLokasi = obj.optString("alamat_lokasi", ""),
-                        tarifAwal = obj.optLong("tarif_awal", 0L),
-                        status = status.uppercase(),
+                        tarifAwal = tarifEfektif,
+                        status = status,
                         tercetak = obj.optInt("tercetak", 0) != 0 || obj.optBoolean("tercetak", false)
                     )
                 }.sortedByDescending { it.waktuMasukMillis }
@@ -404,7 +419,7 @@ class MasukFirebaseStore(
         val session = getOperatorSession()
         val runnable = object : Runnable {
             override fun run() {
-                ambilDaftarMasukDariD1(session) { daftar ->
+                ambilDaftarMasukDariD1(session, includeKeluar = false) { daftar ->
                     onUpdate(daftar)
                 }
                 handler.postDelayed(this, POLL_INTERVAL_MS)
