@@ -40,6 +40,7 @@ class ProfilOperatorActivity : BaseActivity() {
     private var emailAkun: String = ""
     private var fotoPathAktif: String = ""
     private var fotoUrlAktif: String = ""
+    private var fotoUrlAwalServer: String = ""
     private var isUploadingFoto: Boolean = false
     private var isSavingProfil: Boolean = false
 
@@ -121,6 +122,8 @@ class ProfilOperatorActivity : BaseActivity() {
         if (fotoUrlAktif.isBlank() && uidAwal.isNotBlank()) {
             fotoUrlAktif = prefs.getString("foto_profil_url_$uidAwal", "").orEmpty().trim()
         }
+        fotoUrlAwalServer = fotoUrlAktif
+
         if (nikLama.isBlank() && uidAwal.isNotBlank()) {
             nikLama = prefs.getString("nik_$uidAwal", "").orEmpty().trim()
             if (nikLama.isNotBlank()) {
@@ -200,7 +203,8 @@ class ProfilOperatorActivity : BaseActivity() {
             fotoPathAktif = ""
             fotoUrlAktif = ""
             if (uid.isNotBlank()) {
-                simpanPrefsProfil(uid, "", "", nikLama)
+                // Simpan path kosong lokal, tetapi biarkan url awal di prefs sampai Simpan ditekan
+                simpanPrefsProfil(uid, "", fotoUrlAwalServer, nikLama)
             }
             tampilkanFotoDefault()
             binding.tvStatusProfil.text = "Status: Foto profil dihapus (klik Simpan untuk memperbarui)"
@@ -439,6 +443,7 @@ class ProfilOperatorActivity : BaseActivity() {
 
                 if (fotoUrlDb.isNotBlank()) {
                     fotoUrlAktif = fotoUrlDb
+                    fotoUrlAwalServer = fotoUrlDb
                     if (uid.isNotBlank()) {
                         simpanPrefsProfil(uid, fotoPathAktif, fotoUrlAktif, nikLama, nama = namaDb, email = emailDb)
                     }
@@ -530,6 +535,7 @@ class ProfilOperatorActivity : BaseActivity() {
                         return@runOnUiThread
                     }
 
+                    fotoUrlAwalServer = fotoUrlAktif
                     usernameLama = usernameBaru
                     authManager.simpanProfilLokal(
                         fullName = namaBaru,
