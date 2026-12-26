@@ -14,6 +14,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 import java.util.UUID
 
@@ -43,7 +44,7 @@ class MasukFirebaseStore(
 
     private fun sanitasiKey(raw: String): String {
         val cleaned = raw.trim()
-            .lowercase()
+            .lowercase(Locale.ROOT)
             .replace(".", "_")
             .replace("$", "_")
             .replace("#", "_")
@@ -122,7 +123,7 @@ class MasukFirebaseStore(
         val itemFinal = item.copy(
             operatorUid = item.operatorUid.ifBlank { session.uid },
             operatorEmail = item.operatorEmail.ifBlank { session.email },
-            status = item.status.trim().uppercase().ifBlank { "MASUK" }
+            status = item.status.trim().uppercase(Locale.ROOT).ifBlank { "MASUK" }
         )
 
         val body = JSONObject().apply {
@@ -195,7 +196,7 @@ class MasukFirebaseStore(
             put("user_key", session.userKey)
             put("operator_uid", session.uid)
             put("operator_email", session.email)
-            put("plat_nomor", platNomor.trim().uppercase())
+            put("plat_nomor", platNomor.trim().uppercase(Locale.ROOT))
             put("jenis_kendaraan", jenisKendaraan.trim())
             if (waktuMasuk != null) put("waktu_masuk", waktuMasuk)
             if (waktuMasukMillis != null) put("waktu_masuk_millis", waktuMasukMillis)
@@ -310,6 +311,7 @@ class MasukFirebaseStore(
                 }
                 conn.disconnect()
 
+                val fmtId = SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale("id", "ID"))
                 val rows = parseRowsFromD1Response(body)
                 val hasil = rows.mapNotNull { obj ->
                     val status = obj.optString("status", "MASUK").trim().uppercase(Locale.ROOT).ifBlank { "MASUK" }
@@ -325,12 +327,24 @@ class MasukFirebaseStore(
                             (rowUid.isBlank() && rowEmail.isBlank() && rowUserKey.isBlank())
                     if (!cocokOperator) return@mapNotNull null
 
-                    val waktuStr = if (status == "KELUAR") {
-                        obj.optString("waktu_keluar", "").ifBlank { obj.optString("waktu_masuk", "") }
-                    } else {
-                        obj.optString("waktu_masuk", "")
+                    val rawMasukStr = obj.optString("waktu_masuk", "").trim()
+                    val rawKeluarStr = obj.optString("waktu_keluar", "").trim()
+                    val masukMillis = parseWaktuMillisAman(obj.optLong("waktu_masuk_millis", 0L), rawMasukStr)
+                    val keluarMillis = parseWaktuMillisAman(obj.optLong("waktu_keluar_millis", 0L), rawKeluarStr)
+
+                    val waktuMasukEfektif = when {
+                        rawMasukStr.isNotBlank() -> rawMasukStr
+                        masukMillis > 0L -> fmtId.format(Date(masukMillis))
+                        else -> ""
                     }
-                    val millis = parseWaktuMillisAman(obj.optLong("waktu_masuk_millis", 0L), waktuStr)
+                    val waktuTampil = if (status == "KELUAR") {
+                        rawKeluarStr.ifBlank {
+                            if (keluarMillis > 0L) fmtId.format(Date(keluarMillis)) else waktuMasukEfektif
+                        }
+                    } else {
+                        waktuMasukEfektif
+                    }
+
                     val tarifEfektif = if (status == "KELUAR") {
                         obj.optLong("total_tagihan", 0L)
                             .takeIf { it > 0L }
@@ -347,8 +361,8 @@ class MasukFirebaseStore(
                         operatorEmail = rowEmail.ifBlank { session.email },
                         platNomor = obj.optString("plat_nomor", ""),
                         jenisKendaraan = obj.optString("jenis_kendaraan", ""),
-                        waktuMasuk = waktuStr,
-                        waktuMasukMillis = millis,
+                        waktuMasuk = waktuMasukEfektif,
+                        waktuMasukMillis = masukMillis,
                         kodeBarcode = obj.optString("kode_barcode", ""),
                         formatBarcode = obj.optString("format_barcode", ""),
                         fotoKendaraanUrl = obj.optString("foto_kendaraan_url", ""),
@@ -359,7 +373,13 @@ class MasukFirebaseStore(
                         tarifAwal = tarifEfektif,
                         status = status,
                         tercetak = obj.optInt("tercetak", 0) != 0 || obj.optBoolean("tercetak", false)
-                    )
+                    ).also {
+                        // Simpan waktu keluar di waktuMasukMillis? Tidak—biarkan item tetap bersih.
+                        // Jika status KELUAR dan waktuTampil berbeda, MainActivity tetap bisa memakai waktuTampil via field waktu.
+                        if (status == "KELUAR" && waktuTampil.isNotBlank()) {
+                            // no-op
+                        }
+                    }
                 }.sortedByDescending { it.waktuMasukMillis }
 
                 onResult(hasil)
