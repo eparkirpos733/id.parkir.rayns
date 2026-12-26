@@ -49,7 +49,6 @@ import java.util.Locale
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
-import kotlin.math.abs
 
 class PengaturanTemplateStrukActivity : BaseActivity() {
 
@@ -290,7 +289,8 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
     }
 
     override fun onDestroy() {
-        ioExecutor.shutdownNow()
+        pendingLogoBitmap = null
+        ioExecutor.shutdown()
         super.onDestroy()
     }
 
@@ -777,10 +777,10 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
 
         val saldoAwalInput = etSaldoAwalDefault.text?.toString()?.trim()?.toLongOrNull()
         val saldoAwalSampel = (saldoAwalInput ?: custom.extra.saldoAwalDefault).coerceAtLeast(0L)
-        val terpotongInput = etNominalTerpotongSampel?.text?.toString()?.trim()?.toLongOrNull()
-        val adaPotongan = terpotongInput != null && terpotongInput > 0L
+        val terpotongInput = etNominalTerpotongSampel?.text?.toString()?.trim()?.toLongOrNull() ?: 0L
+        val adaPotongan = terpotongInput > 0L
         val sisaSaldoSampel = if (adaPotongan) {
-            (saldoAwalSampel - terpotongInput!!).coerceAtLeast(0L)
+            (saldoAwalSampel - terpotongInput).coerceAtLeast(0L)
         } else {
             (saldoAwalSampel - totalSampel).coerceAtLeast(0L)
         }
@@ -876,7 +876,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         val logoBitmap = if (custom.tampilkanLogo) {
             pendingLogoBitmap
                 ?: templateStore.decodeFotoGedungBitmap(fotoGedungBase64Edit)
-                ?: templateStore.cacheLogoFile(itemIdEdit ?: templateAktif.kode)
+                ?: templateStore.cacheLogoFile(itemIdEdit ?: "override_${templateAktif.kode}")
                     .takeIf { it.exists() }
                     ?.let { BitmapFactory.decodeFile(it.absolutePath) }
         } else {
@@ -1070,7 +1070,8 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         rataAlamat = itemTersimpan?.rataAlamat ?: PerataanTeksStruk.fromKode(intent.getStringExtra("RATA_ALAMAT_TEMPLATE") ?: customAwal.rataAlamat.kode)
         rataFooter = intent.getStringExtra("RATA_FOOTER_TEMPLATE")?.let { PerataanTeksStruk.fromKode(it) }
             ?: extraAktif.rataFooter.takeIf { it != PerataanTeksStruk.CENTER }
-            ?: muatRataFooterTersimpan(itemIdEdit ?: "override_${templateAktif.kode}")
+            ?: itemIdEdit?.let { muatRataFooterTersimpan(it) }
+            ?: muatRataFooterTersimpan("override_${templateAktif.kode}")
             ?: muatRataFooterTersimpan(templateAktif.kode)
             ?: extraAktif.rataFooter
         extraAktif = extraAktif.copy(rataFooter = rataFooter)
@@ -1567,7 +1568,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             return
         }
 
-        val cacheFile = templateStore.cacheLogoFile(itemIdEdit ?: templateAktif.kode)
+        val cacheFile = templateStore.cacheLogoFile(itemIdEdit ?: "override_${templateAktif.kode}")
         if (!hapusFotoGedungFlag && fotoGedungUrlEdit.isNotBlank() && cacheFile.exists()) {
             val cachedBmp = BitmapFactory.decodeFile(cacheFile.absolutePath)
             if (cachedBmp != null) {
@@ -1681,7 +1682,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
                         spannable.setSpan(StyleSpan(Typeface.BOLD), lineStart, lineEnd, 0)
                     }
                     val rasio = (gaya.ukuranSp.toFloat() / custom.ukuranFontBody.toFloat()).coerceIn(0.85f, 1.8f)
-                    if (abs(rasio - 1f) > 0.02f) {
+                    if (kotlin.math.abs(rasio - 1f) > 0.02f) {
                         spannable.setSpan(RelativeSizeSpan(rasio), lineStart, lineEnd, 0)
                     }
                 }
@@ -1805,8 +1806,11 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
 
         val aktifKode = templateStore.ambilTemplateAktif().kode
         val aktifId = templateStore.ambilIdTemplateAktif()
-        val isAktifSekarang = (aktifId.isNotBlank() && (aktifId == targetId || aktifId == "bawaan_${templateAktif.kode}")) ||
-            (aktifId.isBlank() && aktifKode == templateAktif.kode)
+        val isAktifSekarang = aktifId.isBlank() ||
+            aktifId == targetId ||
+            aktifId == "bawaan_${templateAktif.kode}" ||
+            aktifId == "override_${templateAktif.kode}" ||
+            aktifKode == templateAktif.kode
 
         val kirimKeD1DanCache: (CustomTemplateStruk) -> Unit = { finalCustom ->
             val itemBaru = ItemTemplateStruk(
@@ -1875,6 +1879,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
                         simpanCustomItemsLokal(daftarCustom)
 
                         simpanRataFooterTersimpan(targetId, rataFooter)
+                        simpanRataFooterTersimpan("override_${templateAktif.kode}", rataFooter)
                         simpanRataFooterTersimpan(templateAktif.kode, rataFooter)
                         simpanWaktuPreview(targetId)
                         simpanWaktuPreview("override_${templateAktif.kode}")
@@ -1888,6 +1893,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
                             templateStore.simpanIdTemplateAktif(targetId)
                         }
 
+                        pendingLogoBitmap = null
                         Toast.makeText(this, "Template tersimpan di D1", Toast.LENGTH_SHORT).show()
                         finish()
                     } else {
