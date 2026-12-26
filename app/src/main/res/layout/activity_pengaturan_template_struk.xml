@@ -42,13 +42,9 @@
                 app:tabTextColor="#94A3B8">
 
                 <com.google.android.material.tabs.TabItem android:text="Identitas" />
-
                 <com.google.android.material.tabs.TabItem android:text="Logo" />
-
                 <com.google.android.material.tabs.TabItem android:text="Tampilan" />
-
                 <com.google.android.material.tabs.TabItem android:text="Kolom" />
-
                 <com.google.android.material.tabs.TabItem android:text="Preview" />
             </com.google.android.material.tabs.TabLayout>
         </com.google.android.material.appbar.AppBarLayout>
@@ -159,7 +155,6 @@
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <include layout="@layout/layout_form_template_lokasi" />
-
                     <include layout="@layout/layout_form_template_gate_tiket" />
                 </LinearLayout>
 
@@ -180,7 +175,6 @@
                         android:textStyle="bold" />
 
                     <include layout="@layout/layout_form_template_media" />
-
                     <include layout="@layout/layout_form_template_footer" />
                 </LinearLayout>
 
@@ -220,7 +214,7 @@
                         android:textStyle="bold" />
 
                     <include
-                        android:id="@+id/groupFormKolomTemplate"
+                        android:id="@+id/incFormKolomTemplate"
                         layout="@layout/layout_form_template_kolom" />
                 </LinearLayout>
 
