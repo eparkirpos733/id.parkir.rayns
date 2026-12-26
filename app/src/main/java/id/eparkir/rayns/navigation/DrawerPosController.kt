@@ -9,11 +9,13 @@ import android.widget.TextView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
+import androidx.drawerlayout.widget.DrawerLayout
 import id.eparkir.rayns.R
 
 class DrawerPosController(
     private val drawerRoot: View,
-    private val onMenuSelected: (String) -> Unit
+    private val onMenuSelected: (String) -> Unit,
+    private val onDrawerOpened: (() -> Unit)? = null
 ) {
 
     private val allMenuItems = listOf(
@@ -59,6 +61,14 @@ class DrawerPosController(
             insets
         }
         drawerRoot.post { ViewCompat.requestApplyInsets(drawerRoot) }
+
+        (drawerRoot.parent as? DrawerLayout)?.addDrawerListener(object : DrawerLayout.SimpleDrawerListener() {
+            override fun onDrawerOpened(drawerView: View) {
+                if (drawerView === drawerRoot) {
+                    onDrawerOpened?.invoke()
+                }
+            }
+        })
     }
 
     fun bind(activeMenuKey: String = "nav_dashboard") {
