@@ -54,6 +54,7 @@ import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -63,6 +64,7 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
     private enum class HalamanDetail { SATU_DETAIL, DUA_EDIT, TIGA_PREVIEW }
 
     private data class OpsiTemplateDetail(
+        val id: String,
         val labelTampilan: String,
         val jenisEnum: TemplateStrukKeluar,
         val custom: CustomTemplateStruk,
@@ -107,8 +109,8 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
     private var sisaSaldoDieditManual: Boolean = false
     private var tarifDieditManual: Boolean = false
 
-    private val fotoKeluarDownloadInFlight = AtomicBoolean(false)
-    private val qrisDownloadInFlight = AtomicBoolean(false)
+    private val fotoKeluarDownloadInFlight = ConcurrentHashMap<String, AtomicBoolean>()
+    private val qrisDownloadInFlight = ConcurrentHashMap<String, AtomicBoolean>()
 
     private var transaksiId: String = ""
     private var platNomor: String = ""
@@ -407,21 +409,25 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
                     bmpFromBase64 != null -> ivQris.setImageBitmap(bmpFromBase64)
                     bmpFromPayload != null -> ivQris.setImageBitmap(bmpFromPayload)
                     url.startsWith("http", ignoreCase = true) -> {
-                        if (!qrisDownloadInFlight.compareAndSet(false, true)) return@runOnUiThread
                         val cacheKey = (gateSnapshot.ifBlank { lokasiSnapshot }.ifBlank { "default" })
                             .replace(Regex("[^A-Za-z0-9_-]"), "_")
+                        val lock = qrisDownloadInFlight.computeIfAbsent(cacheKey) { AtomicBoolean(false) }
+                        if (!lock.compareAndSet(false, true)) return@runOnUiThread
                         val cacheFile = File(cacheDir, "qris_detail_$cacheKey.jpg")
                         Thread {
-                            val ok = FotoStorageClient.downloadKeFile(url, cacheFile)
-                            val downloaded = if (ok && cacheFile.exists()) {
-                                BitmapFactory.decodeFile(cacheFile.absolutePath)
-                            } else {
-                                cariFileCacheQrisLokal()
-                            }
-                            qrisDownloadInFlight.set(false)
-                            runOnUiThread {
-                                if (isFinishing || isDestroyed) return@runOnUiThread
-                                ivQris.setImageBitmap(downloaded ?: buatBitmapPlaceholderQris("Gagal muat URL QRIS"))
+                            try {
+                                val ok = FotoStorageClient.downloadKeFile(url, cacheFile)
+                                val downloaded = if (ok && cacheFile.exists()) {
+                                    BitmapFactory.decodeFile(cacheFile.absolutePath)
+                                } else {
+                                    cariFileCacheQrisLokal()
+                                }
+                                runOnUiThread {
+                                    if (isFinishing || isDestroyed) return@runOnUiThread
+                                    ivQris.setImageBitmap(downloaded ?: buatBitmapPlaceholderQris("Gagal muat URL QRIS"))
+                                }
+                            } finally {
+                                lock.set(false)
                             }
                         }.start()
                     }
@@ -434,8 +440,8 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
         }.start()
     }
 
-    private fun fileCacheFotoKeluar(): File {
-        val key = transaksiId.ifBlank { fotoKeluarUrl.hashCode().toString() }
+    private fun fileCacheFotoKeluar(url: String = fotoKeluarUrl): File {
+        val key = transaksiId.ifBlank { url.hashCode().toString() }
             .replace(Regex("[^A-Za-z0-9_-]"), "_")
         return File(cacheDir, "foto_keluar_$key.jpg")
     }
@@ -446,24 +452,29 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
             onLoaded(null)
             return
         }
-        val cacheFile = fileCacheFotoKeluar()
+        val cacheFile = fileCacheFotoKeluar(bersih)
         if (cacheFile.exists() && cacheFile.length() > 0L) {
             BitmapFactory.decodeFile(cacheFile.absolutePath)?.let {
                 onLoaded(it)
                 return
             }
         }
-        if (!fotoKeluarDownloadInFlight.compareAndSet(false, true)) return
+        val lockKey = "${transaksiId}_${bersih.hashCode()}"
+        val lock = fotoKeluarDownloadInFlight.computeIfAbsent(lockKey) { AtomicBoolean(false) }
+        if (!lock.compareAndSet(false, true)) return
         Thread {
-            var bmp: Bitmap? = null
-            if (FotoStorageClient.downloadKeFile(bersih, cacheFile)) {
-                bmp = BitmapFactory.decodeFile(cacheFile.absolutePath)
-            } else if (cacheFile.exists()) {
-                bmp = BitmapFactory.decodeFile(cacheFile.absolutePath)
-            }
-            fotoKeluarDownloadInFlight.set(false)
-            runOnUiThread {
-                if (!isFinishing && !isDestroyed) onLoaded(bmp)
+            try {
+                var bmp: Bitmap? = null
+                if (FotoStorageClient.downloadKeFile(bersih, cacheFile)) {
+                    bmp = BitmapFactory.decodeFile(cacheFile.absolutePath)
+                } else if (cacheFile.exists()) {
+                    bmp = BitmapFactory.decodeFile(cacheFile.absolutePath)
+                }
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed) onLoaded(bmp)
+                }
+            } finally {
+                lock.set(false)
             }
         }.start()
     }
@@ -844,6 +855,7 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
                 )
                 hasil.add(
                     OpsiTemplateDetail(
+                        id = id,
                         labelTampilan = item.namaTemplate,
                         jenisEnum = jenis,
                         custom = item.toCustomTemplateStruk(),
@@ -861,6 +873,7 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
                     ?: PerataanTeksStruk.CENTER
                 hasil.add(
                     OpsiTemplateDetail(
+                        id = "bawaan_${enumTpl.kode}",
                         labelTampilan = enumTpl.labelTampilan,
                         jenisEnum = enumTpl,
                         custom = templateStore.ambilCustomTemplate(enumTpl),
@@ -905,7 +918,7 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
         binding.actvTemplateKeluarDetail.setOnItemClickListener { _, _, position, _ ->
             val dipilih = daftarOpsiTemplate.getOrElse(position) {
                 val aktif = templateStore.ambilTemplateAktif()
-                OpsiTemplateDetail(aktif.labelTampilan, aktif, templateStore.ambilCustomTemplate(aktif))
+                OpsiTemplateDetail("bawaan_${aktif.kode}", aktif.labelTampilan, aktif, templateStore.ambilCustomTemplate(aktif))
             }
             opsiTemplateTerpilih = dipilih
             templateTerpilih = dipilih.jenisEnum
@@ -926,6 +939,7 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
             }?.let { return it }
         }
         return opsiTemplateTerpilih ?: OpsiTemplateDetail(
+            "bawaan_${templateTerpilih.kode}",
             templateTerpilih.labelTampilan,
             templateTerpilih,
             templateStore.ambilCustomTemplate(templateTerpilih)
@@ -1228,7 +1242,8 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
                 fallbackTarif = tarifInputManual
             ).first
         }
-        templateTerpilih = ambilTemplateAktifPilihan()
+        val opsiDipakai = ambilOpsiTemplateTerpilih()
+        templateTerpilih = opsiDipakai.jenisEnum
         val detailBayar = susunDetailPembayaran(tarifBaru)
 
         platNomor = platBaru
@@ -1247,12 +1262,13 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
                 .trim()
                 .replace(Regex("[^A-Za-z0-9_-]"), "_")
                 .ifBlank { "default" }
+            val kodeTiketEfektif = store.ambilKodeBarcode(transaksiId).ifBlank { transaksiId }
 
             val updateMap = mutableMapOf<String, Any>(
                 "lokasiKey" to lokasiKey,
                 "kodeGate" to kodeGate,
                 "namaLokasi" to namaLokasi,
-                "kodeTiket" to transaksiId,
+                "kodeTiket" to kodeTiketEfektif,
                 "platNomor" to platBaru,
                 "jenisKendaraan" to jenisBaru,
                 "durasiTeks" to durasiTeks,
@@ -1261,6 +1277,8 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
                 "totalBiaya" to tarifBaru,
                 "status" to "KELUAR",
                 "templateStruk" to templateTerpilih.name,
+                "templateKode" to templateTerpilih.kode,
+                "templateId" to opsiDipakai.id,
                 "metodePembayaran" to detailBayar.metode.name,
                 "uangDiterima" to (detailBayar.uangDiterima ?: tarifBaru),
                 "kembalian" to detailBayar.kembalian,
@@ -1269,7 +1287,8 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
                 "saldoAwal" to detailBayar.saldoAwal,
                 "saldoTersisa" to detailBayar.saldoTersisa,
                 "operatorUid" to session.uid,
-                "operatorEmail" to session.email.orEmpty()
+                "operatorEmail" to session.email.orEmpty(),
+                "namaOperator" to session.email?.substringBefore("@")?.uppercase(Locale.ROOT).orEmpty()
             )
             if (fotoKeluarUrl.isNotBlank()) {
                 updateMap["fotoKeluarUrl"] = fotoKeluarUrl
@@ -1289,11 +1308,14 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
                     updateMap["waktuKeluarMillis"] = it
                 }
             }
-            store.perbaruiTransaksi(transaksiId, updateMap) {
+            store.perbaruiTransaksiDenganHasil(transaksiId, updateMap) { ok, err ->
                 runOnUiThread {
                     if (!isFinishing && !isDestroyed) {
-                        binding.tvStatusDetailKeluar.text =
+                        binding.tvStatusDetailKeluar.text = if (ok) {
                             "Status: Tersinkron ke D1 ($platBaru • ${formatRupiah(tarifBaru)})."
+                        } else {
+                            "Status: Gagal sinkron D1 (${err.ifBlank { "error" }})."
+                        }
                     }
                 }
             }
