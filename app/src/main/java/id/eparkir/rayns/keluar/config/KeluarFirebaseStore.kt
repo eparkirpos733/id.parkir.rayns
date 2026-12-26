@@ -436,7 +436,7 @@ class KeluarFirebaseStore(
         val hasil = mutableListOf<TiketParkir>()
         try {
             val root = JSONObject(rawJson)
-            val arr = root.optJSONArray("entries") ?: return hasil
+            val arr = root.optJSONArray("entries") ?: root.optJSONArray("transactions") ?: return hasil
             for (i in 0 until arr.length()) {
                 val obj = arr.optJSONObject(i) ?: continue
                 val id = obj.optString("id").trim()
@@ -446,13 +446,13 @@ class KeluarFirebaseStore(
                 val jenis = obj.optString("jenis_kendaraan").trim().ifBlank { "MOTOR" }
                 val waktuMillis = obj.optLong("waktu_masuk_millis", 0L).takeIf { it > 0L }
                     ?: parseWaktuMillisAman(obj.optString("waktu_masuk"))
-                val tarif = obj.optLong("tarif_awal", 0L)
+                val tarif = obj.optLong("tarif_awal", obj.optLong("total_tagihan", 0L))
                 val status = obj.optString("status").trim().ifBlank { StatusTiket.MASUK.name }
                 val tercetak = obj.optInt("tercetak", 0) != 0
 
                 if (id.isNotBlank()) {
-                    kodeBarcodeById[id] = obj.optString("kode_barcode").trim()
-                    kodeGateById[id] = obj.optString("kode_gate").trim()
+                    kodeBarcodeById[id] = obj.optString("kode_barcode", obj.optString("kode_tiket")).trim()
+                    kodeGateById[id] = obj.optString("kode_gate", obj.optString("gate_keluar")).trim()
                     namaLokasiById[id] = obj.optString("nama_lokasi").trim()
                     val fotoKeluar = obj.optString("foto_keluar_url").trim()
                     if (fotoKeluar.isNotBlank()) {
