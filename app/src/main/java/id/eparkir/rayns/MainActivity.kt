@@ -1,6 +1,7 @@
 package id.eparkir.rayns
 
 import android.Manifest
+import android.app.Activity
 import android.app.PendingIntent
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -49,6 +50,7 @@ import id.eparkir.rayns.perangkat.PerangkatPosPrinterActivity
 import id.eparkir.rayns.storage.FotoStorageClient
 import id.eparkir.rayns.tarif.MasterTarifActivity
 import id.eparkir.rayns.template.DaftarTemplateStrukActivity
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
@@ -117,7 +119,7 @@ class MainActivity : BaseActivity() {
     private val pollRunnable = object : Runnable {
         override fun run() {
             if (!isFinishing && !isDestroyed) {
-                muatDataKendaraanDariD1(forceRefresh = true)
+                muatDataKendaraanDariD1(forceRefresh = false)
                 mainHandler.postDelayed(this, 15_000L)
             }
         }
@@ -133,6 +135,61 @@ class MainActivity : BaseActivity() {
     private val cameraPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { _ -> mintaIzinUsbJikaTerpasang() }
+
+    private val detailKeluarLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode != Activity.RESULT_OK) return@registerForActivityResult
+        val data = result.data ?: return@registerForActivityResult
+        val dihapus = data.getBooleanExtra("DIHAPUS", false)
+        val idEdit = data.getStringExtra("TRANSAKSI_ID").orEmpty().trim()
+        val platEdit = data.getStringExtra("PLAT_NOMOR").orEmpty().trim()
+
+        if (dihapus) {
+            daftarKeluar.removeAll {
+                (idEdit.isNotBlank() && it.id == idEdit) ||
+                    (platEdit.isNotBlank() && it.platNomor.equals(platEdit, ignoreCase = true))
+            }
+            pendingKeluarIds = pendingKeluarIds - idEdit
+            pendingKeluarPlats = pendingKeluarPlats - platEdit.uppercase(Locale.ROOT)
+            simpanCacheKeluarLokal()
+            masukShiftCount = daftarMasuk.size + daftarKeluar.size
+            pendapatanShift = daftarKeluar.sumOf { it.tarif }
+            perbaruiTampilanMetrik()
+            renderDaftarKeluar()
+            return@registerForActivityResult
+        }
+
+        if (idEdit.isNotBlank() || platEdit.isNotBlank()) {
+            skipD1OverwriteUntilMs = System.currentTimeMillis() + 15_000L
+            if (idEdit.isNotBlank()) pendingKeluarIds = pendingKeluarIds + idEdit
+            if (platEdit.isNotBlank()) pendingKeluarPlats = pendingKeluarPlats + platEdit.uppercase(Locale.ROOT)
+
+            val tarifBaru = data.getLongExtra("TARIF_PARKIR", -1L)
+            val waktuKeluarBaru = data.getStringExtra("WAKTU_KELUAR").orEmpty().trim()
+            val waktuMasukBaru = data.getStringExtra("WAKTU_MASUK").orEmpty().trim()
+            val jenisBaru = data.getStringExtra("JENIS_KENDARAAN").orEmpty().trim()
+
+            val idx = daftarKeluar.indexOfFirst {
+                (idEdit.isNotBlank() && it.id == idEdit) ||
+                    (platEdit.isNotBlank() && it.platNomor.equals(platEdit, ignoreCase = true))
+            }
+            if (idx >= 0) {
+                val lama = daftarKeluar[idx]
+                daftarKeluar[idx] = lama.copy(
+                    platNomor = platEdit.ifBlank { lama.platNomor },
+                    jenisKendaraan = jenisBaru.ifBlank { lama.jenisKendaraan },
+                    waktu = waktuKeluarBaru.ifBlank { lama.waktu },
+                    waktuMasuk = waktuMasukBaru.ifBlank { lama.waktuMasuk },
+                    tarif = if (tarifBaru >= 0L) tarifBaru else lama.tarif
+                )
+                simpanCacheKeluarLokal()
+                pendapatanShift = daftarKeluar.sumOf { it.tarif }
+                perbaruiTampilanMetrik()
+                renderDaftarKeluar()
+            }
+        }
+    }
 
     private val profilOperatorLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -192,6 +249,7 @@ class MainActivity : BaseActivity() {
             setupDrawer()
             setupFilterButtons()
             setupOperatorHeader()
+            muatCacheKeluarLokal()
             terapkanModeTampilan(ModeTampilan.SEMUA)
             perbaruiTampilanMetrik()
             renderDaftarMasuk()
@@ -212,6 +270,73 @@ class MainActivity : BaseActivity() {
             }
         } catch (e: Throwable) {
             catatDanTampilkanError("onCreate", e)
+        }
+    }
+
+    private fun cacheKeyOperator(): String {
+        val uid = authManager?.uidAktif().orEmpty().trim()
+        val email = authManager?.emailAktif().orEmpty().trim().lowercase(Locale.ROOT)
+        return (uid.ifBlank { email }.ifBlank { "default" }).replace(Regex("[^A-Za-z0-9_-]"), "_")
+    }
+
+    private fun simpanCacheKeluarLokal() {
+        runCatching {
+            val arr = JSONArray()
+            daftarKeluar.forEach { item ->
+                arr.put(JSONObject().apply {
+                    put("id", item.id)
+                    put("platNomor", item.platNomor)
+                    put("jenisKendaraan", item.jenisKendaraan)
+                    put("waktu", item.waktu)
+                    put("waktuMasuk", item.waktuMasuk)
+                    put("kodeBarcode", item.kodeBarcode)
+                    put("fotoKeluarUrl", item.fotoKeluarUrl)
+                    put("gate", item.gate)
+                    put("namaLokasi", item.namaLokasi)
+                    put("tarif", item.tarif)
+                    put("status", item.status)
+                })
+            }
+            getSharedPreferences("eparkir_keluar_cache", MODE_PRIVATE)
+                .edit()
+                .putString("items_${cacheKeyOperator()}", arr.toString())
+                .apply()
+        }
+    }
+
+    private fun muatCacheKeluarLokal() {
+        runCatching {
+            val raw = getSharedPreferences("eparkir_keluar_cache", MODE_PRIVATE)
+                .getString("items_${cacheKeyOperator()}", "[]").orEmpty()
+            val arr = JSONArray(raw)
+            if (arr.length() == 0) return
+            val loaded = mutableListOf<KendaraanLogItem>()
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val id = obj.optString("id").trim()
+                val plat = obj.optString("platNomor").trim()
+                if (id.isBlank() && plat.isBlank()) continue
+                loaded.add(
+                    KendaraanLogItem(
+                        id = id,
+                        platNomor = plat,
+                        jenisKendaraan = obj.optString("jenisKendaraan"),
+                        waktu = obj.optString("waktu"),
+                        waktuMasuk = obj.optString("waktuMasuk"),
+                        kodeBarcode = obj.optString("kodeBarcode"),
+                        fotoKeluarUrl = obj.optString("fotoKeluarUrl"),
+                        gate = obj.optString("gate"),
+                        namaLokasi = obj.optString("namaLokasi"),
+                        tarif = obj.optLong("tarif", 0L),
+                        status = "KELUAR"
+                    )
+                )
+            }
+            if (loaded.isNotEmpty() && daftarKeluar.isEmpty()) {
+                daftarKeluar.addAll(loaded)
+                pendapatanShift = daftarKeluar.sumOf { it.tarif }
+                masukShiftCount = daftarMasuk.size + daftarKeluar.size
+            }
         }
     }
 
@@ -239,7 +364,7 @@ class MainActivity : BaseActivity() {
         val platKeluar = src?.getStringExtra("KELUAR_BERHASIL_PLAT").orEmpty().trim()
         if (idKeluar.isBlank() && platKeluar.isBlank()) return
 
-        skipD1OverwriteUntilMs = System.currentTimeMillis() + 5_000L
+        skipD1OverwriteUntilMs = System.currentTimeMillis() + 15_000L
         if (idKeluar.isNotBlank()) pendingKeluarIds = pendingKeluarIds + idKeluar
         if (platKeluar.isNotBlank()) pendingKeluarPlats = pendingKeluarPlats + platKeluar.uppercase(Locale.ROOT)
 
@@ -271,6 +396,7 @@ class MainActivity : BaseActivity() {
                     (it.platNomor.equals(itemKeluar.platNomor, ignoreCase = true) && it.platNomor.isNotBlank())
             }
             daftarKeluar.add(0, itemKeluar)
+            simpanCacheKeluarLokal()
         }
 
         kendaraanAktifCount = daftarMasuk.size
@@ -294,8 +420,11 @@ class MainActivity : BaseActivity() {
                 finish()
                 return
             }
+            muatCacheKeluarLokal()
+            perbaruiTampilanMetrik()
+            renderDaftarKeluar()
             muatInfoProfilOperator(fetchD1 = true)
-            muatDataKendaraanDariD1(forceRefresh = true)
+            muatDataKendaraanDariD1(forceRefresh = false)
             mainHandler.removeCallbacks(pollRunnable)
             mainHandler.postDelayed(pollRunnable, 15_000L)
         } catch (e: Throwable) {
@@ -670,9 +799,14 @@ class MainActivity : BaseActivity() {
                         }
 
                         val listKeluarBaru = mapKeluar.values.toList()
-                        if (listKeluarBaru.isNotEmpty() || !lindungiPending) {
+                        if (listKeluarBaru.isNotEmpty() || (!lindungiPending && daftarKeluar.isEmpty())) {
                             daftarKeluar.clear()
                             daftarKeluar.addAll(listKeluarBaru)
+                            pendapatanShift = daftarKeluar.sumOf { it.tarif }
+                            simpanCacheKeluarLokal()
+                        } else if (listKeluarBaru.isEmpty() && daftarKeluar.isNotEmpty() && !lindungiPending) {
+                            // Pertahankan cache lokal bila D1 mengembalikan kosong tak terduga;
+                            // hapus hanya via aksi Hapus eksplisit di DetailKendaraanKeluarActivity.
                             pendapatanShift = daftarKeluar.sumOf { it.tarif }
                         }
                     }
@@ -793,7 +927,7 @@ class MainActivity : BaseActivity() {
                 setOnClickListener {
                     if (isFinishing || isDestroyed || item.id.isBlank()) return@setOnClickListener
                     runCatching {
-                        startActivity(Intent(this@MainActivity, DetailKendaraanKeluarActivity::class.java).apply {
+                        detailKeluarLauncher.launch(Intent(this@MainActivity, DetailKendaraanKeluarActivity::class.java).apply {
                             putExtra("TRANSAKSI_ID", item.id)
                             putExtra("PLAT_NOMOR", item.platNomor)
                             putExtra("JENIS_KENDARAAN", item.jenisKendaraan)
