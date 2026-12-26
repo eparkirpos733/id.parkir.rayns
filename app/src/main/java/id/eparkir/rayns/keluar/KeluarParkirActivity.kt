@@ -5,6 +5,7 @@ import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -113,6 +114,7 @@ class KeluarParkirActivity : AppCompatActivity() {
     private var alamatLokasiAktif: String = ""
 
     private var sedangDiHalamanDua: Boolean = false
+    private var sedangDiPreviewCetak: Boolean = false
     private var sedangMemperbaruiJamManual: Boolean = false
     private var sedangMemperbaruiPreview: Boolean = false
     private var sedangMenghitungSaldoKartu: Boolean = false
@@ -257,14 +259,17 @@ class KeluarParkirActivity : AppCompatActivity() {
                 subtitle = "Hitung durasi, tarif & cetak struk",
                 badgeText = "CHECK-OUT",
                 isBackNavigation = true,
-                onNavClick = { if (sedangDiHalamanDua) tampilkanHalamanSatu() else finish() }
+                onNavClick = { tanganiNavigasiKembali() }
             )
         }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (sedangDiHalamanDua) tampilkanHalamanSatu()
-                else {
+                if (sedangDiHalamanDua && sedangDiPreviewCetak) {
+                    tampilkanLangkahHitungBayar()
+                } else if (sedangDiHalamanDua) {
+                    tampilkanHalamanSatu()
+                } else {
                     isEnabled = false
                     onBackPressedDispatcher.onBackPressed()
                 }
@@ -274,6 +279,7 @@ class KeluarParkirActivity : AppCompatActivity() {
         binding.btnKonfirmasiKeluar.isEnabled = false
         tampilkanHalamanSatu()
 
+        setupNavigasiLangkahHalamanDua()
         setupDropdownTemplateDanBayar()
         setupInputJamKeluarDanPembayaran()
         setupPreviewStrukEdit()
@@ -290,6 +296,61 @@ class KeluarParkirActivity : AppCompatActivity() {
         ringkasanAktif?.let { muatUlangPreviewStruk(it, paksaTimpaManual = true) }
         sinkronkanTemplateDariD1(paksa = true)
         siapkanKoneksiBluetoothOtomatis()
+    }
+
+    private fun tanganiNavigasiKembali() {
+        when {
+            sedangDiHalamanDua && sedangDiPreviewCetak -> tampilkanLangkahHitungBayar()
+            sedangDiHalamanDua -> tampilkanHalamanSatu()
+            else -> finish()
+        }
+    }
+
+    private fun setupNavigasiLangkahHalamanDua() {
+        binding.tabHitungBayar.setOnClickListener { tampilkanLangkahHitungBayar() }
+        binding.tabPreviewCetak.setOnClickListener {
+            ringkasanAktif?.let { muatUlangPreviewStruk(it, paksaTimpaManual = false) }
+            tampilkanLangkahPreviewCetak()
+        }
+        binding.btnLanjutPreviewStruk.setOnClickListener {
+            ringkasanAktif?.let { muatUlangPreviewStruk(it, paksaTimpaManual = false) }
+            tampilkanLangkahPreviewCetak()
+        }
+        binding.btnKembaliKeBayar.setOnClickListener { tampilkanLangkahHitungBayar() }
+    }
+
+    private fun tampilkanLangkahHitungBayar() {
+        sedangDiPreviewCetak = false
+        binding.layoutStepHitungBayar.visibility = View.VISIBLE
+        binding.layoutStepPreviewCetak.visibility = View.GONE
+        binding.tvIndikatorLangkahKeluar.text = "HALAMAN 1 DARI 2 • PEMBAYARAN"
+        binding.tvTabHitungBayar.setTextColor(0xFF38BDF8.toInt())
+        binding.indikatorTabHitungBayar.setBackgroundColor(0xFF0284C7.toInt())
+        binding.tvTabPreviewCetak.setTextColor(0xFF94A3B8.toInt())
+        binding.indikatorTabPreviewCetak.setBackgroundColor(Color.TRANSPARENT)
+        binding.scrollKontenKeluar.post { binding.scrollKontenKeluar.smoothScrollTo(0, 0) }
+    }
+
+    private fun tampilkanLangkahPreviewCetak() {
+        sedangDiPreviewCetak = true
+        binding.layoutStepHitungBayar.visibility = View.GONE
+        binding.layoutStepPreviewCetak.visibility = View.VISIBLE
+        binding.tvIndikatorLangkahKeluar.text = "HALAMAN 2 DARI 2 • PREVIEW & CETAK STRUK"
+        binding.tvTabHitungBayar.setTextColor(0xFF94A3B8.toInt())
+        binding.indikatorTabHitungBayar.setBackgroundColor(Color.TRANSPARENT)
+        binding.tvTabPreviewCetak.setTextColor(0xFF38BDF8.toInt())
+        binding.indikatorTabPreviewCetak.setBackgroundColor(0xFF0284C7.toInt())
+        perbaruiInfoLebarKertasTemplate(ambilOpsiTemplateTerpilih())
+        binding.scrollKontenKeluar.post { binding.scrollKontenKeluar.smoothScrollTo(0, 0) }
+    }
+
+    private fun perbaruiInfoLebarKertasTemplate(opsi: OpsiTemplateDropdown) {
+        val lebarMm = when (opsi.custom.extra.lebarKertasMm) {
+            58 -> 58
+            80 -> 80
+            else -> printerConfigStore.muat().lebarKertasMm.takeIf { it > 0 } ?: 58
+        }
+        binding.tvLebarKertasTemplate.text = "Lebar Kertas: ${lebarMm}mm Thermal"
     }
 
     private fun sinkronkanTemplateDariD1(paksa: Boolean) {
@@ -453,6 +514,7 @@ class KeluarParkirActivity : AppCompatActivity() {
 
     private fun tampilkanHalamanSatu() {
         sedangDiHalamanDua = false
+        sedangDiPreviewCetak = false
         binding.layoutHalamanSatuKeluar.visibility = View.VISIBLE
         binding.layoutHalamanDuaKeluar.visibility = View.GONE
         binding.scrollKontenKeluar.post { binding.scrollKontenKeluar.smoothScrollTo(0, 0) }
@@ -462,7 +524,7 @@ class KeluarParkirActivity : AppCompatActivity() {
         sedangDiHalamanDua = true
         binding.layoutHalamanSatuKeluar.visibility = View.GONE
         binding.layoutHalamanDuaKeluar.visibility = View.VISIBLE
-        binding.scrollKontenKeluar.post { binding.scrollKontenKeluar.smoothScrollTo(0, 0) }
+        tampilkanLangkahHitungBayar()
     }
 
     private fun perbaruiStatusHalamanAktif(teks: String) {
@@ -800,6 +862,7 @@ class KeluarParkirActivity : AppCompatActivity() {
     }
 
     private fun perbaruiPreviewLogoStruk(opsi: OpsiTemplateDropdown) {
+        perbaruiInfoLebarKertasTemplate(opsi)
         val custom = opsi.custom
         if (!custom.tampilkanLogo) {
             binding.ivPreviewLogoStrukKeluar.setImageDrawable(null)
@@ -1430,6 +1493,7 @@ class KeluarParkirActivity : AppCompatActivity() {
             if (metodeDipilih == MetodePembayaranKeluar.TUNAI) {
                 val uangDiterima = binding.etUangDiterimaKeluar.text?.toString()?.trim()?.toLongOrNull() ?: 0L
                 if (uangDiterima < data.totalBiaya) {
+                    tampilkanLangkahHitungBayar()
                     binding.tvStatusKeluar.text =
                         "Status: Uang tunai kurang dari tagihan (Rp ${rupiahFmt.format(data.totalBiaya)})."
                     return@setOnClickListener
@@ -1439,6 +1503,7 @@ class KeluarParkirActivity : AppCompatActivity() {
                 val saldoAwal = binding.etSaldoAwalKeluar.text?.toString()?.replace(Regex("[^0-9]"), "")?.toLongOrNull() ?: 0L
                 val bayarKartu = binding.etBayarKartuKeluar.text?.toString()?.replace(Regex("[^0-9]"), "")?.toLongOrNull() ?: data.totalBiaya
                 if (saldoAwal < bayarKartu) {
+                    tampilkanLangkahHitungBayar()
                     binding.tvStatusKeluar.text =
                         "Status: Saldo kartu kurang (Rp ${rupiahFmt.format(saldoAwal)} < Rp ${rupiahFmt.format(bayarKartu)})."
                     return@setOnClickListener
@@ -1554,6 +1619,7 @@ class KeluarParkirActivity : AppCompatActivity() {
                             binding.etPlatKeluar.text?.clear()
                             binding.containerBingkaiPlatKeluar.visibility = View.GONE
                             bersihkanBitmapFotoPlatKeluar()
+                            tampilkanLangkahPreviewCetak()
                             binding.tvStatusKeluar.text =
                                 "Status: Kendaraan ${hasil.tiket.platNomor} keluar (Rp ${rupiahFmt.format(hasil.totalBiaya)}). Mengirim ke printer..."
 
@@ -1798,6 +1864,7 @@ class KeluarParkirActivity : AppCompatActivity() {
     }
 
     private fun tampilkanRingkasan(ringkasan: RingkasanKeluar) {
+        binding.tvBadgeDurasiKeluar.text = "Durasi: ${ringkasan.durasiJam} Jam"
         binding.tvRingkasanKeluar.text = """
             Plat Nomor     : ${ringkasan.tiket.platNomor}
             Jenis Kendaraan: ${ringkasan.tiket.jenisKendaraan}
