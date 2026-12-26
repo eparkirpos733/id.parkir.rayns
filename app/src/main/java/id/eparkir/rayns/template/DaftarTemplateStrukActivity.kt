@@ -125,7 +125,10 @@ class DaftarTemplateStrukActivity : BaseActivity() {
                         alamatGedung = obj.optString("alamatGedung"),
                         kodeGate = obj.optString("kodeGate").ifBlank { jenis.kodeGateDefault },
                         labelTiket = obj.optString("labelTiket").ifBlank { jenis.labelTiketDefault },
-                        prefixTiket = obj.optString("prefixTiket").ifBlank { jenis.prefixTiketDefault },
+                        prefixTiket = templateStore.normalisasiPrefixTiket(
+                            obj.optString("prefixTiket"),
+                            jenis.prefixTiketDefault
+                        ),
                         modeGenerateTiket = templateStore.normalisasiModeTiket(
                             obj.optString("modeGenerateTiket").ifBlank { jenis.modeTiketDefault }
                         ),
@@ -141,6 +144,7 @@ class DaftarTemplateStrukActivity : BaseActivity() {
                         tampilkanGaris = obj.optBoolean("tampilkanGaris", CustomTemplateStruk.defaultTampilkanGaris(jenis)),
                         footer = obj.optString("footer"),
                         isDefaultItem = obj.optBoolean("isDefaultItem", false),
+                        aktifDiDaftar = obj.optBoolean("aktifDiDaftar", true),
                         rataJudul = PerataanTeksStruk.fromKode(obj.optString("rataJudul")),
                         rataLabelLokasi = PerataanTeksStruk.fromKode(obj.optString("rataLabelLokasi")),
                         rataSubJudul = PerataanTeksStruk.fromKode(obj.optString("rataSubJudul", PerataanTeksStruk.LEFT.kode)),
@@ -159,45 +163,6 @@ class DaftarTemplateStrukActivity : BaseActivity() {
         val aktifId = templateStore.ambilIdTemplateAktif(userScopeKey)
         val listPrefs = prefsList()
 
-        val baseItems = TemplateStrukKeluar.entries.map { enumVal ->
-            val itemId = "bawaan_${enumVal.kode}"
-            val custom = templateStore.ambilCustomTemplate(enumVal, userScopeKey)
-            val extra = templateStore.ambilExtraTemplate(itemId, userScopeKey).takeIf {
-                listPrefs.contains("extra_present_$itemId") || custom.extra != ExtraTemplateConfig()
-            } ?: custom.extra
-
-            ItemTemplateStruk(
-                id = itemId,
-                namaTemplate = enumVal.labelTampilan,
-                jenisTemplate = enumVal,
-                judul = custom.judul,
-                labelLokasi = custom.labelLokasi,
-                subJudulDokumen = custom.subJudulDokumen,
-                alamatGedung = custom.alamatGedung,
-                kodeGate = custom.kodeGate,
-                labelTiket = custom.labelTiket,
-                prefixTiket = custom.prefixTiket,
-                modeGenerateTiket = custom.modeGenerateTiket,
-                catatanTambahan = custom.catatanTambahan,
-                fotoGedungBase64 = custom.fotoGedungBase64,
-                fotoGedungUrl = custom.fotoGedungUrl,
-                fotoGedungFileId = custom.fotoGedungFileId,
-                tampilkanLogo = custom.tampilkanLogo,
-                ukuranFontHeader = custom.ukuranFontHeader,
-                ukuranFontBody = custom.ukuranFontBody,
-                tebalHeader = custom.tebalHeader,
-                tebalBody = custom.tebalBody,
-                tampilkanGaris = custom.tampilkanGaris,
-                footer = custom.footer,
-                isDefaultItem = enumVal.kode == aktifKode && aktifId.isBlank(),
-                rataJudul = custom.rataJudul,
-                rataLabelLokasi = custom.rataLabelLokasi,
-                rataSubJudul = custom.rataSubJudul,
-                rataAlamat = custom.rataAlamat,
-                extra = extra
-            )
-        }.toMutableList()
-
         val overrideByJenis = mutableMapOf<TemplateStrukKeluar, ItemTemplateStruk>()
         val extraCustomItems = mutableListOf<ItemTemplateStruk>()
 
@@ -209,17 +174,56 @@ class DaftarTemplateStrukActivity : BaseActivity() {
             }
         }
 
-        val mergedItems = baseItems.map { item ->
-            overrideByJenis[item.jenisTemplate]?.copy(id = item.id) ?: item
-        }.toMutableList()
-        mergedItems.addAll(extraCustomItems)
+        val baseItems = TemplateStrukKeluar.entries.map { enumVal ->
+            val itemId = "bawaan_${enumVal.kode}"
+            val overrideItem = overrideByJenis[enumVal]
+            val custom = templateStore.ambilCustomTemplate(enumVal, userScopeKey)
+            val extra = when {
+                overrideItem != null -> overrideItem.extra
+                listPrefs.contains("extra_present_$itemId") -> templateStore.ambilExtraTemplate(itemId, userScopeKey)
+                else -> custom.extra
+            }
 
-        val normalized = mergedItems.map { item ->
+            val base = ItemTemplateStruk(
+                id = itemId,
+                namaTemplate = overrideItem?.namaTemplate ?: enumVal.labelTampilan,
+                jenisTemplate = enumVal,
+                judul = overrideItem?.judul ?: custom.judul,
+                labelLokasi = overrideItem?.labelLokasi ?: custom.labelLokasi,
+                subJudulDokumen = overrideItem?.subJudulDokumen ?: custom.subJudulDokumen,
+                alamatGedung = overrideItem?.alamatGedung ?: custom.alamatGedung,
+                kodeGate = overrideItem?.kodeGate ?: custom.kodeGate,
+                labelTiket = overrideItem?.labelTiket ?: custom.labelTiket,
+                prefixTiket = overrideItem?.prefixTiket ?: custom.prefixTiket,
+                modeGenerateTiket = overrideItem?.modeGenerateTiket ?: custom.modeGenerateTiket,
+                catatanTambahan = overrideItem?.catatanTambahan ?: custom.catatanTambahan,
+                fotoGedungBase64 = overrideItem?.fotoGedungBase64 ?: custom.fotoGedungBase64,
+                fotoGedungUrl = overrideItem?.fotoGedungUrl ?: custom.fotoGedungUrl,
+                fotoGedungFileId = overrideItem?.fotoGedungFileId ?: custom.fotoGedungFileId,
+                tampilkanLogo = overrideItem?.tampilkanLogo ?: custom.tampilkanLogo,
+                ukuranFontHeader = overrideItem?.ukuranFontHeader ?: custom.ukuranFontHeader,
+                ukuranFontBody = overrideItem?.ukuranFontBody ?: custom.ukuranFontBody,
+                tebalHeader = overrideItem?.tebalHeader ?: custom.tebalHeader,
+                tebalBody = overrideItem?.tebalBody ?: custom.tebalBody,
+                tampilkanGaris = overrideItem?.tampilkanGaris ?: custom.tampilkanGaris,
+                footer = overrideItem?.footer ?: custom.footer,
+                isDefaultItem = enumVal.kode == aktifKode && aktifId.isBlank(),
+                aktifDiDaftar = overrideItem?.aktifDiDaftar ?: true,
+                rataJudul = overrideItem?.rataJudul ?: custom.rataJudul,
+                rataLabelLokasi = overrideItem?.rataLabelLokasi ?: custom.rataLabelLokasi,
+                rataSubJudul = overrideItem?.rataSubJudul ?: custom.rataSubJudul,
+                rataAlamat = overrideItem?.rataAlamat ?: custom.rataAlamat,
+                extra = extra
+            )
+            base
+        }.filter { it.aktifDiDaftar }.toMutableList()
+
+        val mergedItems = (baseItems + extraCustomItems.filter { it.aktifDiDaftar }).map { item ->
             item.copy(isDefaultItem = isItemAktif(item, aktifId, aktifKode))
         }
 
         daftarItem.clear()
-        daftarItem.addAll(normalized)
+        daftarItem.addAll(mergedItems)
     }
 
     private fun simpanCustomItemsKeLokal(customOnly: List<ItemTemplateStruk>) {
@@ -257,6 +261,7 @@ class DaftarTemplateStrukActivity : BaseActivity() {
                 put("rataAlamat", item.rataAlamat.kode)
                 put("extraJson", item.extra.toJson())
                 put("isDefaultItem", item.isDefaultItem)
+                put("aktifDiDaftar", item.aktifDiDaftar)
             }
             arr.put(obj)
         }
@@ -270,6 +275,7 @@ class DaftarTemplateStrukActivity : BaseActivity() {
             val rootObj = TemplateDbSyncClient.fetchTemplatesJson(scope, scope) ?: return@execute
             val state = TemplateDbSyncClient.parseTemplatesResponse(rootObj) ?: return@execute
 
+            val existingById = bacaCustomItemsDariPrefs().associateBy { it.id }
             val remoteCustom = state.items.map { remote ->
                 val jenis = TemplateStrukKeluar.fromKode(remote.jenisKode)
                 ItemTemplateStruk(
@@ -282,7 +288,7 @@ class DaftarTemplateStrukActivity : BaseActivity() {
                     alamatGedung = remote.alamatGedung,
                     kodeGate = remote.kodeGate.ifBlank { jenis.kodeGateDefault },
                     labelTiket = remote.labelTiket.ifBlank { jenis.labelTiketDefault },
-                    prefixTiket = remote.prefixTiket.ifBlank { jenis.prefixTiketDefault },
+                    prefixTiket = templateStore.normalisasiPrefixTiket(remote.prefixTiket, jenis.prefixTiketDefault),
                     modeGenerateTiket = templateStore.normalisasiModeTiket(
                         remote.modeGenerateTiket.ifBlank { jenis.modeTiketDefault }
                     ),
@@ -298,6 +304,7 @@ class DaftarTemplateStrukActivity : BaseActivity() {
                     tampilkanGaris = remote.tampilkanGaris,
                     footer = remote.footer,
                     isDefaultItem = remote.isDefaultItem,
+                    aktifDiDaftar = existingById[remote.id]?.aktifDiDaftar ?: true,
                     rataJudul = remote.rataJudul,
                     rataLabelLokasi = remote.rataLabelLokasi,
                     rataSubJudul = remote.rataSubJudul,
@@ -399,8 +406,18 @@ class DaftarTemplateStrukActivity : BaseActivity() {
                 setPadding(0, dp(2), 0, 0)
             }
 
+            val flags = buildList {
+                add("${item.extra.lebarKertasMm}mm")
+                add("Copy:${item.extra.jumlahCopy}")
+                add("Garis:${item.extra.karakterGaris}")
+                if (item.extra.modeRingkas) add("Ringkas")
+                if (item.extra.tampilkanShift) add("Shift")
+                if (item.extra.tampilkanRincianTarif) add("Rincian")
+                if (item.extra.autoCut) add("AutoCut")
+            }.joinToString(" • ")
+
             val tvExtra = TextView(this).apply {
-                text = "Kertas: ${item.extra.lebarKertasMm}mm • Copy: ${item.extra.jumlahCopy} • Garis: ${item.extra.karakterGaris}"
+                text = flags
                 setTextColor(Color.parseColor("#64748B"))
                 textSize = 11f
                 setPadding(0, dp(2), 0, 0)
@@ -553,22 +570,35 @@ class DaftarTemplateStrukActivity : BaseActivity() {
         val currentCustom = bacaCustomItemsDariPrefs()
         val scopePrefs = prefsList()
         val scope = userScopeKey
+        val nowMillis = System.currentTimeMillis()
 
         if (item.id.startsWith("bawaan_")) {
             templateStore.resetTemplateKeDefault(item.jenisTemplate, scope)
             templateStore.hapusExtraTemplate(item.id, scope)
             templateStore.hapusExtraTemplate("override_${item.jenisTemplate.kode}", scope)
-            scopePrefs.edit().remove("extra_present_${item.id}").apply()
+            scopePrefs.edit()
+                .remove("extra_present_${item.id}")
+                .putLong("last_local_sync_ms", nowMillis)
+                .apply()
             val sisaCustom = currentCustom.filterNot { it.id == "override_${item.jenisTemplate.kode}" }
             simpanCustomItemsKeLokal(sisaCustom)
             if (templateStore.ambilIdTemplateAktif(scope) == item.id) {
                 templateStore.simpanIdTemplateAktif("", scope)
             }
+            val overrideId = "override_${item.jenisTemplate.kode}"
+            if (!syncExecutor.isShutdown) {
+                syncExecutor.execute {
+                    TemplateDbSyncClient.deleteItem(scope, overrideId, scope)
+                }
+            }
         } else {
             val sisaCustom = currentCustom.filterNot { it.id == item.id }
             simpanCustomItemsKeLokal(sisaCustom)
             templateStore.hapusExtraTemplate(item.id, scope)
-            scopePrefs.edit().remove("extra_present_${item.id}").apply()
+            scopePrefs.edit()
+                .remove("extra_present_${item.id}")
+                .putLong("last_local_sync_ms", nowMillis)
+                .apply()
             if (templateStore.ambilIdTemplateAktif(scope) == item.id) {
                 templateStore.simpanIdTemplateAktif("", scope)
             }
