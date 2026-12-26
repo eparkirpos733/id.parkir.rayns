@@ -12,9 +12,11 @@ import android.view.View
 import android.widget.ArrayAdapter
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import androidx.core.widget.doAfterTextChanged
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
@@ -23,6 +25,7 @@ import com.journeyapps.barcodescanner.CaptureActivity
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanIntentResult
 import com.journeyapps.barcodescanner.ScanOptions
+import id.eparkir.rayns.BaseActivity
 import id.eparkir.rayns.PosHeaderController
 import id.eparkir.rayns.databinding.ActivityKeluarParkirBinding
 import id.eparkir.rayns.keluar.config.KeluarFirebaseStore
@@ -60,7 +63,7 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ceil
 
-class KeluarParkirActivity : AppCompatActivity() {
+class KeluarParkirActivity : BaseActivity() {
 
     private data class OpsiTemplateDropdown(
         val id: String,
@@ -127,6 +130,8 @@ class KeluarParkirActivity : AppCompatActivity() {
 
     private val rupiahFmt = NumberFormat.getNumberInstance(Locale("id", "ID"))
     private val dateFormat = SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale("id", "ID")).apply { isLenient = false }
+
+    override fun applyTopInsetToContent(): Boolean = false
 
     private val bluetoothPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -204,6 +209,13 @@ class KeluarParkirActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityKeluarParkirBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        val headerTopBase = binding.layoutHeaderPos.root.paddingTop
+        ViewCompat.setOnApplyWindowInsetsListener(binding.layoutHeaderPos.root) { view, insets ->
+            val statusBars = insets.getInsets(WindowInsetsCompat.Type.statusBars())
+            view.updatePadding(top = headerTopBase + statusBars.top)
+            insets
+        }
 
         tarifStore = TarifFirebaseStore(this)
         keluarStore = KeluarFirebaseStore(context = this)
