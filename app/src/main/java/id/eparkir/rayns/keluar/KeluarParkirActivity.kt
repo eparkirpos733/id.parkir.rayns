@@ -1589,6 +1589,7 @@ class KeluarParkirActivity : AppCompatActivity() {
                             platNomor = hasil.tiket.platNomor,
                             transaksiId = hasil.tiket.id
                         ) { fotoKeluarUrl ->
+                            val waktuKirimMs = System.currentTimeMillis()
                             val dataUpdate = hashMapOf<String, Any>(
                                 "status" to "KELUAR",
                                 "lokasiKey" to lokasiKey,
@@ -1618,7 +1619,8 @@ class KeluarParkirActivity : AppCompatActivity() {
                                 "nomorReferensiQris" to detailBayarBaru.nomorReferensiQris,
                                 "nomorKartu" to detailBayarBaru.nomorKartu,
                                 "saldoAwal" to detailBayarBaru.saldoAwal,
-                                "saldoTersisa" to detailBayarBaru.saldoTersisa
+                                "saldoTersisa" to detailBayarBaru.saldoTersisa,
+                                "updatedAtMs" to waktuKirimMs
                             )
                             if (fotoKeluarUrl.isNotBlank()) {
                                 dataUpdate["fotoKeluarUrl"] = fotoKeluarUrl
@@ -1655,6 +1657,7 @@ class KeluarParkirActivity : AppCompatActivity() {
                                 putExtra("KELUAR_BERHASIL_LOKASI", lokasiEfektif)
                                 putExtra("KELUAR_BERHASIL_TARIF", hasil.totalBiaya)
                                 putExtra("KELUAR_BERHASIL_FOTO_URL", fotoKeluarUrl)
+                                putExtra("KELUAR_BERHASIL_TIMESTAMP_MS", waktuKirimMs)
                             }
                             setResult(RESULT_OK, intentDasbor)
                             startActivity(intentDasbor)
