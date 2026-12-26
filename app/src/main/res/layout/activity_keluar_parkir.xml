@@ -28,6 +28,7 @@
                 android:orientation="vertical"
                 android:padding="16dp">
 
+                <!-- HALAMAN 1: CARI KENDARAAN MASUK -->
                 <LinearLayout
                     android:id="@+id/layoutHalamanSatuKeluar"
                     android:layout_width="match_parent"
@@ -187,6 +188,7 @@
                     </com.google.android.material.card.MaterialCardView>
                 </LinearLayout>
 
+                <!-- HALAMAN 2: 2 LANGKAH (1. HITUNG & BAYAR | 2. PREVIEW & CETAK) -->
                 <LinearLayout
                     android:id="@+id/layoutHalamanDuaKeluar"
                     android:layout_width="match_parent"
@@ -194,411 +196,613 @@
                     android:orientation="vertical"
                     android:visibility="gone">
 
-                    <com.google.android.material.card.MaterialCardView
+                    <!-- Strip 2 Tab -->
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:cardBackgroundColor="#0F172A"
-                        app:cardCornerRadius="18dp"
-                        app:cardElevation="0dp"
-                        app:strokeColor="#1E293B"
-                        app:strokeWidth="1dp">
+                        android:background="#0F172A"
+                        android:orientation="horizontal"
+                        android:padding="4dp">
 
                         <LinearLayout
+                            android:id="@+id/tabHitungBayar"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="vertical"
+                            android:paddingVertical="10dp">
+
+                            <TextView
+                                android:id="@+id/tvTabHitungBayar"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="1. Hitung &amp; Bayar"
+                                android:textColor="#38BDF8"
+                                android:textSize="13sp"
+                                android:textStyle="bold" />
+
+                            <View
+                                android:id="@+id/indikatorTabHitungBayar"
+                                android:layout_width="match_parent"
+                                android:layout_height="3dp"
+                                android:layout_marginTop="8dp"
+                                android:background="#0284C7" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/tabPreviewCetak"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="vertical"
+                            android:paddingVertical="10dp">
+
+                            <TextView
+                                android:id="@+id/tvTabPreviewCetak"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="2. Preview &amp; Cetak"
+                                android:textColor="#94A3B8"
+                                android:textSize="13sp"
+                                android:textStyle="bold" />
+
+                            <View
+                                android:id="@+id/indikatorTabPreviewCetak"
+                                android:layout_width="match_parent"
+                                android:layout_height="3dp"
+                                android:layout_marginTop="8dp"
+                                android:background="@android:color/transparent" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvIndikatorLangkahKeluar"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:gravity="center"
+                        android:text="HALAMAN 1 DARI 2 • PEMBAYARAN"
+                        android:textColor="#38BDF8"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <!-- SUB-HALAMAN 2A: HITUNG TARIF & BAYAR -->
+                    <LinearLayout
+                        android:id="@+id/layoutStepHitungBayar"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="vertical"
+                        android:visibility="visible">
+
+                        <com.google.android.material.card.MaterialCardView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:orientation="vertical"
-                            android:padding="16dp">
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="HALAMAN 2 • HITUNG TARIF, BAYAR &amp; CETAK STRUK"
-                                android:textColor="#38BDF8"
-                                android:textSize="11sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:id="@+id/tvRingkasanKeluar"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="10dp"
-                                android:background="#080E1A"
-                                android:lineSpacingExtra="3dp"
-                                android:padding="12dp"
-                                android:text="Plat Nomor     : -\nJenis Kendaraan: -\nWaktu Masuk    : -\nWaktu Keluar   : -\nDurasi Parkir  : -\nTarif Awal     : Rp 0\nTarif / Jam    : Rp 0\nTotal Biaya    : Rp 0"
-                                android:textColor="#E2E8F0"
-                                android:textSize="13sp"
-                                android:typeface="monospace" />
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="12dp"
-                                android:text="Waktu Masuk (dd/MM/yyyy HH:mm:ss)"
-                                android:textColor="#CBD5E1"
-                                android:textSize="12sp"
-                                android:textStyle="bold" />
-
-                            <EditText
-                                android:id="@+id/etWaktuMasukManual"
-                                android:layout_width="match_parent"
-                                android:layout_height="46dp"
-                                android:layout_marginTop="4dp"
-                                android:background="#080E1A"
-                                android:hint="dd/MM/yyyy HH:mm:ss"
-                                android:inputType="datetime"
-                                android:paddingHorizontal="12dp"
-                                android:textColor="#F8FAFC"
-                                android:textColorHint="#94A3B8"
-                                android:textSize="13sp" />
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="10dp"
-                                android:text="Waktu Keluar (dd/MM/yyyy HH:mm:ss)"
-                                android:textColor="#CBD5E1"
-                                android:textSize="12sp"
-                                android:textStyle="bold" />
-
-                            <EditText
-                                android:id="@+id/etWaktuKeluarManual"
-                                android:layout_width="match_parent"
-                                android:layout_height="46dp"
-                                android:layout_marginTop="4dp"
-                                android:background="#080E1A"
-                                android:hint="dd/MM/yyyy HH:mm:ss"
-                                android:inputType="datetime"
-                                android:paddingHorizontal="12dp"
-                                android:textColor="#F8FAFC"
-                                android:textColorHint="#94A3B8"
-                                android:textSize="13sp" />
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnHitungUlangJamKeluar"
-                                style="@style/Widget.Material3.Button.OutlinedButton"
-                                android:layout_width="match_parent"
-                                android:layout_height="44dp"
-                                android:layout_marginTop="8dp"
-                                android:text="Hitung Ulang Durasi &amp; Tarif"
-                                android:textAllCaps="false"
-                                android:textColor="#38BDF8"
-                                app:cornerRadius="10dp"
-                                app:strokeColor="#0284C7" />
-
-                            <com.google.android.material.textfield.TextInputLayout
-                                style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="12dp"
-                                android:hint="Metode Pembayaran"
-                                android:textColorHint="#94A3B8"
-                                app:boxBackgroundColor="#080E1A"
-                                app:boxStrokeColor="#0284C7">
-
-                                <AutoCompleteTextView
-                                    android:id="@+id/actvMetodeBayarKeluar"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:inputType="none"
-                                    android:textColor="#F8FAFC" />
-                            </com.google.android.material.textfield.TextInputLayout>
+                            app:cardBackgroundColor="#0F172A"
+                            app:cardCornerRadius="18dp"
+                            app:cardElevation="0dp"
+                            app:strokeColor="#1E293B"
+                            app:strokeWidth="1dp">
 
                             <LinearLayout
-                                android:id="@+id/containerPembayaranTunai"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="10dp"
-                                android:background="#080E1A"
                                 android:orientation="vertical"
-                                android:padding="12dp">
-
-                                <EditText
-                                    android:id="@+id/etUangDiterimaKeluar"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="46dp"
-                                    android:background="#0F172A"
-                                    android:hint="Uang Diterima (Rp)"
-                                    android:inputType="number"
-                                    android:paddingHorizontal="12dp"
-                                    android:textColor="#F8FAFC"
-                                    android:textColorHint="#94A3B8"
-                                    android:textSize="13sp" />
-
-                                <TextView
-                                    android:id="@+id/tvKembalianKeluar"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="8dp"
-                                    android:text="Kembalian: Rp 0"
-                                    android:textColor="#38BDF8"
-                                    android:textSize="13sp"
-                                    android:textStyle="bold" />
-                            </LinearLayout>
-
-                            <LinearLayout
-                                android:id="@+id/containerPembayaranQris"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="10dp"
-                                android:background="#080E1A"
-                                android:orientation="vertical"
-                                android:padding="12dp"
-                                android:visibility="gone">
-
-                                <TextView
-                                    android:id="@+id/tvMerchantQrisKeluar"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:text="Merchant: QRIS Parkir"
-                                    android:textColor="#F8FAFC"
-                                    android:textSize="13sp"
-                                    android:textStyle="bold" />
-
-                                <TextView
-                                    android:id="@+id/tvNominalQrisKeluar"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="4dp"
-                                    android:text="Nominal Otomatis: Rp 0"
-                                    android:textColor="#38BDF8"
-                                    android:textSize="12sp"
-                                    android:textStyle="bold" />
-
-                                <ImageView
-                                    android:id="@+id/ivQrisKeluar"
-                                    android:layout_width="200dp"
-                                    android:layout_height="200dp"
-                                    android:layout_gravity="center_horizontal"
-                                    android:layout_marginTop="8dp"
-                                    android:background="#FFFFFF"
-                                    android:contentDescription="Kode QRIS dinamis pembayaran keluar"
-                                    android:padding="8dp"
-                                    android:scaleType="fitCenter" />
-
-                                <EditText
-                                    android:id="@+id/etRefQrisKeluar"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="46dp"
-                                    android:layout_marginTop="8dp"
-                                    android:background="#0F172A"
-                                    android:hint="Nomor Referensi / RRN QRIS (Opsional)"
-                                    android:inputType="text"
-                                    android:paddingHorizontal="12dp"
-                                    android:textColor="#F8FAFC"
-                                    android:textColorHint="#94A3B8"
-                                    android:textSize="13sp" />
-                            </LinearLayout>
-
-                            <LinearLayout
-                                android:id="@+id/containerPembayaranKartu"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="10dp"
-                                android:background="#080E1A"
-                                android:orientation="vertical"
-                                android:padding="12dp"
-                                android:visibility="gone">
-
-                                <EditText
-                                    android:id="@+id/etNamaKartuKeluar"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="46dp"
-                                    android:background="#0F172A"
-                                    android:hint="Jenis / Nama Kartu (e-Money / Flazz / TapCash)"
-                                    android:inputType="textCapWords"
-                                    android:paddingHorizontal="12dp"
-                                    android:textColor="#F8FAFC"
-                                    android:textColorHint="#94A3B8"
-                                    android:textSize="13sp" />
-
-                                <EditText
-                                    android:id="@+id/etNomorKartuKeluar"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="46dp"
-                                    android:layout_marginTop="8dp"
-                                    android:background="#0F172A"
-                                    android:hint="Nomor Kartu"
-                                    android:inputType="number"
-                                    android:paddingHorizontal="12dp"
-                                    android:textColor="#F8FAFC"
-                                    android:textColorHint="#94A3B8"
-                                    android:textSize="13sp" />
-
-                                <EditText
-                                    android:id="@+id/etSaldoAwalKeluar"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="46dp"
-                                    android:layout_marginTop="8dp"
-                                    android:background="#0F172A"
-                                    android:hint="Saldo Awal Kartu (Rp)"
-                                    android:inputType="number"
-                                    android:paddingHorizontal="12dp"
-                                    android:textColor="#F8FAFC"
-                                    android:textColorHint="#94A3B8"
-                                    android:textSize="13sp" />
-
-                                <EditText
-                                    android:id="@+id/etBayarKartuKeluar"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="46dp"
-                                    android:layout_marginTop="8dp"
-                                    android:background="#0F172A"
-                                    android:hint="Nominal Terpotong Kartu (Rp)"
-                                    android:inputType="number"
-                                    android:paddingHorizontal="12dp"
-                                    android:textColor="#F8FAFC"
-                                    android:textColorHint="#94A3B8"
-                                    android:textSize="13sp" />
-
-                                <EditText
-                                    android:id="@+id/etSisaSaldoKeluar"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="46dp"
-                                    android:layout_marginTop="8dp"
-                                    android:background="#0F172A"
-                                    android:hint="Sisa Saldo Kartu (Rp)"
-                                    android:inputType="number"
-                                    android:paddingHorizontal="12dp"
-                                    android:textColor="#F8FAFC"
-                                    android:textColorHint="#94A3B8"
-                                    android:textSize="13sp" />
-                            </LinearLayout>
-
-                            <com.google.android.material.textfield.TextInputLayout
-                                style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="12dp"
-                                android:hint="Template Struk Keluar"
-                                android:textColorHint="#94A3B8"
-                                app:boxBackgroundColor="#080E1A"
-                                app:boxStrokeColor="#0284C7">
-
-                                <AutoCompleteTextView
-                                    android:id="@+id/actvTemplateKeluar"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:inputType="none"
-                                    android:textColor="#F8FAFC" />
-                            </com.google.android.material.textfield.TextInputLayout>
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="12dp"
-                                android:text="Preview Struk Keluar"
-                                android:textColor="#CBD5E1"
-                                android:textSize="12sp"
-                                android:textStyle="bold" />
-
-                            <LinearLayout
-                                android:id="@+id/containerPreviewStrukKeluar"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="6dp"
-                                android:background="#080E1A"
-                                android:orientation="vertical"
-                                android:padding="12dp">
+                                android:padding="16dp">
 
                                 <LinearLayout
-                                    android:id="@+id/containerLogoPreviewStrukKeluar"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginBottom="8dp"
-                                    android:gravity="center"
-                                    android:orientation="horizontal"
-                                    android:visibility="gone">
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal">
 
-                                    <ImageView
-                                        android:id="@+id/ivPreviewLogoStrukKeluar"
+                                    <TextView
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:text="Ringkasan Kendaraan"
+                                        android:textColor="#94A3B8"
+                                        android:textSize="12sp"
+                                        android:textStyle="bold" />
+
+                                    <TextView
+                                        android:id="@+id/tvBadgeDurasiKeluar"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
-                                        android:adjustViewBounds="true"
-                                        android:background="#FFFFFF"
-                                        android:contentDescription="Logo template struk keluar"
-                                        android:maxHeight="96dp"
-                                        android:padding="6dp"
-                                        android:scaleType="fitCenter" />
+                                        android:background="#0284C7"
+                                        android:paddingHorizontal="10dp"
+                                        android:paddingVertical="4dp"
+                                        android:text="Durasi: - Jam"
+                                        android:textColor="#FFFFFF"
+                                        android:textSize="11sp"
+                                        android:textStyle="bold" />
                                 </LinearLayout>
 
-                                <EditText
-                                    android:id="@+id/etPreviewStrukKeluar"
+                                <TextView
+                                    android:id="@+id/tvRingkasanKeluar"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:background="@android:color/transparent"
-                                    android:clickable="false"
-                                    android:cursorVisible="false"
-                                    android:focusable="false"
-                                    android:focusableInTouchMode="false"
-                                    android:gravity="top|start"
-                                    android:inputType="none"
-                                    android:longClickable="false"
-                                    android:minHeight="180dp"
-                                    android:scrollbars="vertical"
+                                    android:layout_marginTop="10dp"
+                                    android:background="#080E1A"
+                                    android:lineSpacingExtra="3dp"
+                                    android:padding="12dp"
+                                    android:text="Plat Nomor     : -\nJenis Kendaraan: -\nWaktu Masuk    : -\nWaktu Keluar   : -\nDurasi Parkir  : -\nTarif Awal     : Rp 0\nTarif / Jam    : Rp 0\nTotal Biaya    : Rp 0"
                                     android:textColor="#E2E8F0"
-                                    android:textIsSelectable="false"
-                                    android:textSize="12sp"
+                                    android:textSize="13sp"
                                     android:typeface="monospace" />
-                            </LinearLayout>
 
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnResetPreviewStruk"
-                                style="@style/Widget.Material3.Button.OutlinedButton"
-                                android:layout_width="match_parent"
-                                android:layout_height="44dp"
-                                android:layout_marginTop="8dp"
-                                android:text="Reset Preview Struk"
-                                android:textAllCaps="false"
-                                android:textColor="#38BDF8"
-                                app:cornerRadius="10dp"
-                                app:strokeColor="#0284C7" />
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="14dp"
+                                    android:text="Penyesuaian Waktu (Opsional)"
+                                    android:textColor="#F8FAFC"
+                                    android:textSize="13sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="8dp"
+                                    android:text="Waktu Masuk (dd/MM/yyyy HH:mm:ss)"
+                                    android:textColor="#CBD5E1"
+                                    android:textSize="12sp"
+                                    android:textStyle="bold" />
+
+                                <EditText
+                                    android:id="@+id/etWaktuMasukManual"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="46dp"
+                                    android:layout_marginTop="4dp"
+                                    android:background="#080E1A"
+                                    android:hint="dd/MM/yyyy HH:mm:ss"
+                                    android:inputType="datetime"
+                                    android:paddingHorizontal="12dp"
+                                    android:textColor="#F8FAFC"
+                                    android:textColorHint="#94A3B8"
+                                    android:textSize="13sp" />
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="10dp"
+                                    android:text="Waktu Keluar (dd/MM/yyyy HH:mm:ss)"
+                                    android:textColor="#CBD5E1"
+                                    android:textSize="12sp"
+                                    android:textStyle="bold" />
+
+                                <EditText
+                                    android:id="@+id/etWaktuKeluarManual"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="46dp"
+                                    android:layout_marginTop="4dp"
+                                    android:background="#080E1A"
+                                    android:hint="dd/MM/yyyy HH:mm:ss"
+                                    android:inputType="datetime"
+                                    android:paddingHorizontal="12dp"
+                                    android:textColor="#F8FAFC"
+                                    android:textColorHint="#94A3B8"
+                                    android:textSize="13sp" />
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnHitungUlangJamKeluar"
+                                    style="@style/Widget.Material3.Button.OutlinedButton"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="44dp"
+                                    android:layout_marginTop="8dp"
+                                    android:text="Hitung Ulang Durasi &amp; Tarif"
+                                    android:textAllCaps="false"
+                                    android:textColor="#38BDF8"
+                                    app:cornerRadius="10dp"
+                                    app:strokeColor="#0284C7" />
+
+                                <com.google.android.material.textfield.TextInputLayout
+                                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="12dp"
+                                    android:hint="Metode Pembayaran"
+                                    android:textColorHint="#94A3B8"
+                                    app:boxBackgroundColor="#080E1A"
+                                    app:boxStrokeColor="#0284C7">
+
+                                    <AutoCompleteTextView
+                                        android:id="@+id/actvMetodeBayarKeluar"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:inputType="none"
+                                        android:textColor="#F8FAFC" />
+                                </com.google.android.material.textfield.TextInputLayout>
+
+                                <LinearLayout
+                                    android:id="@+id/containerPembayaranTunai"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="10dp"
+                                    android:background="#080E1A"
+                                    android:orientation="vertical"
+                                    android:padding="12dp">
+
+                                    <EditText
+                                        android:id="@+id/etUangDiterimaKeluar"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="46dp"
+                                        android:background="#0F172A"
+                                        android:hint="Uang Diterima (Rp)"
+                                        android:inputType="number"
+                                        android:paddingHorizontal="12dp"
+                                        android:textColor="#F8FAFC"
+                                        android:textColorHint="#94A3B8"
+                                        android:textSize="13sp" />
+
+                                    <TextView
+                                        android:id="@+id/tvKembalianKeluar"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="8dp"
+                                        android:text="Kembalian: Rp 0"
+                                        android:textColor="#38BDF8"
+                                        android:textSize="13sp"
+                                        android:textStyle="bold" />
+                                </LinearLayout>
+
+                                <LinearLayout
+                                    android:id="@+id/containerPembayaranQris"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="10dp"
+                                    android:background="#080E1A"
+                                    android:orientation="vertical"
+                                    android:padding="12dp"
+                                    android:visibility="gone">
+
+                                    <TextView
+                                        android:id="@+id/tvMerchantQrisKeluar"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:text="Merchant: QRIS Parkir"
+                                        android:textColor="#F8FAFC"
+                                        android:textSize="13sp"
+                                        android:textStyle="bold" />
+
+                                    <TextView
+                                        android:id="@+id/tvNominalQrisKeluar"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="4dp"
+                                        android:text="Nominal Otomatis: Rp 0"
+                                        android:textColor="#38BDF8"
+                                        android:textSize="12sp"
+                                        android:textStyle="bold" />
+
+                                    <ImageView
+                                        android:id="@+id/ivQrisKeluar"
+                                        android:layout_width="200dp"
+                                        android:layout_height="200dp"
+                                        android:layout_gravity="center_horizontal"
+                                        android:layout_marginTop="8dp"
+                                        android:background="#FFFFFF"
+                                        android:contentDescription="Kode QRIS dinamis pembayaran keluar"
+                                        android:padding="8dp"
+                                        android:scaleType="fitCenter" />
+
+                                    <EditText
+                                        android:id="@+id/etRefQrisKeluar"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="46dp"
+                                        android:layout_marginTop="8dp"
+                                        android:background="#0F172A"
+                                        android:hint="Nomor Referensi / RRN QRIS (Opsional)"
+                                        android:inputType="text"
+                                        android:paddingHorizontal="12dp"
+                                        android:textColor="#F8FAFC"
+                                        android:textColorHint="#94A3B8"
+                                        android:textSize="13sp" />
+                                </LinearLayout>
+
+                                <LinearLayout
+                                    android:id="@+id/containerPembayaranKartu"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="10dp"
+                                    android:background="#080E1A"
+                                    android:orientation="vertical"
+                                    android:padding="12dp"
+                                    android:visibility="gone">
+
+                                    <EditText
+                                        android:id="@+id/etNamaKartuKeluar"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="46dp"
+                                        android:background="#0F172A"
+                                        android:hint="Jenis / Nama Kartu (e-Money / Flazz / TapCash)"
+                                        android:inputType="textCapWords"
+                                        android:paddingHorizontal="12dp"
+                                        android:textColor="#F8FAFC"
+                                        android:textColorHint="#94A3B8"
+                                        android:textSize="13sp" />
+
+                                    <EditText
+                                        android:id="@+id/etNomorKartuKeluar"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="46dp"
+                                        android:layout_marginTop="8dp"
+                                        android:background="#0F172A"
+                                        android:hint="Nomor Kartu"
+                                        android:inputType="number"
+                                        android:paddingHorizontal="12dp"
+                                        android:textColor="#F8FAFC"
+                                        android:textColorHint="#94A3B8"
+                                        android:textSize="13sp" />
+
+                                    <EditText
+                                        android:id="@+id/etSaldoAwalKeluar"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="46dp"
+                                        android:layout_marginTop="8dp"
+                                        android:background="#0F172A"
+                                        android:hint="Saldo Awal Kartu (Rp)"
+                                        android:inputType="number"
+                                        android:paddingHorizontal="12dp"
+                                        android:textColor="#F8FAFC"
+                                        android:textColorHint="#94A3B8"
+                                        android:textSize="13sp" />
+
+                                    <EditText
+                                        android:id="@+id/etBayarKartuKeluar"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="46dp"
+                                        android:layout_marginTop="8dp"
+                                        android:background="#0F172A"
+                                        android:hint="Nominal Terpotong Kartu (Rp)"
+                                        android:inputType="number"
+                                        android:paddingHorizontal="12dp"
+                                        android:textColor="#F8FAFC"
+                                        android:textColorHint="#94A3B8"
+                                        android:textSize="13sp" />
+
+                                    <EditText
+                                        android:id="@+id/etSisaSaldoKeluar"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="46dp"
+                                        android:layout_marginTop="8dp"
+                                        android:background="#0F172A"
+                                        android:hint="Sisa Saldo Kartu (Rp)"
+                                        android:inputType="number"
+                                        android:paddingHorizontal="12dp"
+                                        android:textColor="#F8FAFC"
+                                        android:textColorHint="#94A3B8"
+                                        android:textSize="13sp" />
+                                </LinearLayout>
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="14dp"
+                                    android:orientation="horizontal">
+
+                                    <com.google.android.material.button.MaterialButton
+                                        android:id="@+id/btnKembaliCariTiket"
+                                        style="@style/Widget.Material3.Button.OutlinedButton"
+                                        android:layout_width="0dp"
+                                        android:layout_height="50dp"
+                                        android:layout_marginEnd="6dp"
+                                        android:layout_weight="1"
+                                        android:text="Kembali"
+                                        android:textAllCaps="false"
+                                        android:textColor="#38BDF8"
+                                        app:cornerRadius="12dp"
+                                        app:strokeColor="#0284C7" />
+
+                                    <com.google.android.material.button.MaterialButton
+                                        android:id="@+id/btnLanjutPreviewStruk"
+                                        android:layout_width="0dp"
+                                        android:layout_height="50dp"
+                                        android:layout_marginStart="6dp"
+                                        android:layout_weight="1.35"
+                                        android:backgroundTint="#0284C7"
+                                        android:text="Lanjut ke Preview →"
+                                        android:textAllCaps="false"
+                                        android:textColor="#FFFFFF"
+                                        android:textStyle="bold"
+                                        app:cornerRadius="12dp" />
+                                </LinearLayout>
+                            </LinearLayout>
+                        </com.google.android.material.card.MaterialCardView>
+                    </LinearLayout>
+
+                    <!-- SUB-HALAMAN 2B: TEMPLATE, PREVIEW STRUK & CETAK -->
+                    <LinearLayout
+                        android:id="@+id/layoutStepPreviewCetak"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <com.google.android.material.card.MaterialCardView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            app:cardBackgroundColor="#0F172A"
+                            app:cardCornerRadius="18dp"
+                            app:cardElevation="0dp"
+                            app:strokeColor="#1E293B"
+                            app:strokeWidth="1dp">
 
                             <LinearLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="14dp"
-                                android:orientation="horizontal">
+                                android:orientation="vertical"
+                                android:padding="16dp">
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal">
+
+                                    <TextView
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:text="Pilih Template Cetak"
+                                        android:textColor="#F8FAFC"
+                                        android:textSize="13sp"
+                                        android:textStyle="bold" />
+
+                                    <TextView
+                                        android:id="@+id/tvLebarKertasTemplate"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:background="#1E293B"
+                                        android:paddingHorizontal="10dp"
+                                        android:paddingVertical="4dp"
+                                        android:text="Lebar Kertas: 58mm Thermal"
+                                        android:textColor="#CBD5E1"
+                                        android:textSize="11sp" />
+                                </LinearLayout>
+
+                                <com.google.android.material.textfield.TextInputLayout
+                                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="8dp"
+                                    android:hint="Template Struk Keluar"
+                                    android:textColorHint="#94A3B8"
+                                    app:boxBackgroundColor="#080E1A"
+                                    app:boxStrokeColor="#0284C7">
+
+                                    <AutoCompleteTextView
+                                        android:id="@+id/actvTemplateKeluar"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:inputType="none"
+                                        android:textColor="#F8FAFC" />
+                                </com.google.android.material.textfield.TextInputLayout>
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="14dp"
+                                    android:text="Pratinjau Struk Keluar (Live Preview)"
+                                    android:textColor="#CBD5E1"
+                                    android:textSize="12sp"
+                                    android:textStyle="bold" />
+
+                                <LinearLayout
+                                    android:id="@+id/containerPreviewStrukKeluar"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="6dp"
+                                    android:background="#080E1A"
+                                    android:orientation="vertical"
+                                    android:padding="12dp">
+
+                                    <LinearLayout
+                                        android:id="@+id/containerLogoPreviewStrukKeluar"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginBottom="8dp"
+                                        android:gravity="center"
+                                        android:orientation="horizontal"
+                                        android:visibility="gone">
+
+                                        <ImageView
+                                            android:id="@+id/ivPreviewLogoStrukKeluar"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:adjustViewBounds="true"
+                                            android:background="#FFFFFF"
+                                            android:contentDescription="Logo template struk keluar"
+                                            android:maxHeight="96dp"
+                                            android:padding="6dp"
+                                            android:scaleType="fitCenter" />
+                                    </LinearLayout>
+
+                                    <EditText
+                                        android:id="@+id/etPreviewStrukKeluar"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:background="@android:color/transparent"
+                                        android:clickable="false"
+                                        android:cursorVisible="false"
+                                        android:focusable="false"
+                                        android:focusableInTouchMode="false"
+                                        android:gravity="top|start"
+                                        android:inputType="none"
+                                        android:longClickable="false"
+                                        android:minHeight="180dp"
+                                        android:scrollbars="vertical"
+                                        android:textColor="#E2E8F0"
+                                        android:textIsSelectable="false"
+                                        android:textSize="12sp"
+                                        android:typeface="monospace" />
+                                </LinearLayout>
 
                                 <com.google.android.material.button.MaterialButton
-                                    android:id="@+id/btnKembaliCariTiket"
+                                    android:id="@+id/btnResetPreviewStruk"
                                     style="@style/Widget.Material3.Button.OutlinedButton"
-                                    android:layout_width="0dp"
-                                    android:layout_height="50dp"
-                                    android:layout_marginEnd="6dp"
-                                    android:layout_weight="1"
-                                    android:text="Kembali"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="44dp"
+                                    android:layout_marginTop="8dp"
+                                    android:text="Reset Preview Struk"
                                     android:textAllCaps="false"
                                     android:textColor="#38BDF8"
-                                    app:cornerRadius="12dp"
+                                    app:cornerRadius="10dp"
                                     app:strokeColor="#0284C7" />
 
-                                <com.google.android.material.button.MaterialButton
-                                    android:id="@+id/btnKonfirmasiKeluar"
-                                    android:layout_width="0dp"
-                                    android:layout_height="50dp"
-                                    android:layout_marginStart="6dp"
-                                    android:layout_weight="1.4"
-                                    android:backgroundTint="#16A34A"
-                                    android:text="Konfirmasi &amp; Cetak"
-                                    android:textAllCaps="false"
-                                    android:textColor="#FFFFFF"
-                                    android:textStyle="bold"
-                                    app:cornerRadius="12dp" />
-                            </LinearLayout>
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="14dp"
+                                    android:orientation="horizontal">
 
-                            <TextView
-                                android:id="@+id/tvStatusKeluar"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="12dp"
-                                android:background="#080E1A"
-                                android:padding="12dp"
-                                android:text="Status: Siap memproses kendaraan keluar"
-                                android:textColor="#94A3B8"
-                                android:textSize="12sp" />
-                        </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
+                                    <com.google.android.material.button.MaterialButton
+                                        android:id="@+id/btnKembaliKeBayar"
+                                        style="@style/Widget.Material3.Button.OutlinedButton"
+                                        android:layout_width="0dp"
+                                        android:layout_height="50dp"
+                                        android:layout_marginEnd="6dp"
+                                        android:layout_weight="1"
+                                        android:text="← Kembali"
+                                        android:textAllCaps="false"
+                                        android:textColor="#38BDF8"
+                                        app:cornerRadius="12dp"
+                                        app:strokeColor="#0284C7" />
+
+                                    <com.google.android.material.button.MaterialButton
+                                        android:id="@+id/btnKonfirmasiKeluar"
+                                        android:layout_width="0dp"
+                                        android:layout_height="50dp"
+                                        android:layout_marginStart="6dp"
+                                        android:layout_weight="1.4"
+                                        android:backgroundTint="#16A34A"
+                                        android:text="Konfirmasi &amp; Cetak"
+                                        android:textAllCaps="false"
+                                        android:textColor="#FFFFFF"
+                                        android:textStyle="bold"
+                                        app:cornerRadius="12dp" />
+                                </LinearLayout>
+                            </LinearLayout>
+                        </com.google.android.material.card.MaterialCardView>
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvStatusKeluar"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:background="#080E1A"
+                        android:padding="12dp"
+                        android:text="Status: Siap memproses kendaraan keluar"
+                        android:textColor="#94A3B8"
+                        android:textSize="12sp" />
                 </LinearLayout>
             </LinearLayout>
         </ScrollView>
