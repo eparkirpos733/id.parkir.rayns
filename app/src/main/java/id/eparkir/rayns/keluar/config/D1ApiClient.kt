@@ -92,6 +92,28 @@ class D1ApiClient(
     }
 
     // ========================
+    // PROFILE
+    // ========================
+    fun getProfile(
+        uid: String = "",
+        email: String = "",
+        onComplete: ((Boolean, String) -> Unit)? = null
+    ) {
+        val query = buildQuery(
+            "uid" to uid.trim(),
+            "email" to email.trim().lowercase()
+        )
+        getJson("/api/profile$query", onComplete)
+    }
+
+    fun updateProfile(
+        payload: Map<String, Any?>,
+        onComplete: ((Boolean, String) -> Unit)? = null
+    ) {
+        postJson("/api/profile", payload, onComplete)
+    }
+
+    // ========================
     // ENTRIES, PAYMENTS & TEMPLATES
     // ========================
     fun getTemplates(
@@ -136,11 +158,32 @@ class D1ApiClient(
         postJson("/entries/update", payload, onComplete)
     }
 
-    fun deleteEntry(
+    fun markEntryPrinted(
         id: String,
+        operatorUid: String = "",
+        operatorEmail: String = "",
+        updatedAt: Long = System.currentTimeMillis(),
         onComplete: ((Boolean, String) -> Unit)? = null
     ) {
-        postJson("/entries/delete", mapOf("id" to id.trim()), onComplete)
+        val body = mutableMapOf<String, Any?>(
+            "id" to id.trim(),
+            "updated_at" to updatedAt
+        )
+        if (operatorUid.isNotBlank()) body["operator_uid"] = operatorUid.trim()
+        if (operatorEmail.isNotBlank()) body["operator_email"] = operatorEmail.trim().lowercase()
+        postJson("/entries/printed", body, onComplete)
+    }
+
+    fun deleteEntry(
+        id: String,
+        operatorUid: String = "",
+        operatorEmail: String = "",
+        onComplete: ((Boolean, String) -> Unit)? = null
+    ) {
+        val body = mutableMapOf<String, Any?>("id" to id.trim())
+        if (operatorUid.isNotBlank()) body["operator_uid"] = operatorUid.trim()
+        if (operatorEmail.isNotBlank()) body["operator_email"] = operatorEmail.trim().lowercase()
+        postJson("/entries/delete", body, onComplete)
     }
 
     fun getPayments(
