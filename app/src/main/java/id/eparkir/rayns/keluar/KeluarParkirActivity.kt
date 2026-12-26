@@ -66,6 +66,8 @@ import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.abs
 import kotlin.math.ceil
 
@@ -141,6 +143,9 @@ class KeluarParkirActivity : AppCompatActivity() {
     private var bitmapLogoPreviewTerakhir: Bitmap? = null
     private var sedangMengunggahFoto: Boolean = false
     private var menungguAksiFotoSetelahIzin: Boolean = false
+
+    private val qrisDownloadInFlight = ConcurrentHashMap<String, AtomicBoolean>()
+    private val logoDownloadInFlight = ConcurrentHashMap<String, AtomicBoolean>()
 
     private val rupiahFmt = NumberFormat.getNumberInstance(Locale("id", "ID"))
     private val dateFormat = SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale("id", "ID")).apply { isLenient = false }
@@ -899,18 +904,24 @@ class KeluarParkirActivity : AppCompatActivity() {
 
         val url = custom.fotoGedungUrl.trim()
         if (url.startsWith("http", ignoreCase = true)) {
+            val lock = logoDownloadInFlight.computeIfAbsent(opsi.id) { AtomicBoolean(false) }
+            if (!lock.compareAndSet(false, true)) return
             val targetCache = templateStrukStore.cacheLogoFile(opsi.id)
             Thread {
-                val ok = FotoStorageClient.downloadKeFile(url, targetCache)
-                val bmp = if (ok && targetCache.exists()) BitmapFactory.decodeFile(targetCache.absolutePath) else null
-                runOnUiThread {
-                    if (isFinishing || isDestroyed) return@runOnUiThread
-                    val aktif = ambilOpsiTemplateTerpilih()
-                    if (aktif.id == opsi.id && bmp != null && aktif.custom.tampilkanLogo) {
-                        bitmapLogoPreviewTerakhir = bmp
-                        binding.ivPreviewLogoStrukKeluar.setImageBitmap(bmp)
-                        binding.containerLogoPreviewStrukKeluar.visibility = View.VISIBLE
+                try {
+                    val ok = FotoStorageClient.downloadKeFile(url, targetCache)
+                    val bmp = if (ok && targetCache.exists()) BitmapFactory.decodeFile(targetCache.absolutePath) else null
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        val aktif = ambilOpsiTemplateTerpilih()
+                        if (aktif.id == opsi.id && bmp != null && aktif.custom.tampilkanLogo) {
+                            bitmapLogoPreviewTerakhir = bmp
+                            binding.ivPreviewLogoStrukKeluar.setImageBitmap(bmp)
+                            binding.containerLogoPreviewStrukKeluar.visibility = View.VISIBLE
+                        }
                     }
+                } finally {
+                    lock.set(false)
                 }
             }.start()
         } else {
@@ -1058,20 +1069,26 @@ class KeluarParkirActivity : AppCompatActivity() {
 
         if (qris.url.startsWith("http", ignoreCase = true)) {
             val cacheKey = sanitasiKeyQris(kodeGateAktif.ifBlank { namaLokasiAktif }.ifBlank { "default" })
+            val lock = qrisDownloadInFlight.computeIfAbsent(cacheKey) { AtomicBoolean(false) }
+            if (!lock.compareAndSet(false, true)) return
             val cacheFile = File(cacheDir, "qris_keluar_$cacheKey.jpg")
             Thread {
-                val ok = FotoStorageClient.downloadKeFile(qris.url, cacheFile)
-                val downloaded = if (ok && cacheFile.exists()) BitmapFactory.decodeFile(cacheFile.absolutePath) else null
-                runOnUiThread {
-                    if (isFinishing || isDestroyed) return@runOnUiThread
-                    if (downloaded != null) {
-                        binding.ivQrisKeluar.setImageBitmap(downloaded)
-                    } else if (qris.payloadStatis.startsWith("000201")) {
-                        val payload = QrisDinamisHelper.buatPayloadDinamis(qris.payloadStatis, nominal) ?: qris.payloadStatis
-                        binding.ivQrisKeluar.setImageBitmap(QrisDinamisHelper.generateQrBitmap(payload))
-                    } else {
-                        binding.ivQrisKeluar.setImageDrawable(null)
+                try {
+                    val ok = FotoStorageClient.downloadKeFile(qris.url, cacheFile)
+                    val downloaded = if (ok && cacheFile.exists()) BitmapFactory.decodeFile(cacheFile.absolutePath) else null
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        if (downloaded != null) {
+                            binding.ivQrisKeluar.setImageBitmap(downloaded)
+                        } else if (qris.payloadStatis.startsWith("000201")) {
+                            val payload = QrisDinamisHelper.buatPayloadDinamis(qris.payloadStatis, nominal) ?: qris.payloadStatis
+                            binding.ivQrisKeluar.setImageBitmap(QrisDinamisHelper.generateQrBitmap(payload))
+                        } else {
+                            binding.ivQrisKeluar.setImageDrawable(null)
+                        }
                     }
+                } finally {
+                    lock.set(false)
                 }
             }.start()
             return
@@ -1576,6 +1593,7 @@ class KeluarParkirActivity : AppCompatActivity() {
                         val barisStruk = barisBuilt
 
                         val session = keluarStore.getOperatorSession()
+                        val namaOperator = session.email?.substringBefore("@")?.uppercase(Locale.ROOT).orEmpty()
                         val gateEfektif = kodeGateAktif.ifBlank { keluarStore.ambilKodeGate(hasil.tiket.id) }
                         val lokasiEfektif = namaLokasiAktif.ifBlank { keluarStore.ambilNamaLokasi(hasil.tiket.id) }
                         val lokasiKey = (gateEfektif.ifBlank { lokasiEfektif })
@@ -1600,6 +1618,7 @@ class KeluarParkirActivity : AppCompatActivity() {
                                 "jenisKendaraan" to hasil.tiket.jenisKendaraan,
                                 "operatorUid" to session.uid,
                                 "operatorEmail" to session.email.orEmpty(),
+                                "namaOperator" to namaOperator,
                                 "waktuMasuk" to waktuMasukDipakai,
                                 "waktuMasukMillis" to waktuMasukDipakai,
                                 "waktuMasukStr" to dateFormat.format(Date(waktuMasukDipakai)),
@@ -1626,42 +1645,52 @@ class KeluarParkirActivity : AppCompatActivity() {
                                 dataUpdate["fotoKeluarUrl"] = fotoKeluarUrl
                             }
 
-                            keluarStore.perbaruiTransaksi(
+                            keluarStore.perbaruiTransaksiDenganHasil(
                                 transaksiId = hasil.tiket.id,
                                 data = dataUpdate
-                            )
+                            ) { ok, err ->
+                                runOnUiThread {
+                                    if (isFinishing || isDestroyed) return@runOnUiThread
+                                    if (!ok) {
+                                        binding.btnKirimDashboardKeluar.isEnabled = true
+                                        binding.tvStatusKeluar.text =
+                                            "Status: Gagal sinkron D1 (${err.ifBlank { "error" }}). Coba kirim ulang."
+                                        return@runOnUiThread
+                                    }
 
-                            strukTerakhirBaris = barisStruk
-                            strukTerakhirTeks = teksStruk
-                            platTerakhirTerkirim = hasil.tiket.platNomor
-                            sudahTerkirimKeDashboard = true
-                            simpanSnapshotStrukTerakhir(
-                                transaksiId = hasil.tiket.id,
-                                platNomor = hasil.tiket.platNomor,
-                                teksStruk = teksStruk,
-                                barisStruk = barisStruk
-                            )
+                                    strukTerakhirBaris = barisStruk
+                                    strukTerakhirTeks = teksStruk
+                                    platTerakhirTerkirim = hasil.tiket.platNomor
+                                    sudahTerkirimKeDashboard = true
+                                    simpanSnapshotStrukTerakhir(
+                                        transaksiId = hasil.tiket.id,
+                                        platNomor = hasil.tiket.platNomor,
+                                        teksStruk = teksStruk,
+                                        barisStruk = barisStruk
+                                    )
 
-                            binding.etPlatKeluar.text?.clear()
-                            binding.containerBingkaiPlatKeluar.visibility = View.GONE
-                            bersihkanBitmapFotoPlatKeluar()
+                                    binding.etPlatKeluar.text?.clear()
+                                    binding.containerBingkaiPlatKeluar.visibility = View.GONE
+                                    bersihkanBitmapFotoPlatKeluar()
 
-                            val intentDasbor = Intent(this@KeluarParkirActivity, MainActivity::class.java).apply {
-                                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                                putExtra("KELUAR_BERHASIL_ID", hasil.tiket.id)
-                                putExtra("KELUAR_BERHASIL_PLAT", hasil.tiket.platNomor)
-                                putExtra("KELUAR_BERHASIL_JENIS", hasil.tiket.jenisKendaraan)
-                                putExtra("KELUAR_BERHASIL_MASUK", dateFormat.format(Date(waktuMasukDipakai)))
-                                putExtra("KELUAR_BERHASIL_KELUAR", dateFormat.format(Date(waktuKeluarEfektif)))
-                                putExtra("KELUAR_BERHASIL_GATE", gateEfektif)
-                                putExtra("KELUAR_BERHASIL_LOKASI", lokasiEfektif)
-                                putExtra("KELUAR_BERHASIL_TARIF", hasil.totalBiaya)
-                                putExtra("KELUAR_BERHASIL_FOTO_URL", fotoKeluarUrl)
-                                putExtra("KELUAR_BERHASIL_TIMESTAMP_MS", waktuKirimMs)
+                                    val intentDasbor = Intent(this@KeluarParkirActivity, MainActivity::class.java).apply {
+                                        addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                                        putExtra("KELUAR_BERHASIL_ID", hasil.tiket.id)
+                                        putExtra("KELUAR_BERHASIL_PLAT", hasil.tiket.platNomor)
+                                        putExtra("KELUAR_BERHASIL_JENIS", hasil.tiket.jenisKendaraan)
+                                        putExtra("KELUAR_BERHASIL_MASUK", dateFormat.format(Date(waktuMasukDipakai)))
+                                        putExtra("KELUAR_BERHASIL_KELUAR", dateFormat.format(Date(waktuKeluarEfektif)))
+                                        putExtra("KELUAR_BERHASIL_GATE", gateEfektif)
+                                        putExtra("KELUAR_BERHASIL_LOKASI", lokasiEfektif)
+                                        putExtra("KELUAR_BERHASIL_TARIF", hasil.totalBiaya)
+                                        putExtra("KELUAR_BERHASIL_FOTO_URL", fotoKeluarUrl)
+                                        putExtra("KELUAR_BERHASIL_TIMESTAMP_MS", waktuKirimMs)
+                                    }
+                                    setResult(RESULT_OK, intentDasbor)
+                                    startActivity(intentDasbor)
+                                    finish()
+                                }
                             }
-                            setResult(RESULT_OK, intentDasbor)
-                            startActivity(intentDasbor)
-                            finish()
                         }
                     }
                 },
