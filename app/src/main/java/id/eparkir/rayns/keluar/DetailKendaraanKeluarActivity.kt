@@ -85,7 +85,9 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
 
     private val kalkulatorTarif = KalkulatorTarifController()
     private val formatter = StrukKeluarFormatter()
-    private val dateFormat = SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale("id", "ID")).apply { isLenient = false }
+
+    private fun buatDateFormat(): SimpleDateFormat =
+        SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale("id", "ID")).apply { isLenient = false }
 
     private var aturanTarifAktif: AturanTarifParkir? = null
     private var halamanAktif: HalamanDetail = HalamanDetail.SATU_DETAIL
@@ -594,8 +596,8 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
         val bersih = raw.trim()
         if (bersih.isEmpty()) return ""
         val millis = bersih.toLongOrNull()
-        if (millis != null && millis > 1_000_000_000_000L) return dateFormat.format(Date(millis))
-        parseMillis(bersih)?.let { return dateFormat.format(Date(it)) }
+        if (millis != null && millis > 1_000_000_000_000L) return buatDateFormat().format(Date(millis))
+        parseMillis(bersih)?.let { return buatDateFormat().format(Date(it)) }
         return bersih
     }
 
@@ -622,11 +624,11 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
                 runOnUiThread {
                     if (isFinishing || isDestroyed) return@runOnUiThread
                     aturanTarifAktif = aturan
-                    if (halamanAktif == HalamanDetail.DUA_EDIT && !tarifDieditManual) {
+                    if (!tarifDieditManual) {
                         hitungDanTerapkanTarifOtomatis(paksaTimpaManual = false)
-                    } else if (tarifParkir == 0L && !tarifDieditManual) {
-                        hitungDanTerapkanTarifOtomatis(paksaTimpaManual = false)
-                        perbaruiInfoHalamanSatu()
+                        if (halamanAktif == HalamanDetail.SATU_DETAIL) {
+                            perbaruiInfoHalamanSatu()
+                        }
                     }
                 }
             },
@@ -635,22 +637,28 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
     }
 
     private fun setupPerhitunganTarifOtomatis() {
-        binding.etWaktuMasukKeluarDetail.doAfterTextChanged {
+        binding.etWaktuMasukKeluarDetail.doAfterTextChanged { raw ->
             if (!sedangMengisiForm) {
-                tarifDieditManual = false
-                hitungDanTerapkanTarifOtomatis(paksaTimpaManual = false)
+                val teks = raw?.toString()?.trim().orEmpty()
+                if (teks.length == 16 || teks.length == 19) {
+                    tarifDieditManual = false
+                    hitungDanTerapkanTarifOtomatis(paksaTimpaManual = true)
+                }
             }
         }
-        binding.etWaktuKeluarKeluarDetail.doAfterTextChanged {
+        binding.etWaktuKeluarKeluarDetail.doAfterTextChanged { raw ->
             if (!sedangMengisiForm) {
-                tarifDieditManual = false
-                hitungDanTerapkanTarifOtomatis(paksaTimpaManual = false)
+                val teks = raw?.toString()?.trim().orEmpty()
+                if (teks.length == 16 || teks.length == 19) {
+                    tarifDieditManual = false
+                    hitungDanTerapkanTarifOtomatis(paksaTimpaManual = true)
+                }
             }
         }
         binding.rgJenisKeluarDetail.setOnCheckedChangeListener { _, _ ->
             if (!sedangMengisiForm) {
                 tarifDieditManual = false
-                hitungDanTerapkanTarifOtomatis(paksaTimpaManual = false)
+                hitungDanTerapkanTarifOtomatis(paksaTimpaManual = true)
             }
         }
         binding.etTarifKeluarDetail.doAfterTextChanged {
@@ -683,7 +691,13 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
         val selisihMs = (kMillis - mMillis).coerceAtLeast(0L)
         val durasiJam = if (selisihMs <= 0L) 1 else ceil(selisihMs / 3_600_000.0).toInt().coerceAtLeast(1)
         val durasiMenit = if (selisihMs > 0L) ceil(selisihMs / 60_000.0).toLong() else (durasiJam * 60L)
-        val aturan = aturanTarifAktif ?: return fallbackTarif to "$durasiJam Jam"
+
+        val aturan = aturanTarifAktif
+        if (aturan == null) {
+            val isMobil = jenisStr.equals("Mobil", ignoreCase = true)
+            val tarifDefault = if (isMobil) 5000L * durasiJam else 2000L * durasiJam
+            return tarifDefault to "$durasiJam Jam"
+        }
 
         val tarifOtomatis = kalkulatorTarif.hitungTotalTarif(
             jenisKendaraan = jenisStr,
@@ -1020,7 +1034,6 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
             else -> if (printerCfg.lebarKertasMm.takeIf { it > 0 } ?: 58 >= 80) 48 else 32
         }
 
-        // Prioritas: template terpilih -> data aktif/DB -> default
         val lokasiEfektif = customTemplate.labelLokasi.trim().ifBlank { namaLokasi.trim() }
         val alamatEfektif = customTemplate.alamatGedung.trim().ifBlank { alamatLokasi.trim() }
         val gateKeluarEfektif = customTemplate.extra.gateKeluarDefault.trim()
@@ -1060,8 +1073,6 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
         val barisEscPos = barisFormatted.map { PrinterManager.BarisCetakEscPos(it.teks, it.bold) }
         return teks to barisEscPos
     }
-
-    private fun bangunTeksPreviewStruk(): String = bangunStrukTerformat().first
 
     private fun cetakStrukDetail(teksStruk: String) {
         val (teksBuilt, barisBuilt) = bangunStrukTerformat()
@@ -1198,8 +1209,9 @@ class DetailKendaraanKeluarActivity : AppCompatActivity() {
         jenisKendaraan = jenisBaru
         val masukMillis = masukBaruStr.takeIf { it.isNotBlank() }?.let(::parseMillis)
         val keluarMillis = keluarBaruStr.takeIf { it.isNotBlank() }?.let(::parseMillis)
-        if (masukBaruStr.isNotBlank()) waktuMasuk = masukMillis?.let { dateFormat.format(Date(it)) } ?: masukBaruStr
-        if (keluarBaruStr.isNotBlank()) waktuKeluar = keluarMillis?.let { dateFormat.format(Date(it)) } ?: keluarBaruStr
+        val fmt = buatDateFormat()
+        if (masukBaruStr.isNotBlank()) waktuMasuk = masukMillis?.let { fmt.format(Date(it)) } ?: masukBaruStr
+        if (keluarBaruStr.isNotBlank()) waktuKeluar = keluarMillis?.let { fmt.format(Date(it)) } ?: keluarBaruStr
         durasiTeks = hitungDurasiTeksJikaAda(waktuMasuk, waktuKeluar)
         tarifParkir = tarifBaru
 
