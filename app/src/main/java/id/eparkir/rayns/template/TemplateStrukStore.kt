@@ -20,6 +20,9 @@ class TemplateStrukStore(private val context: Context) {
     companion object {
         private const val FALLBACK_USER_KEY = "pos_operator_default"
         private const val LEGACY_USER_KEY = "guest"
+        private const val MAX_BASE64_CHARS = 200_000
+        private const val FONT_MIN = 8
+        private const val FONT_MAX = 36
     }
 
     fun getCurrentUserKey(): String {
@@ -148,7 +151,7 @@ class TemplateStrukStore(private val context: Context) {
 
     fun simpanCustomTemplate(custom: CustomTemplateStruk, userKey: String = getCurrentUserKey()) {
         val cleanUrl = custom.fotoGedungUrl.trim()
-        val cleanBase64 = if (cleanUrl.isNotBlank()) "" else custom.fotoGedungBase64.takeIf { it.length <= 200_000 }.orEmpty()
+        val cleanBase64 = if (cleanUrl.isNotBlank()) "" else custom.fotoGedungBase64.takeIf { it.length <= MAX_BASE64_CHARS }.orEmpty()
 
         val obj = JSONObject().apply {
             put("judul", custom.judul)
@@ -179,7 +182,6 @@ class TemplateStrukStore(private val context: Context) {
         prefs(userKey).edit()
             .putString("custom_template_${custom.template.kode}", obj.toString())
             .putString("extra_template_${custom.template.kode}", custom.extra.toJson())
-            .remove("extra_template_override_${custom.template.kode}")
             .apply()
     }
 
@@ -219,7 +221,7 @@ class TemplateStrukStore(private val context: Context) {
         if (raw?.trim()?.equals("ANGKA", ignoreCase = true) == true) "ANGKA" else "ALFANUMERIK"
 
     fun normalisasiFontSize(size: Int, fallback: Int = 12): Int =
-        if (size <= 0) fallback else size.coerceIn(10, 28)
+        if (size <= 0) fallback.coerceIn(FONT_MIN, FONT_MAX) else size.coerceIn(FONT_MIN, FONT_MAX)
 
     fun encodeFotoGedungToBase64(bitmap: Bitmap, maxDim: Int = 512, quality: Int = 80): String {
         val safeMaxDim = maxDim.coerceAtLeast(64)
@@ -241,6 +243,10 @@ class TemplateStrukStore(private val context: Context) {
         return try {
             val clean = if (base64.startsWith("data:image", true)) base64.substringAfter(",", "") else base64
             val bytes = Base64.decode(clean, Base64.DEFAULT)
+            if (bytes.isEmpty()) return null
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
             val opts = BitmapFactory.Options().apply { inSampleSize = if (bytes.size > 512_000) 2 else 1 }
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
         } catch (_: Exception) {
