@@ -309,9 +309,9 @@ class KeluarParkirActivity : AppCompatActivity() {
         ) { ok, payload ->
             if (!ok || isFinishing || isDestroyed) return@getTemplates
 
-            val parsed = runCatching {
+            val parsed: Boolean = runCatching {
                 val root = JSONObject(payload)
-                if (!root.optBoolean("ok", false)) return@runCatching null
+                if (!root.optBoolean("ok", false)) return@runCatching false
 
                 val templatePrefs = getSharedPreferences("eparkir_template_list_$userKey", MODE_PRIVATE)
                 val editor = templatePrefs.edit()
@@ -363,6 +363,7 @@ class KeluarParkirActivity : AppCompatActivity() {
                     normalizedItems.put(obj)
                     editor.putString("rata_footer_$id", extra.rataFooter.kode)
                     editor.putString("rata_footer_${jenis.kode}", extra.rataFooter.kode)
+                    templateStrukStore.simpanExtraTemplate(id, extra, userKey)
                 }
                 if (normalizedItems.length() > 0) {
                     editor.putString("items_$userKey", normalizedItems.toString())
@@ -406,16 +407,17 @@ class KeluarParkirActivity : AppCompatActivity() {
                             rataAlamat = PerataanTeksStruk.fromKode(activeObj.optString("rata_alamat")),
                             extra = activeExtra
                         )
-                        templateStrukStore.simpanCustomTemplate(activeEnum, customAktif)
+                        templateStrukStore.simpanCustomTemplate(customAktif, userKey)
+                        templateStrukStore.simpanExtraTemplate(activeEnum.kode, activeExtra, userKey)
                         editor.putString("rata_footer_${activeEnum.kode}", activeExtra.rataFooter.kode)
                     }
                 }
                 editor.apply()
 
                 if (activeId.isNotBlank()) {
-                    templateStrukStore.simpanIdTemplateAktif(activeId)
+                    templateStrukStore.simpanIdTemplateAktif(activeId, userKey)
                 }
-                activeEnum?.let { templateStrukStore.simpanTemplateAktif(it) }
+                activeEnum?.let { templateStrukStore.simpanTemplateAktif(it, userKey) }
                 true
             }.getOrDefault(false)
 
@@ -919,7 +921,7 @@ class KeluarParkirActivity : AppCompatActivity() {
                         key.startsWith("merchant_") && merchant.isBlank() -> merchant = str
                     }
                 }
-                if (base64.isNotBlank() || url.isNotBlank() || payloadStatis.isNotBlank()) break
+                if (base64.isNotBlank() || url.isNotBlank() || payloadStatis.isBlank()) break
             }
         }
 
