@@ -453,4 +453,182 @@
             android:textColor="#E2E8F0"
             android:textSize="13sp" />
     </LinearLayout>
+
+    <!-- Opsi Cetak, Shift, Disclaimer & Hardware -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:text="Opsi Cetak, Shift, Disclaimer &amp; Hardware"
+        android:textColor="#38BDF8"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <com.google.android.material.card.MaterialCardView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        app:cardBackgroundColor="#0B192E"
+        app:cardCornerRadius="10dp"
+        app:cardElevation="0dp"
+        app:strokeColor="#2A3F5F"
+        app:strokeWidth="1dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="6dp">
+
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/swModeRingkas"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Mode Struk Ringkas"
+                android:textColor="#E2E8F0"
+                android:textSize="13sp" />
+
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/swTampilkanShift"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Tampilkan Info Shift"
+                android:textColor="#E2E8F0"
+                android:textSize="13sp" />
+
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/swTampilkanRincianTarif"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="Tampilkan Rincian Tarif"
+                android:textColor="#E2E8F0"
+                android:textSize="13sp" />
+
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/swTampilkanDisclaimer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Tampilkan Disclaimer"
+                android:textColor="#E2E8F0"
+                android:textSize="13sp" />
+
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/swAutoCut"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="Auto Cut Kertas (ESC/POS)"
+                android:textColor="#E2E8F0"
+                android:textSize="13sp" />
+
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/swBukaCashDrawer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Buka Cash Drawer Otomatis"
+                android:textColor="#E2E8F0"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        app:boxBackgroundColor="#0F2038"
+        app:boxCornerRadiusBottomEnd="8dp"
+        app:boxCornerRadiusBottomStart="8dp"
+        app:boxCornerRadiusTopEnd="8dp"
+        app:boxCornerRadiusTopStart="8dp"
+        app:boxStrokeColor="#2A3F5F"
+        app:hintEnabled="false">
+
+        <EditText
+            android:id="@+id/etLabelShift"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Label Shift (Mis. Shift)"
+            android:inputType="textCapWords"
+            android:maxLines="1"
+            android:textColor="#F8FAFC"
+            android:textColorHint="#64748B"
+            android:textSize="13sp" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        app:boxBackgroundColor="#0F2038"
+        app:boxCornerRadiusBottomEnd="8dp"
+        app:boxCornerRadiusBottomStart="8dp"
+        app:boxCornerRadiusTopEnd="8dp"
+        app:boxCornerRadiusTopStart="8dp"
+        app:boxStrokeColor="#2A3F5F"
+        app:hintEnabled="false">
+
+        <EditText
+            android:id="@+id/etTeksDisclaimer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Teks Disclaimer Struk"
+            android:inputType="textCapSentences|textMultiLine"
+            android:maxLines="3"
+            android:textColor="#F8FAFC"
+            android:textColorHint="#64748B"
+            android:textSize="13sp" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        app:boxBackgroundColor="#0F2038"
+        app:boxCornerRadiusBottomEnd="8dp"
+        app:boxCornerRadiusBottomStart="8dp"
+        app:boxCornerRadiusTopEnd="8dp"
+        app:boxCornerRadiusTopStart="8dp"
+        app:boxStrokeColor="#2A3F5F"
+        app:hintEnabled="false">
+
+        <AutoCompleteTextView
+            android:id="@+id/actvRataDisclaimer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Perataan Disclaimer"
+            android:inputType="none"
+            android:textColor="#F8FAFC"
+            android:textColorHint="#64748B"
+            android:textSize="13sp" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        app:boxBackgroundColor="#0F2038"
+        app:boxCornerRadiusBottomEnd="8dp"
+        app:boxCornerRadiusBottomStart="8dp"
+        app:boxCornerRadiusTopEnd="8dp"
+        app:boxCornerRadiusTopStart="8dp"
+        app:boxStrokeColor="#2A3F5F"
+        app:hintEnabled="false">
+
+        <EditText
+            android:id="@+id/etJedaAntarCopyMs"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Jeda Antar Copy (ms, mis. 500)"
+            android:inputType="number"
+            android:maxLength="5"
+            android:textColor="#F8FAFC"
+            android:textColorHint="#64748B"
+            android:textSize="13sp" />
+    </com.google.android.material.textfield.TextInputLayout>
 </LinearLayout>
