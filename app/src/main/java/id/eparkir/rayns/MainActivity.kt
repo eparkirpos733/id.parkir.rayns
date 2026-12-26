@@ -102,6 +102,7 @@ class MainActivity : BaseActivity() {
     private var fotoProfilUrlAktif = ""
     private var profilFotoDownloadUrlInFlight = ""
     private var profilD1FetchInFlight = false
+    private var transaksiFetchInFlight = false
     private var izinSudahDiproses = false
 
     private val rupiahFormatter = NumberFormat.getNumberInstance(Locale("id", "ID"))
@@ -196,9 +197,6 @@ class MainActivity : BaseActivity() {
             terapkanHasilKeluarDariIntent(intent)
             muatDataKendaraanDariD1(forceRefresh = true)
 
-            mainHandler.removeCallbacks(pollRunnable)
-            mainHandler.postDelayed(pollRunnable, 15_000L)
-
             if (!runCatching { NetworkStatusHelper.isNetworkAvailable(this) }.getOrDefault(true)) {
                 binding.tvStatusTransaksi.text = "Status: Mode offline / cek koneksi jaringan"
             }
@@ -288,9 +286,16 @@ class MainActivity : BaseActivity() {
             }
             muatInfoProfilOperator(fetchD1 = true)
             muatDataKendaraanDariD1(forceRefresh = true)
+            mainHandler.removeCallbacks(pollRunnable)
+            mainHandler.postDelayed(pollRunnable, 15_000L)
         } catch (e: Throwable) {
             catatDanTampilkanError("onResume", e)
         }
+    }
+
+    override fun onPause() {
+        mainHandler.removeCallbacks(pollRunnable)
+        super.onPause()
     }
 
     private fun pasangPenangkapCrashLokal() {
@@ -506,65 +511,138 @@ class MainActivity : BaseActivity() {
     }
 
     private fun muatDataKendaraanDariD1(forceRefresh: Boolean = false) {
-        val uid = authManager?.uidAktif().orEmpty().trim()
-        val email = authManager?.emailAktif().orEmpty().trim()
+        val manager = authManager
+        val uid = manager?.uidAktif().orEmpty().trim()
+        val email = manager?.emailAktif().orEmpty().trim()
+        val token = manager?.tokenAktif().orEmpty().trim()
         val session = masukStore.getOperatorSession(overrideUid = uid, overrideEmail = email)
 
         masukStore.ambilDaftarMasukDariD1(session) { daftarD1 ->
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
 
-                val listMasukBaru = mutableListOf<KendaraanLogItem>()
-                val listKeluarBaru = mutableListOf<KendaraanLogItem>()
-                var totalPendapatan = 0L
-
-                daftarD1.forEach { item ->
-                    if (item.id.isBlank()) return@forEach
-                    val statusUpper = item.status.uppercase(Locale.ROOT).ifBlank { "MASUK" }
-                    val fotoKeluarDariItem = runCatching {
-                        item.javaClass.getMethod("getFotoKeluarUrl").invoke(item) as? String
-                    }.getOrNull().orEmpty().trim()
-
-                    val logItem = KendaraanLogItem(
-                        id = item.id,
-                        platNomor = item.platNomor,
-                        jenisKendaraan = item.jenisKendaraan,
-                        waktu = item.waktuMasuk,
-                        waktuMasuk = item.waktuMasuk,
-                        kodeBarcode = item.kodeBarcode,
-                        formatBarcode = item.formatBarcode,
-                        fotoKendaraanUrl = item.fotoKendaraanUrl,
-                        fotoKeluarUrl = fotoKeluarDariItem,
-                        fotoKendaraanBase64 = item.fotoKendaraanBase64,
-                        gate = item.kodeGate,
-                        namaLokasi = item.namaLokasi,
-                        tarif = item.tarifAwal,
-                        status = statusUpper
-                    )
-                    if (statusUpper == "KELUAR") {
-                        listKeluarBaru.add(logItem)
-                        totalPendapatan += item.tarifAwal
-                    } else {
-                        listMasukBaru.add(logItem)
+                val listMasukBaru = daftarD1
+                    .filter { it.id.isNotBlank() }
+                    .filter { it.status.uppercase(Locale.ROOT).ifBlank { "MASUK" } != "KELUAR" }
+                    .map { item ->
+                        KendaraanLogItem(
+                            id = item.id,
+                            platNomor = item.platNomor,
+                            jenisKendaraan = item.jenisKendaraan,
+                            waktu = item.waktuMasuk,
+                            waktuMasuk = item.waktuMasuk,
+                            kodeBarcode = item.kodeBarcode,
+                            formatBarcode = item.formatBarcode,
+                            fotoKendaraanUrl = item.fotoKendaraanUrl,
+                            fotoKeluarUrl = "",
+                            fotoKendaraanBase64 = item.fotoKendaraanBase64,
+                            gate = item.kodeGate,
+                            namaLokasi = item.namaLokasi,
+                            tarif = item.tarifAwal,
+                            status = "MASUK"
+                        )
                     }
-                }
 
                 daftarMasuk.clear()
                 daftarMasuk.addAll(listMasukBaru)
-                daftarKeluar.clear()
-                daftarKeluar.addAll(listKeluarBaru)
-
                 kendaraanAktifCount = daftarMasuk.size
                 masukShiftCount = daftarMasuk.size + daftarKeluar.size
-                pendapatanShift = totalPendapatan
 
                 perbaruiTampilanMetrik()
                 renderDaftarMasuk()
+                muatDaftarKeluarDariD1(uid = uid, email = email, token = token, forceRefresh = forceRefresh)
+            }
+        }
+    }
+
+    private fun muatDaftarKeluarDariD1(
+        uid: String,
+        email: String,
+        token: String,
+        forceRefresh: Boolean
+    ) {
+        if (transaksiFetchInFlight && !forceRefresh) return
+        transaksiFetchInFlight = true
+
+        Thread {
+            val responseBody = runCatching {
+                val params = mutableListOf<String>("limit=200")
+                if (uid.isNotBlank()) params.add("operator_uid=${URLEncoder.encode(uid, "UTF-8")}")
+                if (email.isNotBlank()) params.add("operator_email=${URLEncoder.encode(email, "UTF-8")}")
+                val endpoint = WorkerApiConfig.endpoint("/entries/transactions") + "?" + params.joinToString("&")
+                val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 10_000
+                    readTimeout = 12_000
+                    WorkerApiAuth.applyHeaders(this, includeJsonContentType = false, source = "android_exit_main")
+                    if (token.isNotBlank()) {
+                        setRequestProperty("X-Session-Token", token)
+                    }
+                }
+                val code = conn.responseCode
+                val text = if (code in 200..299) {
+                    conn.inputStream.bufferedReader().use { it.readText() }
+                } else ""
+                conn.disconnect()
+                if (code in 200..299) text else ""
+            }.getOrDefault("")
+
+            runOnUiThread {
+                transaksiFetchInFlight = false
+                if (isFinishing || isDestroyed) return@runOnUiThread
+
+                if (responseBody.isNotBlank()) {
+                    val root = runCatching { JSONObject(responseBody) }.getOrNull()
+                    val arr = root?.optJSONArray("transactions") ?: root?.optJSONArray("entries")
+                    if (arr != null) {
+                        val listKeluarBaru = mutableListOf<KendaraanLogItem>()
+                        var totalPendapatan = 0L
+
+                        for (i in 0 until arr.length()) {
+                            val obj = arr.optJSONObject(i) ?: continue
+                            val id = obj.optString("id", obj.optString("kode_tiket", "")).trim()
+                            if (id.isBlank()) continue
+                            val totalTagihan = obj.optLong(
+                                "total_tagihan",
+                                obj.optLong("biaya_parkir", 0L) + obj.optLong("biaya_denda", 0L)
+                            )
+                            val waktuKeluar = obj.optString("waktu_keluar", "").trim()
+                            val waktuMasuk = obj.optString("waktu_masuk", "").trim()
+
+                            listKeluarBaru.add(
+                                KendaraanLogItem(
+                                    id = id,
+                                    platNomor = obj.optString("plat_nomor", "").trim(),
+                                    jenisKendaraan = obj.optString("jenis_kendaraan", "").trim(),
+                                    waktu = waktuKeluar.ifBlank { waktuMasuk },
+                                    waktuMasuk = waktuMasuk,
+                                    kodeBarcode = obj.optString("kode_tiket", "").trim(),
+                                    formatBarcode = "",
+                                    fotoKendaraanUrl = "",
+                                    fotoKeluarUrl = obj.optString("foto_keluar_url", "").trim(),
+                                    fotoKendaraanBase64 = "",
+                                    gate = obj.optString("gate_keluar", obj.optString("kode_gate", "")).trim(),
+                                    namaLokasi = obj.optString("nama_lokasi", "").trim(),
+                                    tarif = totalTagihan,
+                                    status = "KELUAR"
+                                )
+                            )
+                            totalPendapatan += totalTagihan
+                        }
+
+                        daftarKeluar.clear()
+                        daftarKeluar.addAll(listKeluarBaru)
+                        pendapatanShift = totalPendapatan
+                    }
+                }
+
+                masukShiftCount = daftarMasuk.size + daftarKeluar.size
+                perbaruiTampilanMetrik()
                 renderDaftarKeluar()
                 binding.tvStatusTransaksi.text =
                     "Status: Tersinkron (D1) • Masuk: ${daftarMasuk.size} | Keluar: ${daftarKeluar.size}"
             }
-        }
+        }.start()
     }
 
     private fun renderDaftarMasuk() {
@@ -891,7 +969,7 @@ class MainActivity : BaseActivity() {
                     append(WorkerApiConfig.endpoint("/api/profile"))
                     val params = mutableListOf<String>()
                     if (uid.isNotBlank()) params.add("uid=${URLEncoder.encode(uid, "UTF-8")}")
-                    if (emailPref.isNotBlank()) params.add("email=${URLEncoder.encode(emailPref, "UTF-8")}")
+                    else if (emailPref.isNotBlank()) params.add("email=${URLEncoder.encode(emailPref, "UTF-8")}")
                     if (params.isNotEmpty()) append("?" + params.joinToString("&"))
                 }
                 val conn = (URL(query).openConnection() as HttpURLConnection).apply {
