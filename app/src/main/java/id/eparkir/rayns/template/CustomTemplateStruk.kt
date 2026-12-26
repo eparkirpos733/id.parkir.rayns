@@ -83,7 +83,10 @@ data class CustomTemplateStruk(
                 rataLabelLokasi = PerataanTeksStruk.CENTER,
                 rataSubJudul = PerataanTeksStruk.LEFT,
                 rataAlamat = PerataanTeksStruk.CENTER,
-                extra = ExtraTemplateConfig()
+                extra = ExtraTemplateConfig(
+                    tampilkanDenda = template.tampilkanDenda,
+                    modeRingkas = template.ringkas
+                )
             )
         }
     }
