@@ -29,7 +29,7 @@ class DaftarTemplateStrukActivity : BaseActivity() {
     private lateinit var containerDaftar: LinearLayout
     private val daftarItem = mutableListOf<ItemTemplateStruk>()
 
-    private var userScopeKey: String = "guest"
+    private lateinit var userScopeKey: String
     private val syncExecutor = Executors.newSingleThreadExecutor()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -157,12 +157,13 @@ class DaftarTemplateStrukActivity : BaseActivity() {
     private fun muatDaftarLokal() {
         val aktifKode = templateStore.ambilTemplateAktif(userScopeKey).kode
         val aktifId = templateStore.ambilIdTemplateAktif(userScopeKey)
+        val listPrefs = prefsList()
 
         val baseItems = TemplateStrukKeluar.entries.map { enumVal ->
             val itemId = "bawaan_${enumVal.kode}"
             val custom = templateStore.ambilCustomTemplate(enumVal, userScopeKey)
             val extra = templateStore.ambilExtraTemplate(itemId, userScopeKey).takeIf {
-                prefsList().contains("extra_present_$itemId") || custom.extra != ExtraTemplateConfig()
+                listPrefs.contains("extra_present_$itemId") || custom.extra != ExtraTemplateConfig()
             } ?: custom.extra
 
             ItemTemplateStruk(
@@ -223,8 +224,10 @@ class DaftarTemplateStrukActivity : BaseActivity() {
 
     private fun simpanCustomItemsKeLokal(customOnly: List<ItemTemplateStruk>) {
         val arr = JSONArray()
+        val editor = prefsList().edit()
         for (item in customOnly) {
             templateStore.simpanExtraTemplate(item.id, item.extra, userScopeKey)
+            editor.putBoolean("extra_present_${item.id}", true)
             val obj = JSONObject().apply {
                 put("id", item.id)
                 put("namaTemplate", item.namaTemplate)
@@ -257,7 +260,7 @@ class DaftarTemplateStrukActivity : BaseActivity() {
             }
             arr.put(obj)
         }
-        prefsList().edit().putString("items_$userScopeKey", arr.toString()).apply()
+        editor.putString("items_$userScopeKey", arr.toString()).apply()
     }
 
     private fun sinkronDariDbApi() {
@@ -305,6 +308,15 @@ class DaftarTemplateStrukActivity : BaseActivity() {
 
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
+                val listPrefs = getSharedPreferences("eparkir_template_list_$scope", MODE_PRIVATE)
+                val localUpdatedAt = listPrefs.getLong("last_local_sync_ms", 0L)
+                val remoteUpdatedAt = rootObj.optLong("updatedAt", 0L)
+                val hasLocalItems = bacaCustomItemsDariPrefs().isNotEmpty()
+
+                if (hasLocalItems && localUpdatedAt > remoteUpdatedAt && remoteUpdatedAt > 0L) {
+                    return@runOnUiThread
+                }
+
                 val activeCustom = state.activeCustom
                 if (activeCustom != null) {
                     if (state.activeTemplateId.isNotBlank()) {
@@ -314,7 +326,12 @@ class DaftarTemplateStrukActivity : BaseActivity() {
                     templateStore.simpanTemplateAktif(activeCustom.template, scope)
                     templateStore.simpanCustomTemplate(activeCustom, scope)
                 }
-                simpanCustomItemsKeLokal(remoteCustom)
+                if (remoteCustom.isNotEmpty() || !hasLocalItems) {
+                    simpanCustomItemsKeLokal(remoteCustom)
+                    if (remoteUpdatedAt > 0L) {
+                        listPrefs.edit().putLong("last_local_sync_ms", remoteUpdatedAt).apply()
+                    }
+                }
                 muatDaftarLokal()
                 renderDaftar()
             }
@@ -467,7 +484,10 @@ class DaftarTemplateStrukActivity : BaseActivity() {
         templateStore.simpanIdTemplateAktif(item.id, scope)
         templateStore.simpanCustomTemplate(custom, scope)
         templateStore.simpanExtraTemplate(item.id, item.extra, scope)
-        prefsList().edit().putBoolean("extra_present_${item.id}", true).apply()
+        prefsList().edit()
+            .putBoolean("extra_present_${item.id}", true)
+            .putLong("last_local_sync_ms", nowMillis)
+            .apply()
 
         val payload = TemplateDbSyncClient.buildActivePayload(
             lokasiKey = scope,
