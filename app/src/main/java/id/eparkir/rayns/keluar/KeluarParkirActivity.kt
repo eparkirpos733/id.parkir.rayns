@@ -424,7 +424,7 @@ class KeluarParkirActivity : AppCompatActivity() {
                 runOnUiThread {
                     if (isFinishing || isDestroyed) return@runOnUiThread
                     refreshDaftarTemplateDropdown(pertahankanPilihanSaatIni = true)
-                    ringkasanAktif?.let { muatUlangPreviewStruk(it, paksaTimpaManual = previewDieditManual.not()) }
+                    ringkasanAktif?.let { muatUlangPreviewStruk(it, paksaTimpaManual = true) }
                 }
             }
         }
@@ -685,7 +685,6 @@ class KeluarParkirActivity : AppCompatActivity() {
         } catch (_: Exception) {
         }
 
-        // Selalu sertakan template bawaan yang belum ada di daftar tersimpan/D1
         TemplateStrukKeluar.entries.forEach { enumTpl ->
             val idBawaan = "bawaan_${enumTpl.kode}"
             val idOverride = "override_${enumTpl.kode}"
@@ -956,7 +955,7 @@ class KeluarParkirActivity : AppCompatActivity() {
                             if (base64.isBlank() && itemBase64.isNotBlank()) base64 = itemBase64
                             if (url.isBlank() && itemUrl.isNotBlank()) url = itemUrl
                             if (payloadStatis.isBlank() && itemPayload.isNotBlank()) payloadStatis = itemPayload
-                            if (base64.isNotBlank() || url.isNotBlank() || payloadStatis.isNotBlank()) break
+                            if (base64.isNotBlank() || url.isNotBlank() || payloadStatis.isBlank()) break
                         }
                     } catch (_: Exception) {
                     }
@@ -1089,8 +1088,19 @@ class KeluarParkirActivity : AppCompatActivity() {
     }
 
     private fun setupPreviewStrukEdit() {
-        binding.etPreviewStrukKeluar.doAfterTextChanged { if (!sedangMemperbaruiPreview) previewDieditManual = true }
-        binding.btnResetPreviewStruk.setOnClickListener { ringkasanAktif?.let { muatUlangPreviewStruk(it, paksaTimpaManual = true) } }
+        binding.etPreviewStrukKeluar.apply {
+            keyListener = null
+            isFocusable = false
+            isFocusableInTouchMode = false
+            isClickable = false
+            isLongClickable = false
+            isCursorVisible = false
+        }
+        previewDieditManual = false
+        binding.btnResetPreviewStruk.setOnClickListener {
+            previewDieditManual = false
+            ringkasanAktif?.let { muatUlangPreviewStruk(it, paksaTimpaManual = true) }
+        }
         binding.btnResetPreviewStruk.setOnLongClickListener {
             bukaBottomSheetPrinterKeluar()
             true
@@ -1113,9 +1123,11 @@ class KeluarParkirActivity : AppCompatActivity() {
             }
             fallback to fallback.lines().map { PrinterManager.BarisCetakEscPos(it, bold = false) }
         }
-        val teks = binding.etPreviewStrukKeluar.text?.toString().orEmpty()
-            .ifBlank { stateKeluar.strukSiapCetak }
-            .ifBlank { teksBuilt }
+        val teks = teksBuilt.ifBlank {
+            stateKeluar.strukSiapCetak.ifBlank {
+                binding.etPreviewStrukKeluar.text?.toString().orEmpty()
+            }
+        }
         PrinterBottomSheetDialog(
             teksStruk = teks,
             labelKonteks = "Gate Keluar",
@@ -1243,7 +1255,7 @@ class KeluarParkirActivity : AppCompatActivity() {
     private fun muatUlangPreviewStruk(ringkasan: RingkasanKeluar, paksaTimpaManual: Boolean) {
         val opsiTerpilih = ambilOpsiTemplateTerpilih()
         perbaruiPreviewLogoStruk(opsiTerpilih)
-        if (previewDieditManual && !paksaTimpaManual) return
+        previewDieditManual = false
         val teksPreview = susunTeksStrukDariState(
             ringkasan = ringkasan,
             detailBayar = susunDetailPembayaranSaatIni(ringkasan.totalBiaya),
@@ -1254,7 +1266,6 @@ class KeluarParkirActivity : AppCompatActivity() {
         sedangMemperbaruiPreview = true
         binding.etPreviewStrukKeluar.setText(teksPreview)
         sedangMemperbaruiPreview = false
-        if (paksaTimpaManual) previewDieditManual = false
     }
 
     private fun terapkanJamManual(tampilkanPesanError: Boolean) {
@@ -1440,8 +1451,6 @@ class KeluarParkirActivity : AppCompatActivity() {
             val waktuMasukDipakai = waktuMasukManualMillis ?: data.tiket.waktuMasuk
             val waktuKeluarDipakai = waktuKeluarManualMillis ?: data.waktuKeluar
             val tiketFinal = data.tiket.copy(waktuMasuk = waktuMasukDipakai, waktuKeluar = waktuKeluarDipakai)
-            val teksPreviewManual = binding.etPreviewStrukKeluar.text?.toString().orEmpty()
-            val pakaiTeksPreview = previewDieditManual && teksPreviewManual.isNotBlank()
 
             keluarParkirManager.prosesKeluarTiket(
                 tiket = tiketFinal,
@@ -1465,12 +1474,8 @@ class KeluarParkirActivity : AppCompatActivity() {
                         val (teksBuilt, barisBuilt) = susunStrukTerformatDariState(
                             hasil, detailBayarBaru, opsiDipakai.jenisEnum, opsiDipakai.custom, opsiDipakai.rataFooter
                         )
-                        val teksStruk = if (pakaiTeksPreview) teksPreviewManual else teksBuilt
-                        val barisStruk = if (pakaiTeksPreview) {
-                            teksPreviewManual.lines().map { PrinterManager.BarisCetakEscPos(it, bold = false) }
-                        } else {
-                            barisBuilt
-                        }
+                        val teksStruk = teksBuilt
+                        val barisStruk = barisBuilt
 
                         val session = keluarStore.getOperatorSession()
                         val gateEfektif = kodeGateAktif.ifBlank { keluarStore.ambilKodeGate(hasil.tiket.id) }
@@ -1704,7 +1709,7 @@ class KeluarParkirActivity : AppCompatActivity() {
         muatUlangPreviewStruk(ringkasan, paksaTimpaManual = true)
         tampilkanHalamanDua()
         binding.tvStatusKeluar.text =
-            "Status: Tiket ${ringkasan.tiket.platNomor} ditemukan. Silakan periksa/edit jam masuk & keluar, pembayaran & preview struk."
+            "Status: Tiket ${ringkasan.tiket.platNomor} ditemukan. Silakan periksa jam masuk & keluar, pembayaran & preview struk."
     }
 
     private fun kirimBarisKePrinterKonfigurasi(
