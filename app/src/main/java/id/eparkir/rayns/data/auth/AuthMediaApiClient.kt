@@ -17,8 +17,6 @@ import java.util.UUID
 
 class AuthMediaApiClient(
     private val baseUrl: String = WorkerApiConfig.BASE_URL,
-    private val appApiKey: String = WorkerApiAuth.appApiKey,
-    private val uploadApiKey: String = WorkerApiAuth.uploadApiKey,
     private val sessionStore: AuthSessionStore? = null
 ) {
 
@@ -249,35 +247,24 @@ class AuthMediaApiClient(
     }
 
     private fun applyCommonHeaders(conn: HttpURLConnection, includeSession: Boolean) {
-        val resolvedAppKey = appApiKey.trim().ifBlank { WorkerApiAuth.appApiKey }
-        if (resolvedAppKey.isNotBlank()) {
-            conn.setRequestProperty(WorkerApiAuth.HEADER_APP_KEY, resolvedAppKey)
-        }
-        if (includeSession) {
-            val token = activeSessionToken()
-            if (token.isNotBlank()) {
-                conn.setRequestProperty(WorkerApiAuth.HEADER_SESSION_TOKEN, token)
-            }
-        }
-        conn.setRequestProperty("Accept", "application/json")
-        conn.setRequestProperty("X-Source", "eparkir-android-kotlin")
+        val token = if (includeSession) activeSessionToken() else ""
+        WorkerApiAuth.applyHeaders(
+            conn = conn,
+            includeJsonContentType = false,
+            source = "eparkir-android-kotlin",
+            bearerToken = token.ifBlank { null },
+            sessionToken = token.ifBlank { null }
+        )
     }
 
     private fun applyUploadHeaders(conn: HttpURLConnection, source: String) {
-        val resolvedAppKey = appApiKey.trim().ifBlank { WorkerApiAuth.appApiKey }
-        val resolvedUploadKey = uploadApiKey.trim().ifBlank { WorkerApiAuth.uploadApiKey }
-        if (resolvedUploadKey.isNotBlank()) {
-            conn.setRequestProperty(WorkerApiAuth.HEADER_UPLOAD_KEY, resolvedUploadKey)
-        }
-        if (resolvedAppKey.isNotBlank()) {
-            conn.setRequestProperty(WorkerApiAuth.HEADER_APP_KEY, resolvedAppKey)
-        }
         val token = activeSessionToken()
-        if (token.isNotBlank()) {
-            conn.setRequestProperty(WorkerApiAuth.HEADER_SESSION_TOKEN, token)
-        }
-        conn.setRequestProperty("Accept", "application/json")
-        conn.setRequestProperty("X-Source", source)
+        WorkerApiAuth.applyUploadHeaders(
+            conn = conn,
+            source = source,
+            bearerToken = token.ifBlank { null },
+            sessionToken = token.ifBlank { null }
+        )
     }
 
     private fun getJson(path: String): Pair<Int, String> {
