@@ -13,6 +13,16 @@ class TemplateStrukStore(context: Context) {
     private val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val mediaDir = File(appContext.filesDir, "template_media").apply { mkdirs() }
 
+    fun getCurrentUserKey(): String =
+        prefs.getString(KEY_USER_KEY, "default_user").orEmpty().ifBlank { "default_user" }
+
+    fun setCurrentUserKey(userKey: String) {
+        prefs.edit().putString(KEY_USER_KEY, userKey.trim().ifBlank { "default_user" }).apply()
+    }
+
+    fun getLogoCacheFile(profileId: String): File =
+        File(mediaDir, "logo_cache_${profileId.replace(Regex("[^a-zA-Z0-9_-]"), "_")}.png")
+
     fun getAllProfiles(): List<TemplateStrukDocument> {
         val rawList = prefs.getString(KEY_PROFILES_JSON, null)
         if (rawList.isNullOrBlank()) {
@@ -28,10 +38,8 @@ class TemplateStrukStore(context: Context) {
                     if (item.isNotBlank()) add(TemplateStrukDocument.fromJsonString(item))
                 }
             }
-            if (parsed.isEmpty()) defaultProfiles() else parsed
-        } catch (_: Exception) {
-            defaultProfiles()
-        }
+            parsed.ifEmpty { defaultProfiles() }
+        } catch (_: Exception) { defaultProfiles() }
     }
 
     fun getActiveProfileId(): String {
@@ -50,11 +58,7 @@ class TemplateStrukStore(context: Context) {
         prefs.edit().putString(KEY_ACTIVE_ID, profileId).apply()
     }
 
-    fun resolveProfileForContext(
-        gateKode: String? = null,
-        golonganKendaraan: String? = null,
-        shiftKode: String? = null
-    ): TemplateStrukDocument {
+    fun resolveProfileForContext(gateKode: String? = null, golonganKendaraan: String? = null, shiftKode: String? = null): TemplateStrukDocument {
         val profiles = getAllProfiles()
         val g = gateKode?.trim()?.uppercase().orEmpty()
         val v = golonganKendaraan?.trim()?.uppercase().orEmpty()
@@ -63,64 +67,40 @@ class TemplateStrukStore(context: Context) {
         fun matchScore(doc: TemplateStrukDocument): Int {
             val o = doc.overrideAturan
             var score = 0
-            if (o.gateKode != "ALL") {
-                if (o.gateKode.equals(g, ignoreCase = true)) score += 4 else return -1
-            }
-            if (o.golonganKendaraan != "ALL") {
-                if (o.golonganKendaraan.equals(v, ignoreCase = true)) score += 2 else return -1
-            }
-            if (o.shiftKode != "ALL") {
-                if (o.shiftKode.equals(s, ignoreCase = true)) score += 1 else return -1
-            }
+            if (o.gateKode != "ALL") { if (o.gateKode.equals(g, true)) score += 4 else return -1 }
+            if (o.golonganKendaraan != "ALL") { if (o.golonganKendaraan.equals(v, true)) score += 2 else return -1 }
+            if (o.shiftKode != "ALL") { if (o.shiftKode.equals(s, true)) score += 1 else return -1 }
             return score
         }
 
-        val bestOverride = profiles
-            .map { it to matchScore(it) }
-            .filter { it.second > 0 }
-            .maxByOrNull { it.second }
-            ?.first
-
-        return bestOverride ?: getActiveProfile()
+        return profiles.map { it to matchScore(it) }.filter { it.second > 0 }.maxByOrNull { it.second }?.first ?: getActiveProfile()
     }
 
     fun saveProfile(doc: TemplateStrukDocument, setAsActive: Boolean = false): TemplateStrukDocument {
         val current = getAllProfiles().toMutableList()
         val updated = doc.copy(updatedAtEpochMs = System.currentTimeMillis())
         val idx = current.indexOfFirst { it.id == updated.id }
-        if (idx >= 0) {
-            current[idx] = updated
-        } else {
-            current.add(updated)
-        }
+        if (idx >= 0) current[idx] = updated else current.add(updated)
         saveProfilesInternal(current)
-        if (setAsActive) {
-            setActiveProfile(updated.id)
-        }
+        if (setAsActive) setActiveProfile(updated.id)
         return updated
     }
 
     fun duplicateProfile(sourceId: String, newName: String? = null): TemplateStrukDocument {
-        val profiles = getAllProfiles()
-        val source = profiles.firstOrNull { it.id == sourceId } ?: getActiveProfile()
+        val source = getAllProfiles().firstOrNull { it.id == sourceId } ?: getActiveProfile()
         val copyId = "tpl_${UUID.randomUUID().toString().take(8)}"
-        val copyDoc = source.copy(
-            id = copyId,
-            namaProfil = newName?.trim()?.ifEmpty { null } ?: "${source.namaProfil} (Salinan)",
-            updatedAtEpochMs = System.currentTimeMillis()
+        return saveProfile(
+            source.copy(id = copyId, namaProfil = newName?.trim()?.ifEmpty { null } ?: "${source.namaProfil} (Salinan)"),
+            setAsActive = true
         )
-        return saveProfile(copyDoc, setAsActive = true)
     }
 
     fun deleteProfile(profileId: String): Boolean {
         val current = getAllProfiles().toMutableList()
         if (current.size <= 1) return false
-        val removed = current.removeAll { it.id == profileId }
-        if (!removed) return false
+        if (!current.removeAll { it.id == profileId }) return false
         saveProfilesInternal(current)
-        if (getActiveProfileId() == profileId) {
-            setActiveProfile(current.first().id)
-        }
+        if (getActiveProfileId() == profileId) setActiveProfile(current.first().id)
         return true
     }
 
@@ -130,104 +110,32 @@ class TemplateStrukStore(context: Context) {
             SektorOperasional.MINIMARKET_RETAIL -> current.copy(
                 namaProfil = "Minimarket / Retail",
                 presetKode = TemplateStrukKeluar.STANDAR_POS.kode,
-                identitas = current.identitas.copy(
-                    judulHeader = SwitchLabelConfig(true, "STRUK PARKIR & BELANJA", "STRUK PARKIR & BELANJA"),
-                    subJudulDokumen = SwitchLabelConfig(true, "VALIDASI KASIR / MINIMARKET", "VALIDASI KASIR / MINIMARKET")
-                ),
-                modulSektor = current.modulSektor.copy(
-                    sektorAktif = sektor,
-                    retailNoStrukBelanja = SwitchLabelConfig(true, "No. Struk Belanja", "No. Struk Belanja"),
-                    retailDiskonMinBelanja = SwitchLabelConfig(true, "Potongan Belanja", "Potongan Belanja"),
-                    retailVoucherPoin = SwitchLabelConfig(true, "Voucher / Poin", "Voucher / Poin")
-                ),
-                tarifPembayaran = current.tarifPembayaran.copy(
-                    diskon = SwitchLabelConfig(true, "Diskon Belanja", "Diskon Belanja")
-                )
+                identitas = current.identitas.copy(judulHeader = SwitchLabelConfig(true, "STRUK PARKIR & BELANJA", "STRUK PARKIR & BELANJA")),
+                modulSektor = current.modulSektor.copy(sektorAktif = sektor, retailNoStrukBelanja = SwitchLabelConfig(true, "No. Struk Belanja", "No. Struk Belanja"))
             )
             SektorOperasional.RUMAH_SAKIT -> current.copy(
                 namaProfil = "Rumah Sakit & Klinik",
                 presetKode = TemplateStrukKeluar.RUMAH_SAKIT_KLINIK.kode,
-                identitas = current.identitas.copy(
-                    judulHeader = SwitchLabelConfig(true, "STRUK PARKIR RS / KLINIK", "STRUK PARKIR RS / KLINIK"),
-                    subJudulDokumen = SwitchLabelConfig(true, "BUKTI PARKIR PASIEN & TAMU", "BUKTI PARKIR PASIEN & TAMU")
-                ),
-                modulSektor = current.modulSektor.copy(
-                    sektorAktif = sektor,
-                    rsAmbulansGratis = SwitchLabelConfig(true, "Ambulans / IGD", "Ambulans / IGD"),
-                    rsRawatInap = SwitchLabelConfig(true, "Pasien Rawat Inap", "Pasien Rawat Inap"),
-                    rsBebasKlakson = SwitchLabelConfig(true, "Area Tenang RS", "Area Tenang RS")
-                )
+                modulSektor = current.modulSektor.copy(sektorAktif = sektor, rsAmbulansGratis = SwitchLabelConfig(true, "Ambulans / IGD", "Ambulans / IGD"), rsBebasKlakson = SwitchLabelConfig(true, "Area Tenang RS", "Area Tenang RS"))
             )
             SektorOperasional.UNIVERSITAS -> current.copy(
                 namaProfil = "Kampus & Universitas",
                 presetKode = TemplateStrukKeluar.UNIVERSITAS.kode,
-                identitas = current.identitas.copy(
-                    judulHeader = SwitchLabelConfig(true, "KARCIS PARKIR KAMPUS", "KARCIS PARKIR KAMPUS")
-                ),
-                modulSektor = current.modulSektor.copy(
-                    sektorAktif = sektor,
-                    kampusKtmNip = SwitchLabelConfig(true, "NIM / NIP Civitas", "NIM / NIP Civitas"),
-                    kampusKategori = SwitchLabelConfig(true, "Status Civitas", "Status Civitas")
-                )
+                modulSektor = current.modulSektor.copy(sektorAktif = sektor, kampusKtmNip = SwitchLabelConfig(true, "NIM / NIP Civitas", "NIM / NIP Civitas"))
             )
             SektorOperasional.WISATA_BUS -> current.copy(
                 namaProfil = "Wisata, Bus & Kawasan",
                 presetKode = TemplateStrukKeluar.PASAR_RAKYAT.kode,
-                identitas = current.identitas.copy(
-                    judulHeader = SwitchLabelConfig(true, "TIKET RETRIBUSI KAWASAN", "TIKET RETRIBUSI KAWASAN")
-                ),
-                media = current.media.copy(
-                    bilingualIdEn = SwitchLabelConfig(true, "ID / EN", "ID / EN"),
-                    logoPemda = SwitchLabelConfig(true, "DISHUB / PEMDA", "DISHUB / PEMDA")
-                ),
-                modulSektor = current.modulSektor.copy(
-                    sektorAktif = sektor,
-                    wisataZonaLantai = SwitchLabelConfig(true, "Zona / Lantai", "Zona / Lantai"),
-                    wisataEventPass = SwitchLabelConfig(true, "Tiket Wisata / Event", "Tiket Wisata / Event")
-                ),
-                tarifPembayaran = current.tarifPembayaran.copy(
-                    pajakPbjt = SwitchLabelConfig(true, "Retribusi / PBJT", "Retribusi / PBJT")
-                )
+                media = current.media.copy(bilingualIdEn = SwitchLabelConfig(true, "ID / EN", "ID / EN"), logoPemda = SwitchLabelConfig(true, "DISHUB / PEMDA", "DISHUB / PEMDA")),
+                modulSektor = current.modulSektor.copy(sektorAktif = sektor, wisataZonaLantai = SwitchLabelConfig(true, "Zona / Lantai", "Zona / Lantai"))
             )
             SektorOperasional.BANK_KCP, SektorOperasional.GEDUNG_KANTOR -> current.copy(
-                namaProfil = if (sektor == SektorOperasional.BANK_KCP) "Bank & KCP" else "Gedung / Perkantoran",
-                presetKode = if (sektor == SektorOperasional.BANK_KCP) {
-                    TemplateStrukKeluar.BANK_KCP.kode
-                } else {
-                    TemplateStrukKeluar.GEDUNG_MODE_1.kode
-                },
-                identitas = current.identitas.copy(
-                    samarkanIdentitas = true,
-                    judulHeader = SwitchLabelConfig(true, "BUKTI PARKIR GEDUNG", "BUKTI PARKIR GEDUNG")
-                ),
+                identitas = current.identitas.copy(samarkanIdentitas = true),
                 modulSektor = current.modulSektor.copy(sektorAktif = sektor)
             )
-            SektorOperasional.RUKO_KOMERSIAL -> current.copy(
-                namaProfil = "Ruko & Komersial",
-                presetKode = TemplateStrukKeluar.RINGKAS_KASIR.kode,
-                modeKonfigurasi = ModeKonfigurasiTemplate.SEDERHANA,
-                modulSektor = current.modulSektor.copy(sektorAktif = sektor)
-            )
-            SektorOperasional.PASAR_MODERN -> current.copy(
-                namaProfil = "Pasar Modern",
-                presetKode = TemplateStrukKeluar.PASAR_RAKYAT.kode,
-                modulSektor = current.modulSektor.copy(
-                    sektorAktif = sektor,
-                    retailNoStrukBelanja = SwitchLabelConfig(true, "No. Lapak / Struk", "No. Lapak / Struk")
-                )
-            )
-            SektorOperasional.MALL_HIBURAN -> current.copy(
-                namaProfil = "Mall & Hiburan",
-                presetKode = TemplateStrukKeluar.MALL_MODE_2.kode,
-                media = current.media.copy(
-                    qrCode = SwitchLabelConfig(true, "SCAN VALIDASI", "SCAN VALIDASI"),
-                    capStatus = SwitchLabelConfig(true, "STATUS PEMBAYARAN", "STATUS PEMBAYARAN")
-                ),
-                modulSektor = current.modulSektor.copy(
-                    sektorAktif = sektor,
-                    wisataZonaLantai = SwitchLabelConfig(true, "Zona / Lantai", "Zona / Lantai")
-                )
-            )
+            SektorOperasional.RUKO_KOMERSIAL -> current.copy(modeKonfigurasi = ModeKonfigurasiTemplate.SEDERHANA, modulSektor = current.modulSektor.copy(sektorAktif = sektor))
+            SektorOperasional.PASAR_MODERN -> current.copy(modulSektor = current.modulSektor.copy(sektorAktif = sektor))
+            SektorOperasional.MALL_HIBURAN -> current.copy(media = current.media.copy(qrCode = SwitchLabelConfig(true, "SCAN VALIDASI", "SCAN VALIDASI")), modulSektor = current.modulSektor.copy(sektorAktif = sektor))
         }
         return saveProfile(presetDoc, setAsActive = true)
     }
@@ -239,76 +147,30 @@ class TemplateStrukStore(context: Context) {
         prefs.edit().putString(KEY_GLOBAL_SAMPLE_JSON, TemplateFieldCatalog.sampleMapToJson(values)).apply()
     }
 
-    fun saveSnapshotForUndo(doc: TemplateStrukDocument) {
-        prefs.edit().putString(KEY_UNDO_JSON, doc.toJsonString()).apply()
-    }
-
-    fun popUndoSnapshot(): TemplateStrukDocument? {
-        val raw = prefs.getString(KEY_UNDO_JSON, null) ?: return null
-        prefs.edit().remove(KEY_UNDO_JSON).apply()
-        return TemplateStrukDocument.fromJsonString(raw)
-    }
-
-    fun exportProfileJson(profileId: String? = null): String {
-        val doc = if (profileId == null) getActiveProfile() else {
-            getAllProfiles().firstOrNull { it.id == profileId } ?: getActiveProfile()
-        }
-        return doc.toJsonString()
-    }
-
-    fun importProfileJson(rawJson: String, setAsActive: Boolean = true): Result<TemplateStrukDocument> {
-        return try {
-            val obj = JSONObject(rawJson)
-            val parsed = TemplateStrukDocument.fromJsonString(rawJson)
-            val newId = if (obj.optString("id").isBlank()) {
-                "tpl_${UUID.randomUUID().toString().take(8)}"
-            } else {
-                parsed.id
-            }
-            val saved = saveProfile(parsed.copy(id = newId), setAsActive = setAsActive)
-            Result.success(saved)
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
-
     fun cacheLogoFromStream(inputStream: InputStream, prefix: String = "logo"): File {
         val outFile = File(mediaDir, "${prefix}_${System.currentTimeMillis()}.png")
-        outFile.outputStream().use { output ->
-            inputStream.copyTo(output)
-        }
+        outFile.outputStream().use { output -> inputStream.copyTo(output) }
         return outFile
     }
 
     private fun saveProfilesInternal(profiles: List<TemplateStrukDocument>) {
-        val arr = JSONArray()
-        profiles.forEach { arr.put(it.toJsonString()) }
+        val arr = JSONArray().apply { profiles.forEach { put(it.toJsonString()) } }
         prefs.edit().putString(KEY_PROFILES_JSON, arr.toString()).apply()
     }
 
     private fun defaultProfiles(): List<TemplateStrukDocument> = listOf(
         TemplateStrukDocument.fromPreset(TemplateStrukKeluar.STANDAR_POS, "tpl_standar_pos"),
         TemplateStrukDocument.fromPreset(TemplateStrukKeluar.MALL_MODE_2, "tpl_mall_mode_2").copy(
-            media = MediaVisualConfig(
-                qrCode = SwitchLabelConfig(true, "SCAN VALIDASI", "SCAN VALIDASI"),
-                capStatus = SwitchLabelConfig(true, "STATUS PEMBAYARAN", "STATUS PEMBAYARAN")
-            )
+            media = MediaVisualConfig(qrCode = SwitchLabelConfig(true, "SCAN VALIDASI", "SCAN VALIDASI"), capStatus = SwitchLabelConfig(true, "STATUS PEMBAYARAN", "STATUS PEMBAYARAN"))
         ),
-        TemplateStrukDocument.fromPreset(TemplateStrukKeluar.PASAR_RAKYAT, "tpl_pasar_rakyat").copy(
-            media = MediaVisualConfig(
-                logoPemda = SwitchLabelConfig(true, "DISHUB / PEMDA", "DISHUB / PEMDA")
-            ),
-            tarifPembayaran = TarifPembayaranConfig(
-                pajakPbjt = SwitchLabelConfig(true, "PBJT / Retribusi", "PBJT / Retribusi")
-            )
-        )
+        TemplateStrukDocument.fromPreset(TemplateStrukKeluar.PASAR_RAKYAT, "tpl_pasar_rakyat")
     )
 
     companion object {
         private const val PREFS_NAME = "eparkir_template_store_v2"
         private const val KEY_PROFILES_JSON = "profiles_json"
         private const val KEY_ACTIVE_ID = "active_profile_id"
-        private const val KEY_UNDO_JSON = "undo_snapshot_json"
+        private const val KEY_USER_KEY = "current_user_key"
         private const val KEY_GLOBAL_SAMPLE_JSON = "global_sample_json"
     }
 }
