@@ -25,7 +25,7 @@
         android:label="E-Parkir POS"
         android:roundIcon="@drawable/ic_eparkir_app"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Material3.DayNight.NoActionBar">
+        android:theme="@style/Theme.EParkir">
 
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -40,6 +40,7 @@
         <activity
             android:name=".ui.auth.LoginActivity"
             android:exported="true"
+            android:theme="@style/Theme.EParkir.Splash"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
