@@ -1,4 +1,4 @@
-package id.eparkir.rayns.data.auth
+package id.eparkir.rayns.auth
 
 import android.content.Context
 import androidx.credentials.CredentialManager
