@@ -3,27 +3,19 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_login_dark">
+    android:background="#060E24">
 
     <ImageView
-        android:id="@+id/ivBgCityFooter"
+        android:id="@+id/ivBgRegisterHero"
         android:layout_width="0dp"
-        android:layout_height="150dp"
-        android:alpha="0.72"
+        android:layout_height="0dp"
         android:contentDescription="@null"
         android:scaleType="centerCrop"
-        android:src="@drawable/bg_city_footer"
+        android:src="@drawable/bg_login_hero"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent" />
-
-    <View
-        android:layout_width="0dp"
-        android:layout_height="170dp"
-        android:background="#B3060B16"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent" />
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
     <ScrollView
         android:id="@+id/scrollRegister"
@@ -40,61 +32,57 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:paddingHorizontal="20dp"
-            android:paddingTop="24dp"
+            android:paddingTop="28dp"
             android:paddingBottom="24dp">
 
             <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardGateHeroRegister"
-                android:layout_width="210dp"
-                android:layout_height="136dp"
-                android:layout_marginTop="4dp"
-                app:cardBackgroundColor="#140C2454"
-                app:cardCornerRadius="26dp"
-                app:cardElevation="0dp"
-                app:layout_constraintEnd_toEndOf="parent"
+                android:id="@+id/cardLogoRegister"
+                android:layout_width="68dp"
+                android:layout_height="68dp"
+                app:cardBackgroundColor="#0284C7"
+                app:cardCornerRadius="20dp"
+                app:cardElevation="6dp"
+                app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
-                app:strokeColor="#5538BDF8"
+                app:strokeColor="#667DD3FC"
                 app:strokeWidth="1.5dp">
 
                 <ImageView
-                    android:id="@+id/ivParkingGateRegister"
+                    android:id="@+id/ivLogoRegister"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:contentDescription="Gerbang E-Parkir POS"
-                    android:scaleType="centerCrop"
-                    android:src="@drawable/img_parking_gate" />
+                    android:contentDescription="Logo E-Parkir POS"
+                    android:padding="9dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/logo_eparkir_auth" />
             </com.google.android.material.card.MaterialCardView>
-
-            <ImageView
-                android:id="@+id/ivLogoRegister"
-                android:layout_width="60dp"
-                android:layout_height="60dp"
-                android:layout_marginTop="8dp"
-                android:adjustViewBounds="true"
-                android:contentDescription="Logo E-Parkir POS"
-                android:scaleType="fitCenter"
-                android:src="@drawable/logo_eparkir_auth"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
 
             <TextView
                 android:id="@+id/tvBrandRegister"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="8dp"
                 android:letterSpacing="0.06"
+                android:shadowColor="#B3000000"
+                android:shadowDx="0"
+                android:shadowDy="2"
+                android:shadowRadius="6"
                 android:text="E-PARKIR POS"
                 android:textColor="#38BDF8"
-                android:textSize="16sp"
+                android:textSize="18sp"
                 android:textStyle="bold|italic"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/ivLogoRegister" />
+                app:layout_constraintTop_toBottomOf="@id/cardLogoRegister" />
 
             <TextView
                 android:id="@+id/tvRegisterTitle"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
+                android:layout_marginTop="14dp"
+                android:shadowColor="#CC000000"
+                android:shadowDx="0"
+                android:shadowDy="2"
+                android:shadowRadius="8"
                 android:text="Daftar Akun Operator"
                 android:textColor="#FFFFFF"
                 android:textSize="26sp"
@@ -108,6 +96,10 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
+                android:shadowColor="#CC000000"
+                android:shadowDx="0"
+                android:shadowDy="2"
+                android:shadowRadius="6"
                 android:text="Lengkapi identitas operator atau daftar cepat dengan Google"
                 android:textColor="#CBD5E1"
                 android:textSize="13sp"
