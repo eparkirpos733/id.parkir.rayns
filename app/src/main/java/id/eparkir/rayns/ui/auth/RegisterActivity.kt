@@ -6,12 +6,14 @@ import android.provider.Settings
 import android.view.View
 import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
+import id.eparkir.rayns.BaseActivity
+import id.eparkir.rayns.auth.GoogleAuthHelper
 import id.eparkir.rayns.auth.WorkerApiAuth
 import id.eparkir.rayns.auth.WorkerApiConfig
 import id.eparkir.rayns.data.auth.AuthMediaApiClient
 import id.eparkir.rayns.data.auth.AuthSessionStore
-import id.eparkir.rayns.auth.GoogleAuthHelper
 import id.eparkir.rayns.databinding.ActivityRegisterBinding
+import id.eparkir.rayns.ui.dashboard.MainActivity
 import kotlinx.coroutines.launch
 import java.security.MessageDigest
 
