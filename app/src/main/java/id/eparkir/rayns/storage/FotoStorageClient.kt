@@ -69,6 +69,7 @@ object FotoStorageClient {
         useUniqueFileName: Boolean = false,
         lokasiKey: String = "",
         bearerToken: String? = null,
+        sessionToken: String? = null,
         baseUrlOverride: String? = null
     ): UploadResult {
         val bytes = kompresBitmap(bitmap, maxDimension = maxDimension, quality = quality)
@@ -84,6 +85,7 @@ object FotoStorageClient {
             useUniqueFileName = useUniqueFileName,
             lokasiKey = lokasiKey,
             bearerToken = bearerToken,
+            sessionToken = sessionToken,
             baseUrlOverride = baseUrlOverride
         )
     }
@@ -94,6 +96,7 @@ object FotoStorageClient {
         namaFileTanpaEkstensi: String = "",
         lokasiKey: String = "",
         bearerToken: String? = null,
+        sessionToken: String? = null,
         baseUrlOverride: String? = null
     ): UploadResult {
         val bersih = base64OrUrl.trim()
@@ -117,6 +120,7 @@ object FotoStorageClient {
                 namaFileTanpaEkstensi = namaFileTanpaEkstensi,
                 lokasiKey = lokasiKey,
                 bearerToken = bearerToken,
+                sessionToken = sessionToken,
                 baseUrlOverride = baseUrlOverride
             )
         } finally {
@@ -135,6 +139,7 @@ object FotoStorageClient {
         useUniqueFileName: Boolean = false,
         lokasiKey: String = "",
         bearerToken: String? = null,
+        sessionToken: String? = null,
         baseUrlOverride: String? = null
     ): UploadResult {
         val targetUrl = WorkerApiConfig.endpoint(WorkerApiConfig.UPLOAD_PATH, baseUrlOverride).trim()
@@ -202,7 +207,8 @@ object FotoStorageClient {
                 WorkerApiAuth.applyUploadHeaders(
                     this,
                     source = "android_${type.wireValue}",
-                    bearerToken = bearerToken
+                    bearerToken = bearerToken,
+                    sessionToken = sessionToken
                 )
             }
 
