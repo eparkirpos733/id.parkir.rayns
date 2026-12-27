@@ -1,0 +1,324 @@
+package id.eparkir.rayns.data.auth
+
+import android.os.Build
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.BufferedReader
+import java.io.ByteArrayOutputStream
+import java.io.DataOutputStream
+import java.io.File
+import java.io.InputStreamReader
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.UUID
+
+class AuthMediaApiClient(
+    private val baseUrl: String,
+    private val appApiKey: String = "",
+    private val sessionStore: AuthSessionStore? = null
+) {
+
+    private val cleanBaseUrl: String
+        get() = baseUrl.trim().trimEnd('/')
+
+    suspend fun register(
+        email: String,
+        password: String,
+        username: String = "",
+        fullName: String = "",
+        phone: String = "",
+        nik: String = "",
+        deviceHash: String = ""
+    ): AuthResult = withContext(Dispatchers.IO) {
+        val payload = JSONObject().apply {
+            put("email", email.trim().lowercase())
+            put("password", password)
+            put("username", username.trim().lowercase())
+            put("full_name", fullName.trim())
+            put("phone", phone.trim())
+            put("nik", nik.trim())
+            put("device_manufacture", Build.MANUFACTURER.orEmpty())
+            put("device_model", Build.MODEL.orEmpty())
+            if (deviceHash.isNotBlank()) put("device_hash", deviceHash.trim())
+        }
+        val (code, raw) = postJson("/auth/register", payload.toString(), includeSession = false)
+        parseAuthResponse(code, raw, saveToStore = false)
+    }
+
+    suspend fun login(
+        identifier: String,
+        password: String,
+        deviceHash: String = "",
+        deviceLabel: String = ""
+    ): AuthResult = withContext(Dispatchers.IO) {
+        val resolvedLabel = deviceLabel.ifBlank {
+            "${Build.MANUFACTURER.orEmpty()} ${Build.MODEL.orEmpty()}".trim().ifBlank { "Perangkat Android" }
+        }
+        val payload = JSONObject().apply {
+            put("identifier", identifier.trim().lowercase())
+            put("password", password)
+            put("device_hash", deviceHash.trim())
+            put("device_label", resolvedLabel)
+        }
+        val (code, raw) = postJson("/auth/login", payload.toString(), includeSession = false)
+        parseAuthResponse(code, raw, saveToStore = true)
+    }
+
+    suspend fun forgotPassword(identifier: String): AuthResult = withContext(Dispatchers.IO) {
+        val payload = JSONObject().apply {
+            put("identifier", identifier.trim().lowercase())
+        }
+        val (code, raw) = postJson("/auth/forgot-password", payload.toString(), includeSession = false)
+        parseMessageResponse(code, raw)
+    }
+
+    suspend fun resetPassword(
+        identifier: String,
+        resetToken: String,
+        newPassword: String
+    ): AuthResult = withContext(Dispatchers.IO) {
+        val payload = JSONObject().apply {
+            put("identifier", identifier.trim().lowercase())
+            put("reset_token", resetToken.trim())
+            put("new_password", newPassword)
+        }
+        val (code, raw) = postJson("/auth/reset-password", payload.toString(), includeSession = false)
+        val res = parseMessageResponse(code, raw)
+        if (res.ok) sessionStore?.clear()
+        res
+    }
+
+    suspend fun logout(): AuthResult = withContext(Dispatchers.IO) {
+        val token = sessionStore?.getToken().orEmpty()
+        val payload = JSONObject().apply {
+            if (token.isNotBlank()) put("token", token)
+        }
+        val (code, raw) = postJson("/auth/logout", payload.toString(), includeSession = true)
+        sessionStore?.clear()
+        parseMessageResponse(code, raw)
+    }
+
+    suspend fun getProfile(uid: String = "", email: String = ""): AuthResult = withContext(Dispatchers.IO) {
+        val query = buildList {
+            if (uid.isNotBlank()) add("uid=${encode(uid.trim())}")
+            if (email.isNotBlank()) add("email=${encode(email.trim().lowercase())}")
+        }.joinToString("&")
+        val path = if (query.isBlank()) "/api/profile" else "/api/profile?$query"
+        val (code, raw) = getJson(path)
+        parseAuthResponse(code, raw, saveToStore = false)
+    }
+
+    suspend fun updateProfile(
+        uid: String,
+        email: String,
+        fullName: String,
+        phone: String,
+        username: String,
+        nik: String,
+        fotoProfilUrl: String = ""
+    ): AuthResult = withContext(Dispatchers.IO) {
+        val payload = JSONObject().apply {
+            if (uid.isNotBlank()) put("uid", uid.trim())
+            if (email.isNotBlank()) put("email", email.trim().lowercase())
+            put("full_name", fullName.trim())
+            put("phone", phone.trim())
+            put("username", username.trim().lowercase())
+            put("nik", nik.trim())
+            if (fotoProfilUrl.isNotBlank()) put("foto_profil_url", fotoProfilUrl.trim())
+        }
+        val (code, raw) = postJson("/api/profile", payload.toString(), includeSession = true)
+        val res = parseAuthResponse(code, raw, saveToStore = false)
+        if (res.ok && fotoProfilUrl.isNotBlank()) {
+            sessionStore?.updateFotoProfil(fotoProfilUrl.trim())
+        }
+        res
+    }
+
+    suspend fun uploadFoto(
+        file: File,
+        mimeType: String = "image/jpeg",
+        scope: String = "masuk",
+        lokasiKey: String = "default",
+        folder: String = "",
+        useUniqueFileName: Boolean = false
+    ): UploadFotoResult = withContext(Dispatchers.IO) {
+        val boundary = "----EParkirBoundary${UUID.randomUUID()}"
+        val url = URL("$cleanBaseUrl/api/upload-foto")
+        val conn = (url.openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            doOutput = true
+            connectTimeout = 20_000
+            readTimeout = 30_000
+            setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+            applyCommonHeaders(this, includeSession = true)
+        }
+
+        try {
+            DataOutputStream(conn.outputStream).use { out ->
+                fun writeField(name: String, value: String) {
+                    out.writeBytes("--$boundary\r\n")
+                    out.writeBytes("Content-Disposition: form-data; name=\"$name\"\r\n\r\n")
+                    out.writeBytes("$value\r\n")
+                }
+
+                writeField("scope", scope)
+                writeField("lokasi_key", lokasiKey)
+                if (folder.isNotBlank()) writeField("folder", folder)
+                writeField("fileName", file.name)
+                writeField("useUniqueFileName", useUniqueFileName.toString())
+
+                out.writeBytes("--$boundary\r\n")
+                out.writeBytes("Content-Disposition: form-data; name=\"file\"; filename=\"${file.name}\"\r\n")
+                out.writeBytes("Content-Type: $mimeType\r\n\r\n")
+                file.inputStream().use { input ->
+                    val buffer = ByteArray(8192)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read <= 0) break
+                        out.write(buffer, 0, read)
+                    }
+                }
+                out.writeBytes("\r\n--$boundary--\r\n")
+                out.flush()
+            }
+
+            val code = conn.responseCode
+            val raw = readResponseBody(conn)
+            val json = runCatching { JSONObject(raw) }.getOrNull()
+            val ok = code in 200..299 && (json?.optBoolean("ok", false) == true)
+            if (!ok) {
+                return@withContext UploadFotoResult(
+                    ok = false,
+                    error = json?.optString("error").orEmpty().ifBlank { "Upload gagal (HTTP $code)" }
+                )
+            }
+            UploadFotoResult(
+                ok = true,
+                url = json?.optString("url").orEmpty(),
+                fileId = json?.optString("fileId").orEmpty(),
+                name = json?.optString("name").orEmpty(),
+                folder = json?.optString("folder").orEmpty()
+            )
+        } catch (e: Exception) {
+            UploadFotoResult(ok = false, error = e.message ?: "Kesalahan jaringan saat upload")
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    suspend fun deleteFoto(fileId: String): Boolean = withContext(Dispatchers.IO) {
+        val payload = JSONObject().apply { put("fileId", fileId.trim()) }
+        val (code, raw) = postJson("/api/delete-foto", payload.toString(), includeSession = true)
+        val json = runCatching { JSONObject(raw) }.getOrNull()
+        code in 200..299 && (json?.optBoolean("ok", false) == true)
+    }
+
+    private fun applyCommonHeaders(conn: HttpURLConnection, includeSession: Boolean) {
+        if (appApiKey.isNotBlank()) {
+            conn.setRequestProperty("X-App-Key", appApiKey.trim())
+        }
+        if (includeSession) {
+            val token = sessionStore?.getToken().orEmpty()
+            if (token.isNotBlank()) {
+                conn.setRequestProperty("X-Session-Token", token)
+            }
+        }
+        conn.setRequestProperty("X-Source", "eparkir-android-kotlin")
+    }
+
+    private fun getJson(path: String): Pair<Int, String> {
+        val conn = (URL("$cleanBaseUrl$path").openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 15_000
+            readTimeout = 20_000
+            applyCommonHeaders(this, includeSession = true)
+        }
+        return try {
+            conn.responseCode to readResponseBody(conn)
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    private fun postJson(path: String, jsonBody: String, includeSession: Boolean): Pair<Int, String> {
+        val bytes = jsonBody.toByteArray(Charsets.UTF_8)
+        val conn = (URL("$cleanBaseUrl$path").openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            doOutput = true
+            connectTimeout = 15_000
+            readTimeout = 20_000
+            setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            applyCommonHeaders(this, includeSession = includeSession)
+        }
+        return try {
+            conn.outputStream.use { it.write(bytes) }
+            conn.responseCode to readResponseBody(conn)
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    private fun readResponseBody(conn: HttpURLConnection): String {
+        val stream = if (conn.responseCode in 200..299) conn.inputStream else conn.errorStream
+        if (stream == null) return ""
+        BufferedReader(InputStreamReader(stream, Charsets.UTF_8)).use { reader ->
+            val out = ByteArrayOutputStream()
+            val buf = CharArray(4096)
+            var n: Int
+            while (reader.read(buf).also { n = it } != -1) {
+                out.write(String(buf, 0, n).toByteArray(Charsets.UTF_8))
+            }
+            return out.toString(Charsets.UTF_8.name())
+        }
+    }
+
+    private fun parseAuthResponse(code: Int, raw: String, saveToStore: Boolean): AuthResult {
+        val json = runCatching { JSONObject(raw) }.getOrNull()
+        val ok = code in 200..299 && (json?.optBoolean("ok", false) == true)
+        if (!ok) {
+            return AuthResult(
+                ok = false,
+                error = json?.optString("error").orEmpty().ifBlank { "Request gagal (HTTP $code)" }
+            )
+        }
+        val token = json?.optString("token").orEmpty()
+        val expiresAt = json?.optLong("expires_at", 0L) ?: 0L
+        val u = json?.optJSONObject("user")
+        val user = u?.let {
+            AuthUser(
+                id = it.optLong("id", 0L),
+                uid = it.optString("uid", it.optLong("id", 0L).toString()),
+                email = it.optString("email", ""),
+                username = it.optString("username", ""),
+                fullName = it.optString("full_name", ""),
+                phone = it.optString("phone", ""),
+                nik = it.optString("nik", ""),
+                fotoProfilUrl = it.optString("foto_profil_url", "")
+            )
+        }
+        if (saveToStore && token.isNotBlank() && user != null) {
+            sessionStore?.saveSession(token, expiresAt, user)
+        }
+        return AuthResult(
+            ok = true,
+            token = token,
+            expiresAt = expiresAt,
+            user = user,
+            message = json?.optString("message").orEmpty()
+        )
+    }
+
+    private fun parseMessageResponse(code: Int, raw: String): AuthResult {
+        val json = runCatching { JSONObject(raw) }.getOrNull()
+        val ok = code in 200..299 && (json?.optBoolean("ok", false) == true)
+        return AuthResult(
+            ok = ok,
+            message = json?.optString("message").orEmpty(),
+            error = if (ok) "" else json?.optString("error").orEmpty().ifBlank { "Request gagal (HTTP $code)" }
+        )
+    }
+
+    private fun encode(value: String): String =
+        java.net.URLEncoder.encode(value, Charsets.UTF_8.name())
+}
