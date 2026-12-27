@@ -16,7 +16,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
 import id.eparkir.rayns.BaseActivity
-import id.eparkir.rayns.LoginActivity
+import id.eparkir.rayns.ui.auth.LoginActivity
 import id.eparkir.rayns.PosHeaderController
 import id.eparkir.rayns.R
 import id.eparkir.rayns.auth.WorkerApiAuth
