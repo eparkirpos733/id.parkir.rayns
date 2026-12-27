@@ -7,9 +7,9 @@ object WorkerApiConfig {
     const val PROFILE_PATH = "/api/profile"
     const val UPLOAD_URL = "$BASE_URL$UPLOAD_PATH"
 
-    // Satu sumber kebenaran path Auth D1
     const val AUTH_REGISTER_PATH = "/auth/register"
     const val AUTH_LOGIN_PATH = "/auth/login"
+    const val AUTH_GOOGLE_PATH = "/auth/google"
     const val AUTH_FORGOT_PASSWORD_PATH = "/auth/forgot-password"
     const val AUTH_RESET_PASSWORD_PATH = "/auth/reset-password"
     const val AUTH_LOGOUT_PATH = "/auth/logout"
