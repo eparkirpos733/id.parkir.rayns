@@ -23,9 +23,6 @@ enum class FotoType(val wireValue: String, val imageKitFolder: String) {
 
 object FotoStorageClient {
 
-    private val uploadUrl: String
-        get() = WorkerApiConfig.endpoint(WorkerApiConfig.UPLOAD_PATH).trim()
-
     data class UploadResult(
         val ok: Boolean,
         val url: String = "",
@@ -70,7 +67,9 @@ object FotoStorageClient {
         maxDimension: Int = 1024,
         quality: Int = 80,
         useUniqueFileName: Boolean = false,
-        lokasiKey: String = ""
+        lokasiKey: String = "",
+        bearerToken: String? = null,
+        baseUrlOverride: String? = null
     ): UploadResult {
         val bytes = kompresBitmap(bitmap, maxDimension = maxDimension, quality = quality)
         val baseName = namaFileTanpaEkstensi
@@ -83,7 +82,9 @@ object FotoStorageClient {
             fileName = "$baseName.jpg",
             mimeType = "image/jpeg",
             useUniqueFileName = useUniqueFileName,
-            lokasiKey = lokasiKey
+            lokasiKey = lokasiKey,
+            bearerToken = bearerToken,
+            baseUrlOverride = baseUrlOverride
         )
     }
 
@@ -91,7 +92,9 @@ object FotoStorageClient {
         base64OrUrl: String,
         type: FotoType,
         namaFileTanpaEkstensi: String = "",
-        lokasiKey: String = ""
+        lokasiKey: String = "",
+        bearerToken: String? = null,
+        baseUrlOverride: String? = null
     ): UploadResult {
         val bersih = base64OrUrl.trim()
         if (bersih.isBlank()) return UploadResult(false, error = "Data kosong")
@@ -108,7 +111,14 @@ object FotoStorageClient {
         val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
             ?: return UploadResult(false, error = "Gagal decode gambar")
         return try {
-            uploadBitmap(bmp, type, namaFileTanpaEkstensi, lokasiKey = lokasiKey)
+            uploadBitmap(
+                bitmap = bmp,
+                type = type,
+                namaFileTanpaEkstensi = namaFileTanpaEkstensi,
+                lokasiKey = lokasiKey,
+                bearerToken = bearerToken,
+                baseUrlOverride = baseUrlOverride
+            )
         } finally {
             if (!bmp.isRecycled) {
                 bmp.recycle()
@@ -123,9 +133,11 @@ object FotoStorageClient {
         mimeType: String = "image/jpeg",
         baseName: String = fileName.substringBeforeLast('.'),
         useUniqueFileName: Boolean = false,
-        lokasiKey: String = ""
+        lokasiKey: String = "",
+        bearerToken: String? = null,
+        baseUrlOverride: String? = null
     ): UploadResult {
-        val targetUrl = uploadUrl
+        val targetUrl = WorkerApiConfig.endpoint(WorkerApiConfig.UPLOAD_PATH, baseUrlOverride).trim()
         if (targetUrl.isBlank()) {
             return UploadResult(false, error = "URL upload belum dikonfigurasi")
         }
@@ -187,7 +199,11 @@ object FotoStorageClient {
                 useCaches = false
                 setFixedLengthStreamingMode(totalLength)
                 setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
-                WorkerApiAuth.applyUploadHeaders(this, source = "android_${type.wireValue}")
+                WorkerApiAuth.applyUploadHeaders(
+                    this,
+                    source = "android_${type.wireValue}",
+                    bearerToken = bearerToken
+                )
             }
 
             DataOutputStream(conn.outputStream).use { out ->
@@ -199,9 +215,9 @@ object FotoStorageClient {
 
             val code = conn.responseCode
             val body = if (code in 200..299) {
-                conn.inputStream.bufferedReader().use { it.readText() }
+                conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
             } else {
-                conn.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                conn.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
             }
 
             val json = runCatching { JSONObject(body) }.getOrNull()
@@ -238,11 +254,9 @@ object FotoStorageClient {
                 connectTimeout = 10_000
                 readTimeout = 15_000
                 setRequestProperty("Accept", "image/*,*/*")
-                setRequestProperty("User-Agent", "eparkir-android/1.0")
+                setRequestProperty("User-Agent", "eparkir-android/2.0")
             }
-            if (conn.responseCode !in 200..299) {
-                return false
-            }
+            if (conn.responseCode !in 200..299) return false
             targetFile.parentFile?.mkdirs()
             conn.inputStream.use { input ->
                 targetFile.outputStream().use { output -> input.copyTo(output) }
