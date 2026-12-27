@@ -38,11 +38,6 @@ open class BaseActivity : AppCompatActivity() {
 
     protected open fun applySystemBarInsetsToContent(): Boolean = true
 
-    /**
-     * Default true supaya layar tanpa AppBarLayout (seperti Login Operator)
-     * tidak nempel ke status bar. Layar yang sudah pakai AppBarLayout + fitsSystemWindows
-     * otomatis dideteksi atau bisa override jadi false.
-     */
     protected open fun applyTopInsetToContent(): Boolean = true
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
