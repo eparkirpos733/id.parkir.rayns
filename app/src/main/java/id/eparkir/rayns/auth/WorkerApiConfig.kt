@@ -3,11 +3,14 @@ package id.eparkir.rayns.auth
 object WorkerApiConfig {
     const val BASE_URL = "https://db.eparkir.my.id"
     const val UPLOAD_PATH = "/api/upload-foto"
+    const val DELETE_PHOTO_PATH = "/api/delete-foto"
+    const val PROFILE_PATH = "/api/profile"
     const val UPLOAD_URL = "$BASE_URL$UPLOAD_PATH"
 
     // Satu sumber kebenaran path Auth D1
     const val AUTH_REGISTER_PATH = "/auth/register"
     const val AUTH_LOGIN_PATH = "/auth/login"
+    const val AUTH_FORGOT_PASSWORD_PATH = "/auth/forgot-password"
     const val AUTH_RESET_PASSWORD_PATH = "/auth/reset-password"
     const val AUTH_LOGOUT_PATH = "/auth/logout"
 
@@ -21,7 +24,7 @@ object WorkerApiConfig {
     }
 
     fun endpoint(path: String, overrideBaseUrl: String? = null): String {
-        val base = resolveBaseUrl(overrideBaseUrl)
+        val base = resolveBaseUrl(overrideUrl)
         val cleanPath = if (path.startsWith("/")) path else "/$path"
         return base + cleanPath
     }
