@@ -20,7 +20,8 @@
         android:paddingTop="16dp"
         android:paddingBottom="24dp">
 
-        <include layout="@layout/drawer/nav_header_pos" />
+        <!-- Jika file header berada di res/layout/nav_header_pos.xml, ubah ke @layout/nav_header_pos -->
+        <include layout="@layout/nav_header_pos" />
 
         <!-- MENU UTAMA -->
         <TextView
