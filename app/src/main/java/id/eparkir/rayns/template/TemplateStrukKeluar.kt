@@ -26,296 +26,33 @@ enum class TemplateStrukKeluar(
         prefixTiketDefault = "POS-",
         sektorDefault = SektorOperasional.RUKO_KOMERSIAL
     ),
-
-    // --- 4 TEMPLATE MALL ---
-    MALL_MODE_1(
-        kode = "MALL_MODE_1",
-        labelTampilan = "Mall 1 (In/Out & Saldo)",
-        judulDefault = "METROPOLITAN MALL",
-        labelLokasiDefault = "Nama Mall",
-        footerDefault = "TERIMA KASIH\nBiaya Parkir sudah termasuk PBJT Parkir",
-        kodeGateDefault = "GATE-MALL-1",
-        labelTiketDefault = "ID Tiket",
-        prefixTiketDefault = "ML1-",
-        sektorDefault = SektorOperasional.MALL_HIBURAN,
-        pajakDefaultAktif = true
-    ),
-    MALL_MODE_2(
-        kode = "MALL_MODE_2",
-        labelTampilan = "Mall 2 (Nota & Sisa Saldo)",
-        judulDefault = "AREA PARKIR MALL",
-        labelLokasiDefault = "Nama Mall",
-        footerDefault = "Selamat Jalan\nTerima Kasih atas Kunjungan anda",
-        kodeGateDefault = "GATE-MALL-2",
-        labelTiketDefault = "No. Nota",
-        prefixTiketDefault = "NT-",
-        sektorDefault = SektorOperasional.MALL_HIBURAN,
-        pajakDefaultAktif = true
-    ),
-    MALL_MODE_3(
-        kode = "MALL_MODE_3",
-        labelTampilan = "Mall 3 (Sewa, Pajak & Total)",
-        judulDefault = "PUSAT PERBELANJAAN MALL",
-        labelLokasiDefault = "Nama Mall",
-        footerDefault = "BIAYA PARKIR DI ATAS SUDAH TERMASUK PAJAK PARKIR",
-        kodeGateDefault = "GATE-MALL-3",
-        labelTiketDefault = "ID Tiket",
-        prefixTiketDefault = "ML3-",
-        sektorDefault = SektorOperasional.MALL_HIBURAN,
-        pajakDefaultAktif = true
-    ),
-    MALL_MODE_4(
-        kode = "MALL_MODE_4",
-        labelTampilan = "Mall 4 (Ticket, Pos & Card)",
-        judulDefault = "GATE PARKIR MALL",
-        labelLokasiDefault = "Nama Mall",
-        footerDefault = "Terima kasih atas kunjungan Anda",
-        kodeGateDefault = "POS-MALL-4",
-        labelTiketDefault = "Ticket No",
-        prefixTiketDefault = "TKT-",
-        sektorDefault = SektorOperasional.MALL_HIBURAN
-    ),
-
-    // --- 5 TEMPLATE RUKO ---
-    RUKO_MODE_1(
-        kode = "RUKO_MODE_1",
-        labelTampilan = "Ruko 1 (In/Out & Saldo)",
-        judulDefault = "STRUK PARKIR RUKO",
-        labelLokasiDefault = "Nama Ruko",
-        footerDefault = "TARIF SUDAH TERMASUK PAJAK PARKIR\nTERIMA KASIH",
-        kodeGateDefault = "GATE-RUKO-1",
-        labelTiketDefault = "ID Tiket",
-        prefixTiketDefault = "RK1-",
-        sektorDefault = SektorOperasional.RUKO_KOMERSIAL,
-        pajakDefaultAktif = true
-    ),
-    RUKO_MODE_2(
-        kode = "RUKO_MODE_2",
-        labelTampilan = "Ruko 2 (Tiket, Nopol & Tarif)",
-        judulDefault = "STRUK PARKIR RUKO",
-        labelLokasiDefault = "Nama Ruko",
-        footerDefault = "Terimakasih atas kunjungan Anda",
-        kodeGateDefault = "GATE-RUKO-2",
-        labelTiketDefault = "Tiket",
-        prefixTiketDefault = "RK2-",
-        sektorDefault = SektorOperasional.RUKO_KOMERSIAL
-    ),
-    RUKO_MODE_3(
-        kode = "RUKO_MODE_3",
-        labelTampilan = "Ruko 3 (Gate IN/OUT & Biaya)",
-        judulDefault = "STRUK BAYAR PARKIR",
-        labelLokasiDefault = "Nama Ruko",
-        footerDefault = "TERIMA KASIH",
-        kodeGateDefault = "GATE-RUKO-3",
-        labelTiketDefault = "ID Tiket",
-        prefixTiketDefault = "RK3-",
-        sektorDefault = SektorOperasional.RUKO_KOMERSIAL
-    ),
-    RUKO_MODE_4(
-        kode = "RUKO_MODE_4",
-        labelTampilan = "Ruko 4 (Nota, Gerbang & Petugas)",
-        judulDefault = "STRUK PARKIR RUKO",
-        labelLokasiDefault = "Nama Ruko",
-        footerDefault = "TERIMA KASIH ATAS KUNJUNGAN ANDA",
-        kodeGateDefault = "GERBANG-RUKO",
-        labelTiketDefault = "Nota",
-        prefixTiketDefault = "NR-",
-        sektorDefault = SektorOperasional.RUKO_KOMERSIAL
-    ),
-    RUKO_MODE_5(
-        kode = "RUKO_MODE_5",
-        labelTampilan = "Ruko 5 (Bukti Bayar & Kartu)",
-        judulDefault = "BUKTI PEMBAYARAN PARKIR",
-        labelLokasiDefault = "Nama Ruko",
-        footerDefault = "Terima Kasih atas Kunjungan Anda",
-        kodeGateDefault = "GATE-RUKO-5",
-        labelTiketDefault = "ID Tiket",
-        prefixTiketDefault = "RK5-",
-        sektorDefault = SektorOperasional.RUKO_KOMERSIAL
-    ),
-
-    // --- 4 TEMPLATE GEDUNG PERKANTORAN ---
-    GEDUNG_MODE_1(
-        kode = "GEDUNG_MODE_1",
-        labelTampilan = "Gedung 1 (Bukti Bayar & Saldo)",
-        judulDefault = "BUKTI PEMBAYARAN",
-        labelLokasiDefault = "Nama Gedung",
-        footerDefault = "Terima Kasih Atas Kunjungan Anda\nSimpan Struk Sebagai Bukti Sah",
-        kodeGateDefault = "GATE-GDG-1",
-        labelTiketDefault = "No. Transaksi",
-        prefixTiketDefault = "TRX-",
-        sektorDefault = SektorOperasional.GEDUNG_KANTOR
-    ),
-    GEDUNG_MODE_2(
-        kode = "GEDUNG_MODE_2",
-        labelTampilan = "Gedung 2 (Resi, Pos & Prepaid Card)",
-        judulDefault = "SECURE PARKING",
-        labelLokasiDefault = "Nama Gedung",
-        footerDefault = "Sudah Termasuk Pajak Parkir Daerah\nKarcis/Struk ini bukan bukti asuransi\nKehilangan barang tanggung jawab pemilik kendaraan",
-        kodeGateDefault = "POS-OUT-01",
-        labelTiketDefault = "No. Resi",
-        prefixTiketDefault = "RS-",
-        sektorDefault = SektorOperasional.GEDUNG_KANTOR,
-        pajakDefaultAktif = true
-    ),
-    GEDUNG_MODE_3(
-        kode = "GEDUNG_MODE_3",
-        labelTampilan = "Gedung 3 (ID Tiket, Gate & Lunas)",
-        judulDefault = "BUKTI PEMBAYARAN PARKIR",
-        labelLokasiDefault = "Nama Gedung",
-        footerDefault = "Terima kasih atas kunjungan Anda",
-        kodeGateDefault = "GATE-GDG-3",
-        labelTiketDefault = "ID Tiket",
-        prefixTiketDefault = "GDG-",
-        sektorDefault = SektorOperasional.GEDUNG_KANTOR
-    ),
-    GEDUNG_MODE_4(
-        kode = "GEDUNG_MODE_4",
-        labelTampilan = "Gedung 4 (No. Transaksi & Kartu)",
-        judulDefault = "BUKTI PARKIR KENDARAAN",
-        labelLokasiDefault = "Nama Gedung",
-        footerDefault = "Terima Kasih Atas Kunjungan Anda",
-        kodeGateDefault = "GATE-GDG-4",
-        labelTiketDefault = "No. Transaksi",
-        prefixTiketDefault = "TRX-",
-        sektorDefault = SektorOperasional.GEDUNG_KANTOR
-    ),
-
-    // --- TEMPLATE BAWAAN LAINNYA ---
-    BANK_KCP(
-        kode = "BANK_KCP",
-        labelTampilan = "Bank / KCP",
-        judulDefault = "BUKTI PARKIR KCP",
-        labelLokasiDefault = "Cabang",
-        footerDefault = "Harap simpan bukti transaksi ini",
-        kodeGateDefault = "GATE-KCP",
-        labelTiketDefault = "Tiket",
-        prefixTiketDefault = "KCP-",
-        sektorDefault = SektorOperasional.BANK_KCP
-    ),
-    UNIVERSITAS(
-        kode = "UNIVERSITAS",
-        labelTampilan = "Universitas",
-        judulDefault = "BUKTI PARKIR KAMPUS",
-        labelLokasiDefault = "Kampus",
-        footerDefault = "Utamakan keselamatan berkendara",
-        kodeGateDefault = "GATE-KAMPUS",
-        labelTiketDefault = "ID Tiket",
-        prefixTiketDefault = "KMP-",
-        sektorDefault = SektorOperasional.UNIVERSITAS
-    ),
-    RUMAH_MAKAN(
-        kode = "RUMAH_MAKAN",
-        labelTampilan = "Rumah Makan",
-        judulDefault = "STRUK PARKIR",
-        labelLokasiDefault = "Lokasi",
-        footerDefault = "Terima kasih • Hati-hati di jalan",
-        kodeGateDefault = "GATE-RM",
-        labelTiketDefault = "Tiket",
-        prefixTiketDefault = "RM-",
-        ringkas = true,
-        sektorDefault = SektorOperasional.MINIMARKET_RETAIL
-    ),
-    TOKO_MAINAN(
-        kode = "TOKO_MAINAN",
-        labelTampilan = "Toko Mainan",
-        judulDefault = "STRUK PARKIR",
-        labelLokasiDefault = "Lokasi",
-        footerDefault = "Terima kasih atas kunjungan Anda",
-        kodeGateDefault = "GATE-TOKO",
-        labelTiketDefault = "Tiket",
-        prefixTiketDefault = "TKM-",
-        ringkas = true,
-        sektorDefault = SektorOperasional.MINIMARKET_RETAIL
-    ),
-    MALL_KOMERSIAL(
-        kode = "MALL_KOMERSIAL",
-        labelTampilan = "Mall",
-        judulDefault = "BUKTI PEMBAYARAN PARKIR",
-        labelLokasiDefault = "Mall",
-        footerDefault = "Biaya sudah termasuk pajak parkir",
-        kodeGateDefault = "GATE-MALL",
-        labelTiketDefault = "No. Tiket",
-        prefixTiketDefault = "ML-",
-        ringkas = true,
-        sektorDefault = SektorOperasional.MALL_HIBURAN,
-        pajakDefaultAktif = true
-    ),
-    GEDUNG_PERKANTORAN(
-        kode = "GEDUNG_PERKANTORAN",
-        labelTampilan = "Gedung Perkantoran",
-        judulDefault = "STRUK PARKIR GEDUNG",
-        labelLokasiDefault = "Nama Gedung",
-        footerDefault = "Terima kasih • Selamat jalan",
-        kodeGateDefault = "GATE-OFFICE",
-        labelTiketDefault = "ID Tiket",
-        prefixTiketDefault = "OFC-",
-        sektorDefault = SektorOperasional.GEDUNG_KANTOR
-    ),
-    PASAR_RAKYAT(
-        kode = "PASAR_RAKYAT",
-        labelTampilan = "Pasar",
-        judulDefault = "STRUK PARKIR",
-        labelLokasiDefault = "Area",
-        footerDefault = "Tarif sudah termasuk pajak • Terima kasih",
-        kodeGateDefault = "GATE-PASAR",
-        labelTiketDefault = "Tiket",
-        prefixTiketDefault = "PSR-",
-        modeTiketDefault = "ANGKA",
-        sektorDefault = SektorOperasional.PASAR_MODERN,
-        pajakDefaultAktif = true
-    ),
-    RINGKAS_KASIR(
-        kode = "RINGKAS_KASIR",
-        labelTampilan = "Ringkas Kasir",
-        judulDefault = "STRUK KELUAR",
-        labelLokasiDefault = "Pos",
-        footerDefault = "Terima kasih",
-        kodeGateDefault = "POS-01",
-        labelTiketDefault = "Tiket",
-        prefixTiketDefault = "KSR-",
-        modeTiketDefault = "ANGKA",
-        ringkas = true,
-        sektorDefault = SektorOperasional.RUKO_KOMERSIAL
-    ),
-    RUMAH_SAKIT_KLINIK(
-        kode = "RUMAH_SAKIT_KLINIK",
-        labelTampilan = "Rumah Sakit / Klinik",
-        judulDefault = "BUKTI PARKIR RS / KLINIK",
-        labelLokasiDefault = "Lokasi",
-        footerDefault = "Semoga lekas sembuh • Hati-hati di jalan",
-        kodeGateDefault = "GATE-RS",
-        labelTiketDefault = "ID Tiket",
-        prefixTiketDefault = "RSK-",
-        sektorDefault = SektorOperasional.RUMAH_SAKIT
-    ),
-    KAMPUS_SEKOLAH(
-        kode = "KAMPUS_SEKOLAH",
-        labelTampilan = "Kampus / Sekolah",
-        judulDefault = "BUKTI PARKIR SEKOLAH",
-        labelLokasiDefault = "Sekolah",
-        footerDefault = "Tertib berlalu lintas di area sekolah",
-        kodeGateDefault = "GATE-SKL",
-        labelTiketDefault = "ID Tiket",
-        prefixTiketDefault = "SKL-",
-        sektorDefault = SektorOperasional.UNIVERSITAS
-    ),
-    KOREKSI_DENDA_TIKET(
-        kode = "KOREKSI_DENDA_TIKET",
-        labelTampilan = "Koreksi / Denda Tiket",
-        judulDefault = "STRUK KELUAR & KOREKSI",
-        labelLokasiDefault = "Lokasi",
-        footerDefault = "Periksa kembali struk sebelum meninggalkan gate",
-        kodeGateDefault = "GATE-KOREKSI",
-        labelTiketDefault = "Tiket",
-        prefixTiketDefault = "KRS-",
-        tampilkanDenda = true,
-        sektorDefault = SektorOperasional.MALL_HIBURAN
-    );
+    MALL_MODE_1("MALL_MODE_1", "Mall 1 (In/Out & Saldo)", "METROPOLITAN MALL", "Nama Mall", "TERIMA KASIH\nBiaya Parkir sudah termasuk PBJT Parkir", "GATE-MALL-1", "ID Tiket", "ML1-", sektorDefault = SektorOperasional.MALL_HIBURAN, pajakDefaultAktif = true),
+    MALL_MODE_2("MALL_MODE_2", "Mall 2 (Nota & Sisa Saldo)", "AREA PARKIR MALL", "Nama Mall", "Selamat Jalan\nTerima Kasih atas Kunjungan anda", "GATE-MALL-2", "No. Nota", "NT-", sektorDefault = SektorOperasional.MALL_HIBURAN, pajakDefaultAktif = true),
+    MALL_MODE_3("MALL_MODE_3", "Mall 3 (Sewa, Pajak & Total)", "PUSAT PERBELANJAAN MALL", "Nama Mall", "BIAYA PARKIR DI ATAS SUDAH TERMASUK PAJAK PARKIR", "GATE-MALL-3", "ID Tiket", "ML3-", sektorDefault = SektorOperasional.MALL_HIBURAN, pajakDefaultAktif = true),
+    MALL_MODE_4("MALL_MODE_4", "Mall 4 (Ticket, Pos & Card)", "GATE PARKIR MALL", "Nama Mall", "Terima kasih atas kunjungan Anda", "POS-MALL-4", "Ticket No", "TKT-", sektorDefault = SektorOperasional.MALL_HIBURAN),
+    RUKO_MODE_1("RUKO_MODE_1", "Ruko 1 (In/Out & Saldo)", "STRUK PARKIR RUKO", "Nama Ruko", "TARIF SUDAH TERMASUK PAJAK PARKIR\nTERIMA KASIH", "GATE-RUKO-1", "ID Tiket", "RK1-", sektorDefault = SektorOperasional.RUKO_KOMERSIAL, pajakDefaultAktif = true),
+    RUKO_MODE_2("RUKO_MODE_2", "Ruko 2 (Tiket, Nopol & Tarif)", "STRUK PARKIR RUKO", "Nama Ruko", "Terimakasih atas kunjungan Anda", "GATE-RUKO-2", "Tiket", "RK2-", sektorDefault = SektorOperasional.RUKO_KOMERSIAL),
+    RUKO_MODE_3("RUKO_MODE_3", "Ruko 3 (Gate IN/OUT & Biaya)", "STRUK BAYAR PARKIR", "Nama Ruko", "TERIMA KASIH", "GATE-RUKO-3", "ID Tiket", "RK3-", sektorDefault = SektorOperasional.RUKO_KOMERSIAL),
+    RUKO_MODE_4("RUKO_MODE_4", "Ruko 4 (Nota, Gerbang & Petugas)", "STRUK PARKIR RUKO", "Nama Ruko", "TERIMA KASIH ATAS KUNJUNGAN ANDA", "GERBANG-RUKO", "Nota", "NR-", sektorDefault = SektorOperasional.RUKO_KOMERSIAL),
+    RUKO_MODE_5("RUKO_MODE_5", "Ruko 5 (Bukti Bayar & Kartu)", "BUKTI PEMBAYARAN PARKIR", "Nama Ruko", "Terima Kasih atas Kunjungan Anda", "GATE-RUKO-5", "ID Tiket", "RK5-", sektorDefault = SektorOperasional.RUKO_KOMERSIAL),
+    GEDUNG_MODE_1("GEDUNG_MODE_1", "Gedung 1 (Bukti Bayar & Saldo)", "BUKTI PEMBAYARAN", "Nama Gedung", "Terima Kasih Atas Kunjungan Anda\nSimpan Struk Sebagai Bukti Sah", "GATE-GDG-1", "No. Transaksi", "TRX-", sektorDefault = SektorOperasional.GEDUNG_KANTOR),
+    GEDUNG_MODE_2("GEDUNG_MODE_2", "Gedung 2 (Resi, Pos & Prepaid Card)", "SECURE PARKING", "Nama Gedung", "Sudah Termasuk Pajak Parkir Daerah\nKarcis/Struk ini bukan bukti asuransi\nKehilangan barang tanggung jawab pemilik kendaraan", "POS-OUT-01", "No. Resi", "RS-", sektorDefault = SektorOperasional.GEDUNG_KANTOR, pajakDefaultAktif = true),
+    GEDUNG_MODE_3("GEDUNG_MODE_3", "Gedung 3 (ID Tiket, Gate & Lunas)", "BUKTI PEMBAYARAN PARKIR", "Nama Gedung", "Terima kasih atas kunjungan Anda", "GATE-GDG-3", "ID Tiket", "GDG-", sektorDefault = SektorOperasional.GEDUNG_KANTOR),
+    GEDUNG_MODE_4("GEDUNG_MODE_4", "Gedung 4 (No. Transaksi & Kartu)", "BUKTI PARKIR KENDARAAN", "Nama Gedung", "Terima Kasih Atas Kunjungan Anda", "GATE-GDG-4", "No. Transaksi", "TRX-", sektorDefault = SektorOperasional.GEDUNG_KANTOR),
+    BANK_KCP("BANK_KCP", "Bank / KCP", "BUKTI PARKIR KCP", "Cabang", "Harap simpan bukti transaksi ini", "GATE-KCP", "Tiket", "KCP-", sektorDefault = SektorOperasional.BANK_KCP),
+    UNIVERSITAS("UNIVERSITAS", "Universitas", "BUKTI PARKIR KAMPUS", "Kampus", "Utamakan keselamatan berkendara", "GATE-KAMPUS", "ID Tiket", "KMP-", sektorDefault = SektorOperasional.UNIVERSITAS),
+    RUMAH_MAKAN("RUMAH_MAKAN", "Rumah Makan", "STRUK PARKIR", "Lokasi", "Terima kasih • Hati-hati di jalan", "GATE-RM", "Tiket", "RM-", ringkas = true, sektorDefault = SektorOperasional.MINIMARKET_RETAIL),
+    TOKO_MAINAN("TOKO_MAINAN", "Toko Mainan", "STRUK PARKIR", "Lokasi", "Terima kasih atas kunjungan Anda", "GATE-TOKO", "Tiket", "TKM-", ringkas = true, sektorDefault = SektorOperasional.MINIMARKET_RETAIL),
+    MALL_KOMERSIAL("MALL_KOMERSIAL", "Mall", "BUKTI PEMBAYARAN PARKIR", "Mall", "Biaya sudah termasuk pajak parkir", "GATE-MALL", "No. Tiket", "ML-", ringkas = true, sektorDefault = SektorOperasional.MALL_HIBURAN, pajakDefaultAktif = true),
+    GEDUNG_PERKANTORAN("GEDUNG_PERKANTORAN", "Gedung Perkantoran", "STRUK PARKIR GEDUNG", "Nama Gedung", "Terima kasih • Selamat jalan", "GATE-OFFICE", "ID Tiket", "OFC-", sektorDefault = SektorOperasional.GEDUNG_KANTOR),
+    PASAR_RAKYAT("PASAR_RAKYAT", "Pasar", "STRUK PARKIR", "Area", "Tarif sudah termasuk pajak • Terima kasih", "GATE-PASAR", "Tiket", "PSR-", modeTiketDefault = "ANGKA", sektorDefault = SektorOperasional.PASAR_MODERN, pajakDefaultAktif = true),
+    RINGKAS_KASIR("RINGKAS_KASIR", "Ringkas Kasir", "STRUK KELUAR", "Pos", "Terima kasih", "POS-01", "Tiket", "KSR-", modeTiketDefault = "ANGKA", ringkas = true, sektorDefault = SektorOperasional.RUKO_KOMERSIAL),
+    RUMAH_SAKIT_KLINIK("RUMAH_SAKIT_KLINIK", "Rumah Sakit / Klinik", "BUKTI PARKIR RS / KLINIK", "Lokasi", "Semoga lekas sembuh • Hati-hati di jalan", "GATE-RS", "ID Tiket", "RSK-", sektorDefault = SektorOperasional.RUMAH_SAKIT),
+    KAMPUS_SEKOLAH("KAMPUS_SEKOLAH", "Kampus / Sekolah", "BUKTI PARKIR SEKOLAH", "Sekolah", "Tertib berlalu lintas di area sekolah", "GATE-SKL", "ID Tiket", "SKL-", sektorDefault = SektorOperasional.UNIVERSITAS),
+    KOREKSI_DENDA_TIKET("KOREKSI_DENDA_TIKET", "Koreksi / Denda Tiket", "STRUK KELUAR & KOREKSI", "Lokasi", "Periksa kembali struk sebelum meninggalkan gate", "GATE-KOREKSI", "Tiket", "KRS-", tampilkanDenda = true, sektorDefault = SektorOperasional.MALL_HIBURAN);
 
     companion object {
-        fun fromKode(kode: String?): TemplateStrukKeluar {
-            return entries.firstOrNull { it.kode.equals(kode, ignoreCase = true) } ?: STANDAR_POS
-        }
+        fun fromKode(kode: String?): TemplateStrukKeluar =
+            entries.firstOrNull { it.kode.equals(kode, ignoreCase = true) } ?: STANDAR_POS
     }
 }
