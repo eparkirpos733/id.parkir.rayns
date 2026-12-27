@@ -172,7 +172,7 @@ class AuthMediaApiClient(
             return@withContext UploadFotoResult(ok = false, error = "File foto tidak ditemukan atau kosong")
         }
         val boundary = "----EParkirBoundary${UUID.randomUUID()}"
-        val url = URL("$cleanBaseUrl${WorkerApiConfig.UPLOAD_PATH}")
+        val url = URL(WorkerApiConfig.endpoint(WorkerApiConfig.UPLOAD_PATH, cleanBaseUrl))
         val conn = (url.openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             doOutput = true
@@ -281,7 +281,7 @@ class AuthMediaApiClient(
     }
 
     private fun getJson(path: String): Pair<Int, String> {
-        val conn = (URL("$cleanBaseUrl$path").openConnection() as HttpURLConnection).apply {
+        val conn = (URL(WorkerApiConfig.endpoint(path, cleanBaseUrl)).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 15_000
             readTimeout = 20_000
@@ -296,7 +296,7 @@ class AuthMediaApiClient(
 
     private fun postJson(path: String, jsonBody: String, includeSession: Boolean): Pair<Int, String> {
         val bytes = jsonBody.toByteArray(Charsets.UTF_8)
-        val conn = (URL("$cleanBaseUrl$path").openConnection() as HttpURLConnection).apply {
+        val conn = (URL(WorkerApiConfig.endpoint(path, cleanBaseUrl)).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             doOutput = true
             connectTimeout = 15_000
@@ -339,6 +339,7 @@ class AuthMediaApiClient(
                 fullName = it.optString("full_name", ""),
                 phone = it.optString("phone", ""),
                 nik = it.optString("nik", ""),
+                role = it.optString("role", "operator").ifBlank { "operator" },
                 fotoProfilUrl = it.optString("foto_profil_url", "")
             )
         }
