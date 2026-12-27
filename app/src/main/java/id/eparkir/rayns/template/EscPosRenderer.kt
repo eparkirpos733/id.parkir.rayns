@@ -28,6 +28,8 @@ object EscPosRenderer {
         val text = StrukKeluarFormatter.formatTeks(doc, data, forcePrivacyMask)
         val hw = doc.formatHardware
         val copyCount = hw.jumlahCopy.coerceIn(1, 5)
+        val metodeLower = data.metodeBayar.lowercase(localeId)
+        val effectiveCash = isCashPayment || metodeLower.contains("tunai")
         val copies = mutableListOf<ByteArray>()
 
         for (i in 0 until copyCount) {
@@ -38,7 +40,7 @@ object EscPosRenderer {
             stream.write(byteArrayOf(0x1B, 0x40))
 
             // Cash drawer RJ11 pulse (hanya di copy pertama jika tunai & aktif)
-            if (i == 0 && hw.cashDrawer.enabled && isCashPayment) {
+            if (i == 0 && hw.cashDrawer.enabled && effectiveCash) {
                 stream.write(byteArrayOf(0x1B, 0x70, 0x00, 0x19, 0xFA.toByte()))
             }
 
@@ -47,9 +49,10 @@ object EscPosRenderer {
             stream.write(byteArrayOf(0x1B, 0x33, spacingDots.toByte()))
 
             // Logo bitmap jika tersedia di cache lokal & aktif
-            if (doc.media.logoUtama.enabled && doc.media.logoCachePath.isNotBlank()) {
+            val logoPath = doc.media.effectiveLogoPath()
+            if (doc.media.logoUtama.enabled && logoPath.isNotBlank()) {
                 val logoBytes = loadLogoRasterBytes(
-                    path = doc.media.logoCachePath,
+                    path = logoPath,
                     lebarKertasMm = hw.lebarKertasMm,
                     align = doc.media.logoAlign,
                     dither = doc.media.logoDither.enabled
@@ -59,7 +62,7 @@ object EscPosRenderer {
                 }
             }
 
-            // Teks terformat (set bold sesuai konfigurasi)
+            // Teks terformat
             stream.write(alignCommand(PerataanTeksStruk.LEFT))
             stream.write(boldCommand(hw.boldBody))
             stream.write(text.toByteArray(charset))
@@ -78,7 +81,6 @@ object EscPosRenderer {
                     ModeAutoCut.FINAL_ONLY -> isLastCopy
                 }
                 if (shouldCut) {
-                    // GS V 66 0 (Partial/Full cut)
                     stream.write(byteArrayOf(0x1D, 0x56, 0x42, 0x00))
                 }
             }
@@ -86,10 +88,8 @@ object EscPosRenderer {
             copies.add(stream.toByteArray())
         }
 
-        val metodeLower = data.metodeBayar.lowercase(localeId)
-        val effectiveCash = isCashPayment || metodeLower.contains("tunai")
         return PrintPayloadBatch(
-            copies = if (effectiveCash && hw.cashDrawer.enabled) copies else copies,
+            copies = copies,
             delayBetweenCopiesMs = hw.jedaAntarCopyMs.coerceIn(0, 5000),
             previewText = text
         )
@@ -119,12 +119,17 @@ object EscPosRenderer {
 
         val maxDots = if (lebarKertasMm == 80) 576 else 384
         val targetWidth = ((original.width.coerceAtMost(maxDots)) / 8) * 8
-        if (targetWidth < 8) return ByteArray(0)
+        if (targetWidth < 8) {
+            original.recycle()
+            return ByteArray(0)
+        }
         val ratio = targetWidth.toFloat() / original.width.toFloat()
         val targetHeight = (original.height * ratio).toInt().coerceAtLeast(1)
 
         val scaled = Bitmap.createScaledBitmap(original, targetWidth, targetHeight, true)
+        if (scaled !== original) original.recycle()
         val mono = toMonochrome(scaled, dither)
+        scaled.recycle()
 
         val bytesPerRow = targetWidth / 8
         val xL = (bytesPerRow and 0xFF).toByte()
@@ -171,7 +176,6 @@ object EscPosRenderer {
             return result
         }
 
-        // Floyd-Steinberg dithering
         for (y in 0 until h) {
             for (x in 0 until w) {
                 val idx = y * w + x
