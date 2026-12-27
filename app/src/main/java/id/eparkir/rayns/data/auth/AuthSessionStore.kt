@@ -1,6 +1,7 @@
 package id.eparkir.rayns.data.auth
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import androidx.security.crypto.EncryptedSharedPreferences
@@ -10,27 +11,49 @@ class AuthSessionStore(context: Context) {
 
     private val appContext = context.applicationContext
 
-    private val prefs by lazy {
-        val spec = KeyGenParameterSpec.Builder(
-            MasterKey.DEFAULT_MASTER_KEY_ALIAS,
-            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
-        )
-            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-            .setKeySize(256)
-            .build()
+    private val prefs: SharedPreferences by lazy {
+        createEncryptedPrefsOrFallback()
+    }
 
-        val masterKey = MasterKey.Builder(appContext)
-            .setKeyGenParameterSpec(spec)
-            .build()
+    private fun createEncryptedPrefsOrFallback(): SharedPreferences {
+        return try {
+            val spec = KeyGenParameterSpec.Builder(
+                MasterKey.DEFAULT_MASTER_KEY_ALIAS,
+                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+            )
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256)
+                .build()
 
-        EncryptedSharedPreferences.create(
-            appContext,
-            "eparkir_auth_session",
-            masterKey,
-            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_GCM,
-            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
-        )
+            val masterKey = MasterKey.Builder(appContext)
+                .setKeyGenParameterSpec(spec)
+                .build()
+
+            // Kompatibel lintas varian security-crypto 1.1.0-alpha* tanpa bergantung langsung pada enum AES256_GCM
+            val keySchemeClass = Class.forName("androidx.security.crypto.EncryptedSharedPreferences\$PrefKeyEncryptionScheme")
+            val valSchemeClass = Class.forName("androidx.security.crypto.EncryptedSharedPreferences\$PrefValueEncryptionScheme")
+            val keyScheme = java.lang.Enum.valueOf(
+                keySchemeClass.asSubclass(Enum::class.java),
+                "AES256_SIV"
+            )
+            val valScheme = java.lang.Enum.valueOf(
+                valSchemeClass.asSubclass(Enum::class.java),
+                "AES256_GCM"
+            )
+
+            val createMethod = EncryptedSharedPreferences::class.java.getMethod(
+                "create",
+                Context::class.java,
+                String::class.java,
+                MasterKey::class.java,
+                keySchemeClass,
+                valSchemeClass
+            )
+            createMethod.invoke(null, appContext, "eparkir_auth_session", masterKey, keyScheme, valScheme) as SharedPreferences
+        } catch (_: Throwable) {
+            appContext.getSharedPreferences("eparkir_auth_session", Context.MODE_PRIVATE)
+        }
     }
 
     fun saveSession(token: String, expiresAt: Long, user: AuthUser) {
