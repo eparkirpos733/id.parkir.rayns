@@ -1,972 +1,577 @@
 package id.eparkir.rayns.template
 
-import id.eparkir.rayns.pembayaran.MetodePembayaranKeluar
 import java.text.NumberFormat
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 
-data class BarisStrukTerformat(
-    val teks: String,
-    val bold: Boolean = false
+data class DataStrukKeluar(
+    val nomorNota: String,
+    val nomorTiketAsal: String = "",
+    val nomorSeriStruk: String = "",
+    val platNomor: String,
+    val golonganKendaraan: String,
+    val idMember: String = "",
+    val gateMasuk: String,
+    val gateKeluar: String,
+    val waktuMasuk: String,
+    val waktuKeluar: String,
+    val durasi: String,
+    val statusMenginap: String = "",
+    val operator: String,
+    val shift: String,
+    val tarifDasar: Long,
+    val tarifProgresif: Long,
+    val diskon: Long = 0L,
+    val pajakNominal: Long = 0L,
+    val pajakPersen: Int = 10,
+    val denda: Long = 0L,
+    val alasanKoreksi: String = "",
+    val selisihBayar: Long = 0L,
+    val statusTransaksi: String = "LUNAS",
+    val totalBayar: Long,
+    val metodeBayar: String,
+    val nomorKartu: String = "",
+    val saldoAwal: Long? = null,
+    val saldoTerpakai: Long? = null,
+    val sisaSaldo: Long? = null,
+    val uangDiterima: Long? = null,
+    val kembalian: Long? = null,
+    val qrisRef: String = "",
+    val namaLokasiOverride: String? = null,
+    val alamatOverride: String? = null,
+    // Field tambahan lintas sektor nasional
+    val retailNoStrukBelanja: String = "",
+    val retailMinBelanjaInfo: String = "",
+    val retailVoucherPoin: String = "",
+    val rsStatusDarurat: String = "",
+    val rsRawatInapInfo: String = "",
+    val kampusIdCivitas: String = "",
+    val kampusStatusCivitas: String = "",
+    val wisataZonaLantai: String = "",
+    val wisataEventPass: String = "",
+    val isNonTunaiOrLunas: Boolean = true
 )
 
-class StrukKeluarFormatter {
+object StrukKeluarFormatter {
 
-    private val rupiahFormat = NumberFormat.getNumberInstance(Locale("in", "ID"))
-    private val fullDateTimeFmt = SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale("id", "ID"))
+    private val localeId = Locale("in", "ID")
 
-    private fun formatRp(nilai: Long): String = "Rp ${rupiahFormat.format(nilai)}"
+    fun jumlahKolom(lebarKertasMm: Int): Int = if (lebarKertasMm == 80) 48 else 32
 
-    private fun lebarEfektif(custom: CustomTemplateStruk, data: DataStrukKeluar): Int {
-        val base = if (custom.extra.lebarKertasMm == 80 && data.lebarKarakter == 32) 48 else data.lebarKarakter
-        return base.coerceIn(24, 48)
+    fun formatRupiah(nominal: Long): String {
+        val nf = NumberFormat.getNumberInstance(localeId)
+        nf.isGroupingUsed = true
+        return "Rp ${nf.format(nominal)}"
     }
 
-    private fun normalisasiTanggalWaktuLengkap(waktu: String): String {
-        val trimmed = waktu.trim()
-        if (trimmed.isBlank()) return fullDateTimeFmt.format(Date())
-        if (Regex("""\d{2}/\d{2}/\d{4}\s+\d{2}:\d{2}:\d{2}""").containsMatchIn(trimmed)) return trimmed
-        val patterns = listOf(
-            "dd/MM/yyyy HH:mm",
-            "yyyy-MM-dd HH:mm:ss",
-            "yyyy-MM-dd HH:mm",
-            "dd-MM-yyyy HH:mm:ss",
-            "dd-MM-yyyy HH:mm"
+    fun maskPlat(plat: String): String {
+        val clean = plat.trim()
+        if (clean.length <= 3) return clean
+        val parts = clean.split(" ").filter { it.isNotBlank() }
+        if (parts.size >= 2) {
+            val tengah = parts[1].mapIndexed { idx, c -> if (idx == 0) c else '*' }.joinToString("")
+            return "${parts[0]} $tengah ${parts.drop(2).joinToString(" ")}".trim()
+        }
+        return clean.take(2) + "*".repeat(clean.length - 2)
+    }
+
+    fun maskKartu(nomor: String): String {
+        val digits = nomor.filter { it.isDigit() }
+        if (digits.length <= 4) return nomor
+        return "**** **** ${digits.takeLast(4)}"
+    }
+
+    fun maskTeksUmum(raw: String): String {
+        val t = raw.trim()
+        if (t.length <= 4) return t
+        return t.take(2) + "***" + t.takeLast(2)
+    }
+
+    fun buatSampleData(sektor: SektorOperasional): DataStrukKeluar = when (sektor) {
+        SektorOperasional.MINIMARKET_RETAIL, SektorOperasional.PASAR_MODERN -> DataStrukKeluar(
+            nomorNota = "RTL-20261227-019",
+            nomorTiketAsal = "IN-019",
+            platNomor = "B 4821 KLM",
+            golonganKendaraan = "Roda 2 (Motor)",
+            gateMasuk = "GATE-IN-01",
+            gateKeluar = "POS-KASIR-02",
+            waktuMasuk = "27/12/2026 08:10",
+            waktuKeluar = "27/12/2026 09:15",
+            durasi = "1 Jam 5 Menit",
+            operator = "Kasir 02 (Rina)",
+            shift = "Pagi",
+            tarifDasar = 2000L,
+            tarifProgresif = 0L,
+            diskon = 2000L,
+            statusTransaksi = "LUNAS",
+            totalBayar = 0L,
+            metodeBayar = "VALIDASI STRUK",
+            retailNoStrukBelanja = "INV-882104",
+            retailMinBelanjaInfo = "Min. Rp 50.000 -> Gratis 1 Jam",
+            retailVoucherPoin = "STAMP-12 / VCH-HEMAT"
         )
-        for (p in patterns) {
-            try {
-                val parsed = SimpleDateFormat(p, Locale("id", "ID")).parse(trimmed)
-                if (parsed != null) return fullDateTimeFmt.format(parsed)
-            } catch (_: Exception) {
-            }
-        }
-        return if (Regex("""\d{2}:\d{2}(:\d{2})?""").matches(trimmed)) {
-            val today = SimpleDateFormat("dd/MM/yyyy", Locale("id", "ID")).format(Date())
-            val jamDetik = if (trimmed.length == 5) "$trimmed:00" else trimmed
-            "$today $jamDetik"
-        } else {
-            trimmed
-        }
+        SektorOperasional.RUMAH_SAKIT -> DataStrukKeluar(
+            nomorNota = "RS-20261227-008",
+            platNomor = "B 1902 SJA",
+            golonganKendaraan = "Roda 4 (Mobil)",
+            gateMasuk = "GATE-IGD",
+            gateKeluar = "EXIT-UTAMA",
+            waktuMasuk = "27/12/2026 05:30",
+            waktuKeluar = "27/12/2026 09:10",
+            durasi = "3 Jam 40 Menit",
+            operator = "Petugas 01",
+            shift = "Pagi",
+            tarifDasar = 5000L,
+            tarifProgresif = 6000L,
+            statusTransaksi = "LUNAS",
+            totalBayar = 11000L,
+            metodeBayar = "QRIS",
+            qrisRef = "RRN-9928172",
+            rsStatusDarurat = "Area Drop-Off IGD",
+            rsRawatInapInfo = "Keluarga Pasien Rawat Inap"
+        )
+        SektorOperasional.UNIVERSITAS -> DataStrukKeluar(
+            nomorNota = "KMP-20261227-104",
+            platNomor = "B 6112 TUV",
+            golonganKendaraan = "Roda 2 (Motor)",
+            gateMasuk = "GERBANG-BARAT",
+            gateKeluar = "GERBANG-TIMUR",
+            waktuMasuk = "27/12/2026 07:00",
+            waktuKeluar = "27/12/2026 09:18",
+            durasi = "2 Jam 18 Menit",
+            operator = "Satpam 03",
+            shift = "Pagi",
+            tarifDasar = 2000L,
+            tarifProgresif = 0L,
+            statusTransaksi = "LUNAS",
+            totalBayar = 2000L,
+            metodeBayar = "TUNAI",
+            uangDiterima = 5000L,
+            kembalian = 3000L,
+            kampusIdCivitas = "2023081044",
+            kampusStatusCivitas = "Mahasiswa Aktif"
+        )
+        SektorOperasional.WISATA_BUS -> DataStrukKeluar(
+            nomorNota = "WST-20261227-033",
+            platNomor = "D 7712 AB",
+            golonganKendaraan = "Bus Pariwisata",
+            gateMasuk = "LOKET-BUS-A",
+            gateKeluar = "EXIT-KAWASAN",
+            waktuMasuk = "27/12/2026 06:45",
+            waktuKeluar = "27/12/2026 09:20",
+            durasi = "2 Jam 35 Menit",
+            operator = "Loket 01",
+            shift = "Pagi",
+            tarifDasar = 25000L,
+            tarifProgresif = 0L,
+            pajakNominal = 2500L,
+            statusTransaksi = "LUNAS",
+            totalBayar = 25000L,
+            metodeBayar = "E-MONEY",
+            nomorKartu = "6032981200445821",
+            saldoAwal = 100000L,
+            saldoTerpakai = 25000L,
+            sisaSaldo = 75000L,
+            wisataZonaLantai = "Zona Bus Utara",
+            wisataEventPass = "Paket Rombongan 45 Seat"
+        )
+        else -> DataStrukKeluar(
+            nomorNota = "ML-20261227-0418",
+            nomorTiketAsal = "TK-1N-082491",
+            nomorSeriStruk = "SER-00912",
+            platNomor = "B 1234 XYZ",
+            golonganKendaraan = "Roda 4 (Mobil)",
+            idMember = "MBR-7781",
+            gateMasuk = "GATE-02",
+            gateKeluar = "EXIT-04",
+            waktuMasuk = "27/12/2026 06:15",
+            waktuKeluar = "27/12/2026 09:20",
+            durasi = "3 Jam 5 Menit",
+            statusMenginap = "Reguler",
+            operator = "Kasir 02",
+            shift = "Shift 1",
+            tarifDasar = 5000L,
+            tarifProgresif = 8000L,
+            diskon = 3000L,
+            pajakNominal = 1000L,
+            denda = 0L,
+            statusTransaksi = "LUNAS",
+            totalBayar = 10000L,
+            metodeBayar = "E-MONEY",
+            nomorKartu = "6032981200445821",
+            saldoAwal = 150000L,
+            saldoTerpakai = 10000L,
+            sisaSaldo = 140000L
+        )
     }
 
-    private fun samarkanTeksLokasi(teks: String, aktif: Boolean): String {
-        if (!aktif || teks.isBlank()) return teks
-        return teks.trim().split(Regex("\\s+")).joinToString(" ") { kata ->
-            if (kata.length <= 2) kata.first() + "*"
-            else kata.first() + "*".repeat((kata.length - 1).coerceAtMost(6))
-        }
-    }
-
-    fun ratakanBaris(teks: String, lebar: Int, perataan: PerataanTeksStruk): String {
-        val bersih = teks.trim()
-        if (bersih.isEmpty()) return ""
-        val dipotong = if (bersih.length > lebar) bersih.take(lebar) else bersih
-        val sisaSpasi = (lebar - dipotong.length).coerceAtLeast(0)
-        return when (perataan) {
-            PerataanTeksStruk.LEFT -> dipotong
-            PerataanTeksStruk.RIGHT -> " ".repeat(sisaSpasi) + dipotong
-            PerataanTeksStruk.CENTER -> {
-                val kiri = sisaSpasi / 2
-                val kanan = sisaSpasi - kiri
-                " ".repeat(kiri) + dipotong + " ".repeat(kanan)
-            }
-        }
-    }
-
-    private fun pecahBaris(teks: String, lebar: Int): List<String> {
-        val bersih = teks.trim()
-        if (bersih.isEmpty() || lebar <= 4) return listOf(bersih)
-        val kataList = bersih.split(Regex("\\s+"))
-        val hasil = mutableListOf<String>()
-        val sb = StringBuilder()
-        for (kata in kataList) {
-            if (kata.length > lebar) {
-                if (sb.isNotEmpty()) { hasil.add(sb.toString()); sb.clear() }
-                var idx = 0
-                while (idx < kata.length) {
-                    val end = (idx + lebar).coerceAtMost(kata.length)
-                    hasil.add(kata.substring(idx, end))
-                    idx = end
-                }
-                continue
-            }
-            val butuhSpasi = if (sb.isEmpty()) 0 else 1
-            if (sb.length + butuhSpasi + kata.length <= lebar) {
-                if (butuhSpasi > 0) sb.append(' ')
-                sb.append(kata)
-            } else {
-                hasil.add(sb.toString())
-                sb.clear()
-                sb.append(kata)
-            }
-        }
-        if (sb.isNotEmpty()) hasil.add(sb.toString())
-        return hasil
-    }
-
-    private fun appendWrapped(sb: StringBuilder, teks: String, lebar: Int) {
-        pecahBaris(teks, lebar).forEach { sb.appendLine(it) }
-    }
-
-    private fun formatMultilineRataan(teks: String, lebar: Int, perataan: PerataanTeksStruk): String {
-        if (teks.isBlank()) return ""
-        return teks.lines()
-            .filter { it.isNotBlank() }
-            .flatMap { baris -> pecahBaris(baris.trim(), lebar) }
-            .joinToString("\n") { baris -> ratakanBaris(baris, lebar, perataan) }
-    }
-
-    private fun formatLokasiBaris(nama: String, lebar: Int, perataan: PerataanTeksStruk): String =
-        ratakanBaris(nama.trim(), lebar, perataan)
-
-    private fun labelTiketEfektif(data: DataStrukKeluar, fallback: String): String =
-        data.labelTiket.trim().ifBlank { fallback }
-
-    private fun namaOperatorEfektif(custom: CustomTemplateStruk, data: DataStrukKeluar): String =
-        custom.extra.namaOperatorDefault.trim().ifBlank { data.namaOperator.trim() }
-
-    private fun appendLineIfNotBlank(sb: StringBuilder, line: String) {
-        if (line.isNotBlank()) sb.appendLine(line)
-    }
-
-    private fun garisEfektif(custom: CustomTemplateStruk, lebar: Int, fallbackChar: String = "-"): String {
-        if (!custom.tampilkanGaris) return ""
-        val ch = custom.extra.karakterGaris.trim().firstOrNull()?.toString() ?: fallbackChar
-        return ch.repeat(lebar)
-    }
-
-    private fun appendGarisLokasi(sb: StringBuilder, custom: CustomTemplateStruk, lebar: Int) {
-        if (!custom.tampilkanGaris || !custom.extra.garisSetelahLokasi) return
-        val garis = garisEfektif(custom, lebar, "-")
-        if (garis.isNotBlank()) sb.appendLine(garis)
-    }
-
-    private fun appendGarisDurasi(sb: StringBuilder, custom: CustomTemplateStruk, lebar: Int) {
-        if (!custom.tampilkanGaris || !custom.extra.garisSetelahDurasi) return
-        val garis = garisEfektif(custom, lebar, "-")
-        if (garis.isNotBlank()) sb.appendLine(garis)
-    }
-
-    private fun appendFeedLines(sb: StringBuilder, feedLines: Int) {
-        val count = feedLines.coerceIn(0, 6)
-        if (count > 0) repeat(count) { sb.appendLine() }
-    }
-
-    private fun appendDisclaimerJikaAktif(sb: StringBuilder, extra: ExtraTemplateConfig, lebar: Int) {
-        if (!extra.tampilkanDisclaimer || extra.teksDisclaimer.isBlank()) return
-        sb.appendLine()
-        extra.teksDisclaimer.lines().forEach { baris ->
-            if (baris.isNotBlank()) {
-                pecahBaris(baris.trim(), lebar).forEach { chunk ->
-                    sb.appendLine(ratakanBaris(chunk, lebar, extra.rataDisclaimer))
-                }
-            }
-        }
-    }
-
-    private fun appendFooterDenganSpasi(
-        sb: StringBuilder,
-        extra: ExtraTemplateConfig,
-        footer: String,
-        lebar: Int,
-        rataFooter: PerataanTeksStruk = PerataanTeksStruk.CENTER
-    ) {
-        appendDisclaimerJikaAktif(sb, extra, lebar)
-        if (!extra.tampilkanFooter || footer.isBlank()) return
-        repeat(extra.spasiFooter.coerceIn(1, 5)) { sb.appendLine() }
-        footer.lines().forEach { baris ->
-            if (baris.isNotBlank()) {
-                pecahBaris(baris.trim(), lebar).forEach { chunk ->
-                    sb.appendLine(ratakanBaris(chunk, lebar, rataFooter))
-                }
-            }
-        }
-    }
-
-    private fun appendWaktuMasukKeluar(
-        sb: StringBuilder,
-        extra: ExtraTemplateConfig,
+    fun formatTeks(
+        doc: TemplateStrukDocument,
         data: DataStrukKeluar,
-        labelWidth: Int,
-        maxVal: Int
-    ) {
-        val lblMasuk = extra.labelMasuk.trim().ifBlank { "Masuk" }.take(labelWidth).padEnd(labelWidth)
-        val lblKeluar = extra.labelKeluar.trim().ifBlank { "Keluar" }.take(labelWidth).padEnd(labelWidth)
-        val masukStr = normalisasiTanggalWaktuLengkap(data.waktuMasuk)
-        val keluarRaw = normalisasiTanggalWaktuLengkap(data.waktuKeluar)
-        val keluarStr = if (extra.formatJamSajaKeluar) {
-            keluarRaw.substringAfter(' ', keluarRaw)
-        } else {
-            keluarRaw
-        }
-        sb.appendLine("$lblMasuk : ${masukStr.take(maxVal)}")
-        sb.appendLine("$lblKeluar : ${keluarStr.take(maxVal)}")
-    }
-
-    private fun appendBlokHeaderLokasiSubJudul(
-        sb: StringBuilder,
-        custom: CustomTemplateStruk,
-        data: DataStrukKeluar,
-        judul: String,
-        labelLokasi: String,
-        alamat: String,
-        lebar: Int,
-        spasiSetelahLokasi: Int = 1
-    ) {
-        val extra = custom.extra
-        if (extra.tampilkanJudul && judul.isNotBlank()) sb.appendLine(judul)
-        val subHeader = extra.subHeader.trim().uppercase(Locale("id", "ID"))
-        if (extra.tampilkanSubHeader && subHeader.isNotBlank()) {
-            sb.appendLine(ratakanBaris(subHeader, lebar, extra.rataSubHeader))
-        }
-        val lokasiTampil = labelLokasi.trim().ifBlank { data.namaLokasi.trim() }
-        if (extra.tampilkanLokasi && lokasiTampil.isNotBlank()) {
-            sb.appendLine(formatLokasiBaris(lokasiTampil, lebar, custom.rataLabelLokasi))
-        }
-        if (extra.tampilkanAlamat && alamat.isNotBlank()) sb.appendLine(alamat)
-        repeat(spasiSetelahLokasi.coerceAtLeast(1)) { sb.appendLine() }
-        appendGarisLokasi(sb, custom, lebar)
-        val subJudul = custom.subJudulDokumen.trim().uppercase(Locale("id", "ID"))
-        if (extra.tampilkanSubJudul && subJudul.isNotBlank()) {
-            sb.appendLine(ratakanBaris(subJudul, lebar, custom.rataSubJudul))
-            sb.appendLine()
-        }
-    }
-
-    private fun appendDetailPembayaranModeKhusus(
-        sb: StringBuilder,
-        custom: CustomTemplateStruk,
-        data: DataStrukKeluar,
-        totalAkhir: Long,
-        garisTipis: String = "",
-        modeGaya: String = "STANDARD"
-    ) {
-        val extra = custom.extra
-        val kolom = extra.kolomMetode(data.pembayaran.metode)
-        if (!kolom.aktif) return
-
-        when (data.pembayaran.metode) {
-            MetodePembayaranKeluar.UANG_ELEKTRONIK -> {
-                if (!extra.tampilkanInfoKartu) return
-                val kartu = data.pembayaran.nomorKartu.ifBlank { data.nomorKartu }
-                val saldoAwal = if (data.pembayaran.saldoAwal > 0L) data.pembayaran.saldoAwal else data.saldoAwal
-                val adaDataKartu = kartu.isNotBlank() ||
-                    saldoAwal > 0L ||
-                    data.pembayaran.saldoTersisaDieditManual ||
-                    data.saldoTerpakai > 0L
-                if (!adaDataKartu) return
-
-                val sisa = if (data.pembayaran.saldoTersisaDieditManual) {
-                    data.pembayaran.saldoTersisa
-                } else {
-                    (saldoAwal - totalAkhir).coerceAtLeast(0L)
-                }
-                when (modeGaya) {
-                    "MALL_1" -> {
-                        sb.appendLine()
-                        sb.appendLine("Metode      : ${kolom.label}")
-                        if (extra.tampilkanJenisKartu && data.jenisKartu.isNotBlank()) sb.appendLine("Jenis Kartu : ${data.jenisKartu}")
-                        if (kartu.isNotBlank()) sb.appendLine("No. Kartu   : $kartu")
-                        if (saldoAwal > 0L) sb.appendLine("Saldo Awal  : ${formatRp(saldoAwal)}")
-                        if (extra.tampilkanSaldoTerpakai && data.saldoTerpakai > 0L) sb.appendLine("Terpakai    : ${formatRp(data.saldoTerpakai)}")
-                        if (saldoAwal > 0L || data.pembayaran.saldoTersisaDieditManual) sb.appendLine("Sisa Saldo  : ${formatRp(sisa)}")
-                    }
-                    "MALL_2" -> {
-                        sb.appendLine()
-                        sb.appendLine("Metode     : ${kolom.label}")
-                        if (kartu.isNotBlank()) sb.appendLine("NO KARTU   : $kartu")
-                        if (saldoAwal > 0L) sb.appendLine("Saldo Awal : ${rupiahFormat.format(saldoAwal)}")
-                        if (saldoAwal > 0L || data.pembayaran.saldoTersisaDieditManual) sb.appendLine("Sisa Saldo : ${rupiahFormat.format(sisa)}")
-                    }
-                    "MALL_4" -> {
-                        sb.appendLine("Method     : ${kolom.label}")
-                        if (kartu.isNotBlank()) sb.appendLine("Card       : $kartu")
-                        if (saldoAwal > 0L) sb.appendLine("Init Bal   : ${rupiahFormat.format(saldoAwal)}")
-                        if (saldoAwal > 0L || data.pembayaran.saldoTersisaDieditManual) sb.appendLine("Saldo      : ${rupiahFormat.format(sisa)}")
-                    }
-                    "RUKO_1" -> {
-                        sb.appendLine()
-                        appendLineIfNotBlank(sb, garisTipis)
-                        sb.appendLine("METODE      : ${kolom.label}")
-                        if (kartu.isNotBlank()) sb.appendLine("CARD        : $kartu")
-                        if (saldoAwal > 0L) sb.appendLine("Saldo Awal  : Rp. ${rupiahFormat.format(saldoAwal)}")
-                        if (saldoAwal > 0L || data.pembayaran.saldoTersisaDieditManual) sb.appendLine("Saldo Akhir : Rp. ${rupiahFormat.format(sisa)}")
-                    }
-                    "RUKO_5" -> {
-                        sb.appendLine("Metode      : ${kolom.label}")
-                        if (kartu.isNotBlank()) sb.appendLine("No Kartu    : $kartu")
-                        if (saldoAwal > 0L) sb.appendLine("Saldo Awal  : Rp. ${rupiahFormat.format(saldoAwal)}")
-                        if (saldoAwal > 0L || data.pembayaran.saldoTersisaDieditManual) sb.appendLine("Saldo Akhir : Rp. ${rupiahFormat.format(sisa)}")
-                    }
-                    else -> {
-                        sb.appendLine("Metode      : ${kolom.label}")
-                        if (kartu.isNotBlank()) sb.appendLine("No. Kartu   : $kartu")
-                        if (saldoAwal > 0L) sb.appendLine("Saldo Awal  : ${formatRp(saldoAwal)}")
-                        if (saldoAwal > 0L || data.pembayaran.saldoTersisaDieditManual) sb.appendLine("Sisa Saldo  : ${formatRp(sisa)}")
-                    }
-                }
-            }
-            MetodePembayaranKeluar.QRIS -> {
-                val refQris = data.pembayaran.nomorReferensiQris.ifBlank { data.referensiQris }
-                val adaDataQris = data.pembayaran.namaMerchantQris.isNotBlank() || refQris.isNotBlank()
-                if (!adaDataQris) return
-                sb.appendLine("Metode     : ${kolom.label}")
-                if (data.pembayaran.namaMerchantQris.isNotBlank()) sb.appendLine("Merchant   : ${data.pembayaran.namaMerchantQris}")
-                if (extra.tampilkanReferensiQris && refQris.isNotBlank()) {
-                    sb.appendLine("${extra.labelRefQris.take(10).padEnd(10)} : $refQris")
-                }
-            }
-            MetodePembayaranKeluar.TUNAI -> {
-                val diterima = data.pembayaran.uangDiterima
-                if (extra.tampilkanNominalBayar && diterima != null && diterima > 0L) {
-                    sb.appendLine("${kolom.label.take(10).padEnd(10)} : ${formatRp(diterima)}")
-                    if (extra.tampilkanKembalian) {
-                        sb.appendLine("Kembali    : ${formatRp(data.pembayaran.kembalian)}")
-                    }
-                }
-            }
-        }
-        if (kolom.catatanTambahan.isNotBlank()) sb.appendLine(kolom.catatanTambahan)
-    }
-
-    fun format(
-        custom: CustomTemplateStruk,
-        data: DataStrukKeluar,
-        samarkanLokasi: Boolean = false,
-        rataFooter: PerataanTeksStruk = PerataanTeksStruk.CENTER
+        forcePrivacyMask: Boolean = false
     ): String {
-        val template = custom.template
-        val extra = custom.extra
-        val lebar = lebarEfektif(custom, data)
-        val showLine = custom.tampilkanGaris
+        val cols = jumlahKolom(doc.formatHardware.lebarKertasMm)
+        val sepChar = doc.formatHardware.karakterGaris.trim().ifEmpty { "-" }.take(1)
+        val showLine = doc.formatHardware.tampilkanGaris.enabled
+        val garis = if (showLine && sepChar != " ") sepChar.repeat(cols) else ""
+        val bilingual = doc.media.bilingualIdEn.enabled
+        val maskValues = forcePrivacyMask || doc.identitas.samarkanIdentitas
 
-        val charGarisCustom = extra.karakterGaris.trim().firstOrNull()
-        val garisPenuh = if (showLine) (charGarisCustom?.toString() ?: "=").repeat(lebar) else ""
-        val garisTipis = if (showLine) (charGarisCustom?.toString() ?: "-").repeat(lebar) else ""
-        val garisBintang = if (showLine) (charGarisCustom?.toString() ?: "*").repeat(lebar) else ""
+        val lines = mutableListOf<String>()
 
-        val judulSumber = samarkanTeksLokasi(custom.judul.trim(), samarkanLokasi)
-        val judulRaw = judulSumber.uppercase(Locale("id", "ID"))
-        val judul = if (judulRaw.isNotBlank()) ratakanBaris(judulRaw, lebar, custom.rataJudul) else ""
-
-        val labelLokasi = samarkanTeksLokasi(custom.labelLokasi.trim(), samarkanLokasi)
-        val namaLokasiRaw = labelLokasi.ifBlank { data.namaLokasi.trim() }
-        val namaLokasiEfektif = samarkanTeksLokasi(namaLokasiRaw, samarkanLokasi)
-
-        val alamatSumber = samarkanTeksLokasi(
-            custom.alamatGedung.trim().ifBlank { data.alamatLokasi.trim() },
-            samarkanLokasi
-        )
-        val alamat = formatMultilineRataan(alamatSumber, lebar, custom.rataAlamat)
-
-        val gateMasukEfektif = if (extra.tampilkanGate) {
-            custom.kodeGate.trim().ifBlank { data.kodeGate.trim().ifBlank { template.kodeGateDefault } }
-        } else ""
-        val gateKeluarEfektif = if (extra.tampilkanGate) {
-            extra.gateKeluarDefault.trim().ifBlank {
-                custom.kodeGate.trim().ifBlank { data.gateKeluar.trim().ifBlank { gateMasukEfektif } }
-            }
-        } else ""
-        val labelTiketFinal = data.labelTiket.trim().ifBlank { custom.labelTiket.trim().ifBlank { template.labelTiketDefault } }
-        val labelPlatFinal = data.labelPlatNomor.trim().ifBlank { extra.labelPlatNomor.trim().ifBlank { "No. Polisi" } }
-        val operatorFinal = namaOperatorEfektif(custom, data)
-        val catatan = custom.catatanTambahan.ifBlank {
-            if (extra.tampilkanCatatanPajak) data.catatanPajak else ""
-        }
-        val footer = custom.footer.trim()
-
-        val dataEfektif = data.copy(
-            namaLokasi = namaLokasiEfektif,
-            alamatLokasi = alamat,
-            kodeGate = gateMasukEfektif,
-            gateKeluar = gateKeluarEfektif,
-            namaOperator = operatorFinal,
-            labelTiket = labelTiketFinal,
-            labelPlatNomor = labelPlatFinal,
-            catatanPajak = catatan
-        )
-
-        val tampilkanDenda = if (extra.dendaHanyaJikaAda) {
-            dataEfektif.biayaDenda > 0L
-        } else {
-            extra.tampilkanDenda || dataEfektif.biayaDenda > 0L
-        }
-        val biayaParkirEfektif = if (extra.tampilkanBiayaParkir) dataEfektif.biayaParkir else 0L
-        val dendaEfektif = if (tampilkanDenda) dataEfektif.biayaDenda else 0L
-        val diskonEfektif = if (extra.tampilkanDiskon) dataEfektif.diskon.coerceAtLeast(0L) else 0L
-        val pajakEfektif = if (extra.tampilkanPajakNominal) dataEfektif.pajakNominal.coerceAtLeast(0L) else 0L
-        val totalAkhir = (biayaParkirEfektif + dendaEfektif + pajakEfektif - diskonEfektif).coerceAtLeast(0L)
-
-        val hasil = when {
-            extra.modeRingkas -> formatGayaRingkas(
-                custom, dataEfektif, judul, labelLokasi, alamat, footer,
-                totalAkhir, dendaEfektif, tampilkanDenda, lebar, garisTipis, rataFooter
-            )
-            template == TemplateStrukKeluar.MALL_MODE_1 -> formatMallMode1(custom, dataEfektif, judul, labelLokasi, alamat, footer, totalAkhir, lebar, rataFooter)
-            template == TemplateStrukKeluar.MALL_MODE_2 -> formatMallMode2(custom, dataEfektif, judul, labelLokasi, alamat, footer, totalAkhir, lebar, garisTipis, rataFooter)
-            template == TemplateStrukKeluar.MALL_MODE_3 -> formatMallMode3(custom, dataEfektif, judul, alamat, footer, biayaParkirEfektif, dendaEfektif, totalAkhir, tampilkanDenda, lebar, rataFooter)
-            template == TemplateStrukKeluar.MALL_MODE_4 -> formatMallMode4(custom, dataEfektif, judul, alamat, footer, totalAkhir, lebar, rataFooter)
-            template == TemplateStrukKeluar.RUKO_MODE_1 -> formatRukoMode1(custom, dataEfektif, judul, alamat, footer, totalAkhir, lebar, garisTipis, rataFooter)
-            template == TemplateStrukKeluar.RUKO_MODE_2 -> formatRukoMode2(custom, dataEfektif, judul, alamat, footer, totalAkhir, lebar, garisTipis, rataFooter)
-            template == TemplateStrukKeluar.RUKO_MODE_3 -> formatRukoMode3(custom, dataEfektif, judul, alamat, footer, totalAkhir, lebar, rataFooter)
-            template == TemplateStrukKeluar.RUKO_MODE_4 -> formatRukoMode4(custom, dataEfektif, judul, alamat, footer, totalAkhir, lebar, garisPenuh, rataFooter)
-            template == TemplateStrukKeluar.RUKO_MODE_5 -> formatRukoMode5(custom, dataEfektif, judul, alamat, footer, totalAkhir, lebar, rataFooter)
-            template in listOf(
-                TemplateStrukKeluar.GEDUNG_MODE_1,
-                TemplateStrukKeluar.GEDUNG_MODE_2,
-                TemplateStrukKeluar.GEDUNG_MODE_3,
-                TemplateStrukKeluar.GEDUNG_MODE_4
-            ) -> formatGedungMode1(custom, dataEfektif, judul, alamat, footer, totalAkhir, lebar, rataFooter)
-            template == TemplateStrukKeluar.BANK_KCP -> formatGayaBankKcp(custom, dataEfektif, judul, labelLokasi, alamat, footer, totalAkhir, lebar, garisPenuh, garisTipis, rataFooter)
-            template in listOf(
-                TemplateStrukKeluar.UNIVERSITAS,
-                TemplateStrukKeluar.KAMPUS_SEKOLAH,
-                TemplateStrukKeluar.RUMAH_SAKIT_KLINIK
-            ) -> formatGayaInstitusi(custom, dataEfektif, judul, labelLokasi, alamat, footer, totalAkhir, dendaEfektif, tampilkanDenda, lebar, garisBintang, garisTipis, rataFooter)
-            template in listOf(
-                TemplateStrukKeluar.MALL_KOMERSIAL,
-                TemplateStrukKeluar.GEDUNG_PERKANTORAN
-            ) -> formatGayaKomersial(custom, dataEfektif, judul, labelLokasi, alamat, catatan, footer, totalAkhir, dendaEfektif, tampilkanDenda, lebar, garisPenuh, garisTipis, rataFooter)
-            template in listOf(
-                TemplateStrukKeluar.RINGKAS_KASIR,
-                TemplateStrukKeluar.RUMAH_MAKAN,
-                TemplateStrukKeluar.TOKO_MAINAN,
-                TemplateStrukKeluar.PASAR_RAKYAT
-            ) -> formatGayaRingkas(custom, dataEfektif, judul, labelLokasi, alamat, footer, totalAkhir, dendaEfektif, tampilkanDenda, lebar, garisTipis, rataFooter)
-            template == TemplateStrukKeluar.KOREKSI_DENDA_TIKET -> formatGayaKoreksi(custom, dataEfektif, judul, labelLokasi, alamat, footer, biayaParkirEfektif, dendaEfektif, totalAkhir, lebar, garisPenuh, garisTipis, rataFooter)
-            else -> formatGayaStandar(custom, dataEfektif, judul, labelLokasi, alamat, footer, biayaParkirEfektif, dendaEfektif, totalAkhir, tampilkanDenda, lebar, garisPenuh, garisTipis, rataFooter)
-        }
-
-        val denganRincianTambahan = buildString {
-            append(hasil.trimEnd())
-            if (extra.tampilkanNomorTiketAsal && dataEfektif.nomorTiketAsal.isNotBlank()) {
-                appendLine()
-                append("Ref. Tiket : ${dataEfektif.nomorTiketAsal}")
-            }
-            if (extra.tampilkanShift && dataEfektif.shiftKasir.isNotBlank()) {
-                appendLine()
-                append("${extra.labelShift.take(10).padEnd(10)} : ${dataEfektif.shiftKasir}")
-            }
-            if (extra.tampilkanRincianTarif) {
-                appendLine()
-                append("Tarif Dasar: ${formatRp(dataEfektif.tarifDasar)}")
-                appendLine()
-                append("Progresif  : ${formatRp(dataEfektif.tarifProgresif)}")
-            }
-            if (diskonEfektif > 0L) {
-                appendLine()
-                append("Diskon     : -${formatRp(diskonEfektif)}")
-            }
-            if (pajakEfektif > 0L) {
-                appendLine()
-                append("Pajak      : ${formatRp(pajakEfektif)}")
-            }
-            if (extra.tampilkanAlasanKoreksi && dataEfektif.alasanKoreksi.isNotBlank()) {
-                appendLine()
-                append("Koreksi    : ${dataEfektif.alasanKoreksi}")
-            }
-            if (extra.tampilkanSelisihBayar && dataEfektif.selisihBayar != 0L) {
-                appendLine()
-                append("Selisih    : ${formatRp(dataEfektif.selisihBayar)}")
-            }
-            if (extra.tampilkanStatusLunas) {
-                appendLine()
-                append("Status     : ${if (dataEfektif.statusLunas) "LUNAS" else "PENDING"}")
+        fun addAligned(text: String, align: PerataanTeksStruk) {
+            val rawLines = if (doc.formatHardware.autoWrap.enabled) wrapText(text, cols) else listOf(text)
+            for (l in rawLines) {
+                lines.add(alignLine(l, cols, align))
             }
         }
 
-        val denganSpasiBaris = if (extra.spasiBaris > 1) {
-            val extraBlank = "\n".repeat(extra.spasiBaris - 1)
-            denganRincianTambahan.lines().joinToString("\n") { line -> if (line.isNotBlank()) "$line$extraBlank" else line }
-        } else {
-            denganRincianTambahan
-        }
-
-        return if (extra.feedLines > 0) {
-            buildString {
-                append(denganSpasiBaris.trimEnd())
-                appendFeedLines(this, extra.feedLines)
+        fun addKv(label: String, value: String) {
+            val lbl = if (bilingual) bilingualLabel(label) else label
+            val cleanVal = value.trim()
+            if (cleanVal.isEmpty()) return
+            val leftMax = (cols * 0.48).toInt().coerceAtLeast(8)
+            val left = lbl.take(leftMax)
+            val right = cleanVal
+            if (left.length + right.length + 2 <= cols) {
+                val space = cols - left.length - right.length
+                lines.add(left + " ".repeat(space) + right)
+            } else {
+                lines.add(left)
+                lines.add(alignLine(right, cols, PerataanTeksStruk.RIGHT))
             }
-        } else {
-            denganSpasiBaris
         }
-    }
 
-    fun formatDenganGaya(
-        custom: CustomTemplateStruk,
-        data: DataStrukKeluar,
-        samarkanLokasi: Boolean = false,
-        rataFooter: PerataanTeksStruk = PerataanTeksStruk.CENTER
-    ): List<BarisStrukTerformat> {
-        val teks = format(custom, data, samarkanLokasi, rataFooter)
-        val lebar = lebarEfektif(custom, data)
-        val gayaJudul = custom.extra.gayaJudul(custom)
-        val gayaSubHeader = custom.extra.gayaSubHeader(custom)
-        val gayaLokasi = custom.extra.gayaLokasi(custom)
-        val gayaAlamat = custom.extra.gayaAlamat(custom)
-        val gayaSubJudul = custom.extra.gayaSubJudul(custom)
+        fun addGarisIf(enabled: Boolean) {
+            if (enabled && garis.isNotEmpty()) lines.add(garis)
+        }
 
-        fun kumpulkanTarget(aktif: Boolean, teksSumber: String, rata: PerataanTeksStruk): Set<String> {
-            if (!aktif || teksSumber.isBlank()) return emptySet()
-            return teksSumber.lines()
-                .filter { it.isNotBlank() }
-                .flatMap { pecahBaris(it.trim(), lebar) }
-                .flatMap { chunk ->
-                    listOf(
-                        ratakanBaris(chunk.uppercase(Locale("id", "ID")), lebar, rata).trim(),
-                        ratakanBaris(chunk, lebar, rata).trim(),
-                        chunk.trim().uppercase(Locale("id", "ID"))
-                    )
+        val enabledBlocks = doc.urutanBlok.filter { it.switchConfig.enabled }
+        val blokTypes = if (enabledBlocks.isEmpty()) TemplateStrukDocument.defaultUrutanBlok() else enabledBlocks
+
+        for (block in blokTypes) {
+            when (block.type) {
+                BlokStrukType.LOGO -> {
+                    if (doc.media.logoUtama.enabled) {
+                        addAligned("[${doc.media.logoUtama.effectiveLabel()}]", doc.media.logoAlign)
+                    }
+                    if (doc.media.logoPemda.enabled) {
+                        addAligned("[${doc.media.logoPemda.effectiveLabel()}]", PerataanTeksStruk.CENTER)
+                    }
+                    if (doc.media.spasiSetelahLogo.enabled) {
+                        lines.add("")
+                    }
+                    addGarisIf(doc.formatHardware.garisSetelahLogo.enabled)
                 }
-                .filter { it.isNotEmpty() }
-                .toSet()
+
+                BlokStrukType.LEGAL -> {
+                    if (doc.identitas.badanHukum.enabled) {
+                        addAligned(doc.identitas.badanHukum.effectiveLabel(), PerataanTeksStruk.CENTER)
+                    }
+                    if (doc.identitas.npwpd.enabled) {
+                        addAligned(doc.identitas.npwpd.effectiveLabel(), PerataanTeksStruk.CENTER)
+                    }
+                    if (doc.identitas.skPerda.enabled) {
+                        addAligned(doc.identitas.skPerda.effectiveLabel(), PerataanTeksStruk.CENTER)
+                    }
+                }
+
+                BlokStrukType.TIKET -> {
+                    if (doc.identitas.judulHeader.enabled) {
+                        addAligned(doc.identitas.judulHeader.effectiveLabel(), doc.identitas.rataJudul)
+                    }
+                    if (doc.identitas.subHeader.enabled) {
+                        addAligned(doc.identitas.subHeader.effectiveLabel(), PerataanTeksStruk.CENTER)
+                    }
+                    val lokasiVal = data.namaLokasiOverride?.takeIf { it.isNotBlank() } ?: doc.identitas.namaLokasi.effectiveLabel()
+                    if (doc.identitas.namaLokasi.enabled) {
+                        addAligned(if (maskValues) maskTeksUmum(lokasiVal) else lokasiVal, doc.identitas.rataLokasi)
+                    }
+                    if (doc.identitas.subJudulDokumen.enabled) {
+                        addAligned(doc.identitas.subJudulDokumen.effectiveLabel(), doc.identitas.rataSubJudul)
+                    }
+                    val alamatVal = data.alamatOverride?.takeIf { it.isNotBlank() } ?: ""
+                    if (doc.identitas.alamat.enabled && alamatVal.isNotBlank()) {
+                        addAligned(alamatVal, doc.identitas.rataAlamat)
+                    }
+                    addGarisIf(doc.formatHardware.garisSetelahLokasi.enabled)
+
+                    if (doc.modulSektor.tiket.enabled) {
+                        addKv(doc.modulSektor.tiket.effectiveLabel(), data.nomorNota)
+                    }
+                    if (doc.modulSektor.refTiketAsal.enabled && data.nomorTiketAsal.isNotBlank()) {
+                        addKv(doc.modulSektor.refTiketAsal.effectiveLabel(), data.nomorTiketAsal)
+                    }
+                    if (doc.modulSektor.seriStruk.enabled && data.nomorSeriStruk.isNotBlank()) {
+                        addKv(doc.modulSektor.seriStruk.effectiveLabel(), data.nomorSeriStruk)
+                    }
+                }
+
+                BlokStrukType.KENDARAAN -> {
+                    if (doc.modulSektor.platNomor.enabled) {
+                        val platVal = if (maskValues) maskPlat(data.platNomor) else data.platNomor
+                        addKv(doc.modulSektor.platNomor.effectiveLabel(), platVal)
+                    }
+                    if (doc.modulSektor.golonganKendaraan.enabled) {
+                        addKv(doc.modulSektor.golonganKendaraan.effectiveLabel(), data.golonganKendaraan)
+                    }
+                    if (doc.modulSektor.memberId.enabled && data.idMember.isNotBlank()) {
+                        val mbr = if (maskValues) maskTeksUmum(data.idMember) else data.idMember
+                        addKv(doc.modulSektor.memberId.effectiveLabel(), mbr)
+                    }
+                }
+
+                BlokStrukType.SEKTOR -> {
+                    val m = doc.modulSektor
+                    if (m.retailNoStrukBelanja.enabled && data.retailNoStrukBelanja.isNotBlank()) {
+                        addKv(m.retailNoStrukBelanja.effectiveLabel(), data.retailNoStrukBelanja)
+                    }
+                    if (m.retailDiskonMinBelanja.enabled && data.retailMinBelanjaInfo.isNotBlank()) {
+                        addKv(m.retailDiskonMinBelanja.effectiveLabel(), data.retailMinBelanjaInfo)
+                    }
+                    if (m.retailVoucherPoin.enabled && data.retailVoucherPoin.isNotBlank()) {
+                        addKv(m.retailVoucherPoin.effectiveLabel(), data.retailVoucherPoin)
+                    }
+                    if (m.rsAmbulansGratis.enabled && data.rsStatusDarurat.isNotBlank()) {
+                        addKv(m.rsAmbulansGratis.effectiveLabel(), data.rsStatusDarurat)
+                    }
+                    if (m.rsRawatInap.enabled && data.rsRawatInapInfo.isNotBlank()) {
+                        addKv(m.rsRawatInap.effectiveLabel(), data.rsRawatInapInfo)
+                    }
+                    if (m.rsBebasKlakson.enabled) {
+                        addAligned(m.rsBebasKlakson.effectiveLabel(), PerataanTeksStruk.CENTER)
+                    }
+                    if (m.kampusKtmNip.enabled && data.kampusIdCivitas.isNotBlank()) {
+                        val idVal = if (maskValues) maskTeksUmum(data.kampusIdCivitas) else data.kampusIdCivitas
+                        addKv(m.kampusKtmNip.effectiveLabel(), idVal)
+                    }
+                    if (m.kampusKategori.enabled && data.kampusStatusCivitas.isNotBlank()) {
+                        addKv(m.kampusKategori.effectiveLabel(), data.kampusStatusCivitas)
+                    }
+                    if (m.wisataZonaLantai.enabled && data.wisataZonaLantai.isNotBlank()) {
+                        addKv(m.wisataZonaLantai.effectiveLabel(), data.wisataZonaLantai)
+                    }
+                    if (m.wisataEventPass.enabled && data.wisataEventPass.isNotBlank()) {
+                        addKv(m.wisataEventPass.effectiveLabel(), data.wisataEventPass)
+                    }
+                }
+
+                BlokStrukType.GATE -> {
+                    if (doc.modulSektor.gateInOut.enabled) {
+                        addKv(doc.modulSektor.gateInOut.effectiveLabel(), "${data.gateMasuk} -> ${data.gateKeluar}")
+                    }
+                }
+
+                BlokStrukType.WAKTU -> {
+                    if (doc.modulSektor.waktuMasukKeluar.enabled) {
+                        val keluarVal = if (doc.modulSektor.formatJamSajaKeluar.enabled) {
+                            data.waktuKeluar.substringAfter(" ", data.waktuKeluar)
+                        } else {
+                            data.waktuKeluar
+                        }
+                        addKv(doc.modulSektor.waktuMasukKeluar.effectiveLabel(), "${data.waktuMasuk} - $keluarVal")
+                    }
+                }
+
+                BlokStrukType.DURASI -> {
+                    if (doc.modulSektor.durasi.enabled) {
+                        addKv(doc.modulSektor.durasi.effectiveLabel(), data.durasi)
+                    }
+                    if (doc.modulSektor.menginap.enabled && data.statusMenginap.isNotBlank()) {
+                        addKv(doc.modulSektor.menginap.effectiveLabel(), data.statusMenginap)
+                    }
+                    addGarisIf(doc.formatHardware.garisSetelahDurasi.enabled)
+                }
+
+                BlokStrukType.PETUGAS -> {
+                    if (doc.modulSektor.operator.enabled) {
+                        addKv(doc.modulSektor.operator.effectiveLabel(), data.operator)
+                    }
+                    if (doc.modulSektor.shift.enabled) {
+                        addKv(doc.modulSektor.shift.effectiveLabel(), data.shift)
+                    }
+                }
+
+                BlokStrukType.TARIF -> {
+                    val t = doc.tarifPembayaran
+                    if (t.tarifDasar.enabled) {
+                        addKv(t.tarifDasar.effectiveLabel(), formatRupiah(data.tarifDasar))
+                    }
+                    if (t.tarifProgresif.enabled) {
+                        addKv(t.tarifProgresif.effectiveLabel(), formatRupiah(data.tarifProgresif))
+                    }
+                    if (t.diskon.enabled && data.diskon > 0L) {
+                        addKv(t.diskon.effectiveLabel(), "-${formatRupiah(data.diskon)}")
+                    }
+                    if (t.pajakPbjt.enabled && (data.pajakNominal > 0L || t.formatPajak == FormatPajakStruk.PERCENT_ONLY)) {
+                        val pajakText = when (t.formatPajak) {
+                            FormatPajakStruk.PERCENT_AND_AMOUNT -> "${data.pajakPersen}% (${formatRupiah(data.pajakNominal)})"
+                            FormatPajakStruk.AMOUNT_ONLY -> formatRupiah(data.pajakNominal)
+                            FormatPajakStruk.PERCENT_ONLY -> "${data.pajakPersen}%"
+                        }
+                        addKv(t.pajakPbjt.effectiveLabel(), pajakText)
+                    }
+                    if (t.statusTransaksi.enabled) {
+                        addKv(t.statusTransaksi.effectiveLabel(), data.statusTransaksi)
+                    }
+                }
+
+                BlokStrukType.DENDA -> {
+                    val t = doc.tarifPembayaran
+                    if (t.dendaHanyaJikaLebihDariNol.enabled && data.denda > 0L) {
+                        addKv(t.dendaHanyaJikaLebihDariNol.effectiveLabel(), formatRupiah(data.denda))
+                    }
+                    if (t.alasanKoreksi.enabled && data.alasanKoreksi.isNotBlank()) {
+                        addKv(t.alasanKoreksi.effectiveLabel(), data.alasanKoreksi)
+                    }
+                    if (t.selisihBayar.enabled && data.selisihBayar != 0L) {
+                        addKv(t.selisihBayar.effectiveLabel(), formatRupiah(data.selisihBayar))
+                    }
+                }
+
+                BlokStrukType.TOTAL -> {
+                    val t = doc.tarifPembayaran
+                    if (t.posisiBlokBayar == PosisiBlokBayar.BEFORE_TOTAL) {
+                        appendPembayaran(doc, data, maskValues, ::addKv)
+                    }
+                    addGarisIf(doc.formatHardware.garisSebelumTotal.enabled)
+                    if (t.totalBiaya.enabled) {
+                        addKv(t.totalBiaya.effectiveLabel(), formatRupiah(data.totalBayar))
+                    }
+                    addGarisIf(doc.formatHardware.garisSetelahTotal.enabled)
+                    if (t.posisiBlokBayar == PosisiBlokBayar.AFTER_TOTAL) {
+                        appendPembayaran(doc, data, maskValues, ::addKv)
+                    }
+                }
+
+                BlokStrukType.BAYAR -> {
+                    if (doc.tarifPembayaran.posisiBlokBayar == PosisiBlokBayar.BELOW_DISCLAIMER) {
+                        // Ditangani setelah disclaimer di blok FOOTER
+                    } else if (doc.urutanBlok.none { it.type == BlokStrukType.TOTAL && it.switchConfig.enabled }) {
+                        appendPembayaran(doc, data, maskValues, ::addKv)
+                    }
+                }
+
+                BlokStrukType.FOOTER -> {
+                    repeat(doc.formatHardware.spasiAtasFooter.coerceIn(0, 5)) { lines.add("") }
+                    val t = doc.tarifPembayaran
+                    if (doc.media.qrCode.enabled && doc.media.qrPosisi == "ABOVE_FOOTER") {
+                        addAligned("[QR: ${data.nomorNota}]", PerataanTeksStruk.CENTER)
+                    }
+                    if (t.disclaimer.enabled) {
+                        addAligned(t.disclaimer.effectiveLabel(), PerataanTeksStruk.CENTER)
+                    }
+                    if (doc.identitas.callCenter.enabled) {
+                        addAligned(doc.identitas.callCenter.effectiveLabel(), PerataanTeksStruk.CENTER)
+                    }
+                    if (doc.identitas.asuransi.enabled) {
+                        addAligned(doc.identitas.asuransi.effectiveLabel(), PerataanTeksStruk.CENTER)
+                    }
+                    if (doc.tarifPembayaran.posisiBlokBayar == PosisiBlokBayar.BELOW_DISCLAIMER) {
+                        appendPembayaran(doc, data, maskValues, ::addKv)
+                    }
+                    if (doc.media.qrCode.enabled && doc.media.qrPosisi != "ABOVE_FOOTER") {
+                        addAligned("[QR: ${data.nomorNota}]", PerataanTeksStruk.CENTER)
+                        if (doc.media.teksBawahQr.enabled) {
+                            addAligned(doc.media.teksBawahQr.effectiveLabel(), PerataanTeksStruk.CENTER)
+                        }
+                    }
+                    if (doc.media.barcode1d.enabled) {
+                        addAligned("||| ${doc.media.barcode1d.effectiveLabel()}: ${data.nomorNota} |||", PerataanTeksStruk.CENTER)
+                    }
+                    if (doc.media.capStatus.enabled && (!doc.media.capHanyaNonTunai.enabled || data.isNonTunaiOrLunas)) {
+                        addAligned("[ ${doc.media.capStatus.effectiveLabel()} : ${data.statusTransaksi} ]", PerataanTeksStruk.CENTER)
+                    }
+                    if (t.footer.enabled) {
+                        addAligned(t.footer.effectiveLabel(), PerataanTeksStruk.CENTER)
+                    }
+                    addGarisIf(doc.formatHardware.garisPenutup.enabled)
+                }
+            }
         }
 
-        val targetBold = buildSet {
-            if (gayaJudul.tebal) addAll(kumpulkanTarget(custom.extra.tampilkanJudul, custom.judul, custom.rataJudul))
-            if (gayaSubHeader.tebal) addAll(kumpulkanTarget(custom.extra.tampilkanSubHeader, custom.extra.subHeader, custom.extra.rataSubHeader))
-            if (gayaLokasi.tebal) addAll(kumpulkanTarget(custom.extra.tampilkanLokasi, custom.labelLokasi, custom.rataLabelLokasi))
-            if (gayaAlamat.tebal) addAll(kumpulkanTarget(custom.extra.tampilkanAlamat, custom.alamatGedung, custom.rataAlamat))
-            if (gayaSubJudul.tebal) addAll(kumpulkanTarget(custom.extra.tampilkanSubJudul, custom.subJudulDokumen, custom.rataSubJudul))
-        }
-
-        return teks.lines().map { line ->
-            val clean = line.trim()
-            val isBold = clean.isNotEmpty() && (clean in targetBold || clean.uppercase(Locale("id", "ID")) in targetBold)
-            BarisStrukTerformat(teks = line, bold = isBold)
-        }
+        return lines.joinToString("\n")
     }
 
-    private fun formatMallMode1(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, labelLokasi: String, alamat: String, footer: String, totalAkhir: Long, lebar: Int, rataFooter: PerataanTeksStruk): String {
-        val extra = custom.extra
-        val kodeTiket = data.kodeTiket.trim()
-        val gateMasuk = data.kodeGate.trim()
-        val gateKeluar = data.gateKeluar.trim().ifBlank { gateMasuk }
-        val labelWidth = 10
-        val maxVal = (lebar - (labelWidth + 3)).coerceAtLeast(6)
-        val lblPlat = data.labelPlatNomor.trim().ifBlank { extra.labelPlatNomor.trim() }.ifBlank { "No. Polisi" }
-        return buildString {
-            appendBlokHeaderLokasiSubJudul(this, custom, data, judul, labelLokasi, alamat, lebar)
-            if (extra.tampilkanPlatNomor && data.platNomor.isNotBlank()) appendLine("${lblPlat.take(labelWidth).padEnd(labelWidth)} : ${data.platNomor.take(maxVal)}")
-            if (extra.tampilkanTiket && kodeTiket.isNotBlank()) {
-                val lbl = labelTiketEfektif(data, "ID Tiket")
-                appendLine("$lbl : ${kodeTiket.take((lebar - lbl.length - 3).coerceAtLeast(6))}")
-            }
-            if (extra.tampilkanGate && extra.tampilkanGateInOut && gateMasuk.isNotBlank()) {
-                appendLine("${extra.labelGateMasuk.take(labelWidth).padEnd(labelWidth)} : ${gateMasuk.take(maxVal)}")
-                appendLine("${extra.labelGateKeluar.take(labelWidth).padEnd(labelWidth)} : ${gateKeluar.take(maxVal)}")
-            }
-            appendWaktuMasukKeluar(this, extra, data, labelWidth, maxVal)
-            if (extra.tampilkanOperator && data.namaOperator.isNotBlank()) appendLine("${extra.labelOperator.take(labelWidth).padEnd(labelWidth)} : ${data.namaOperator.take(maxVal)}")
-            if (extra.tampilkanDurasi && data.durasiTeks.isNotBlank()) appendLine("${extra.labelDurasi.take(labelWidth).padEnd(labelWidth)} : ${data.durasiTeks}")
-            appendGarisDurasi(this, custom, lebar)
-            if (extra.tampilkanBiayaParkir || extra.tampilkanDenda) { appendLine(); appendLine("${extra.labelBiayaParkir}: ${formatRp(totalAkhir)}") }
-            appendDetailPembayaranModeKhusus(this, custom, data, totalAkhir, modeGaya = "MALL_1")
-            appendFooterDenganSpasi(this, extra, footer, lebar, rataFooter)
-        }.trimEnd()
-    }
-
-    private fun formatMallMode2(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, labelLokasi: String, alamat: String, footer: String, totalAkhir: Long, lebar: Int, garisTipis: String, rataFooter: PerataanTeksStruk): String {
-        val extra = custom.extra
-        val labelNota = labelTiketEfektif(data, "Nota")
-        val maxVal = (lebar - 16).coerceAtLeast(8)
-        return buildString {
-            appendBlokHeaderLokasiSubJudul(this, custom, data, judul, labelLokasi, alamat, lebar)
-            if (extra.tampilkanTiket && data.kodeTiket.isNotBlank()) appendLine("${labelNota.take(13).padEnd(13)} : ${data.kodeTiket.take(maxVal)}")
-            if (extra.tampilkanPlatNomor && data.platNomor.isNotBlank()) appendLine("${data.labelPlatNomor.take(13).padEnd(13)} : ${data.platNomor.take(maxVal)}")
-            if (extra.tampilkanJenisKendaraan && data.jenisKendaraan.isNotBlank()) appendLine("Tiket Masuk   : ${data.jenisKendaraan.uppercase(Locale("id", "ID")).take(maxVal)}")
-            appendWaktuMasukKeluar(this, extra, data, 13, maxVal)
-            if (extra.tampilkanOperator && data.namaOperator.isNotBlank()) appendLine("${extra.labelOperator.take(13).padEnd(13)} : ${data.namaOperator.take(maxVal)}")
-            if (extra.tampilkanDurasi && data.durasiTeks.isNotBlank()) appendLine("Durasi        : ${data.durasiTeks.take(maxVal)}")
-            appendGarisDurasi(this, custom, lebar)
-            appendLineIfNotBlank(this, garisTipis)
-            if (extra.tampilkanBiayaParkir || extra.tampilkanDenda) appendLine("Rp. ${rupiahFormat.format(totalAkhir)}")
-            appendDetailPembayaranModeKhusus(this, custom, data, totalAkhir, modeGaya = "MALL_2")
-            appendFooterDenganSpasi(this, extra, footer, lebar, rataFooter)
-        }.trimEnd()
-    }
-
-    private fun formatMallMode3(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, alamat: String, footer: String, biayaParkir: Long, denda: Long, totalAkhir: Long, tampilkanDenda: Boolean, lebar: Int, rataFooter: PerataanTeksStruk): String {
-        val extra = custom.extra
-        val jenis = data.jenisKendaraan.uppercase(Locale("id", "ID")).ifBlank { "KENDARAAN" }
-        val gateMasuk = data.kodeGate.ifBlank { "-" }
-        val gateKeluar = data.gateKeluar.ifBlank { gateMasuk }
-        val maxVal = (lebar - 11).coerceAtLeast(8)
-        return buildString {
-            appendBlokHeaderLokasiSubJudul(this, custom, data, judul, "", alamat, lebar)
-            if (extra.tampilkanPlatNomor) appendLine("$jenis : ${data.platNomor.ifBlank { data.kodeTiket }}".take(lebar))
-            if (extra.tampilkanGate && extra.tampilkanGateInOut) {
-                appendLine("${extra.labelGateMasuk.take(8).padEnd(8)} : ${gateMasuk.take(maxVal)}")
-                appendLine("${extra.labelGateKeluar.take(8).padEnd(8)} : ${gateKeluar.take(maxVal)}")
-            }
-            appendWaktuMasukKeluar(this, extra, data, 8, maxVal)
-            if (extra.tampilkanOperator && data.namaOperator.isNotBlank()) appendLine("${extra.labelOperator.take(8).padEnd(8)} : ${data.namaOperator.take(maxVal)}")
-            if (extra.tampilkanDurasi && data.durasiTeks.isNotBlank()) appendLine("LAMA     : ${data.durasiTeks.take(maxVal)}")
-            appendGarisDurasi(this, custom, lebar)
-            if (extra.tampilkanBiayaParkir) appendLine("Sewa     : Rp. ${rupiahFormat.format(biayaParkir)}")
-            if (tampilkanDenda) appendLine("${extra.labelDenda.take(8).padEnd(8)} : Rp. ${rupiahFormat.format(denda)}")
-            if (extra.tampilkanBiayaParkir || tampilkanDenda) appendLine("Total    : Rp. ${rupiahFormat.format(totalAkhir)}")
-            if (extra.catatanDenda.isNotBlank()) appendWrapped(this, extra.catatanDenda, lebar)
-            appendFooterDenganSpasi(this, extra, footer, lebar, rataFooter)
-        }.trimEnd()
-    }
-
-    private fun formatMallMode4(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, alamat: String, footer: String, totalAkhir: Long, lebar: Int, rataFooter: PerataanTeksStruk): String {
-        val extra = custom.extra
-        val gateKeluar = data.gateKeluar.ifBlank { data.kodeGate }
-        val labelTicket = labelTiketEfektif(data, "Ticket No")
-        val kendaraanGabung = listOf(data.jenisKendaraan.takeIf { extra.tampilkanJenisKendaraan }.orEmpty(), data.platNomor.takeIf { extra.tampilkanPlatNomor }.orEmpty())
-            .filter { it.isNotBlank() }.joinToString(" \\ ")
-        val maxVal = (lebar - 13).coerceAtLeast(8)
-        return buildString {
-            appendBlokHeaderLokasiSubJudul(this, custom, data, judul, "", alamat, lebar)
-            if (extra.tampilkanTiket && data.kodeTiket.isNotBlank()) appendLine("${labelTicket.take(10).padEnd(10)} : ${data.kodeTiket}")
-            appendWaktuMasukKeluar(this, extra, data, 10, maxVal)
-            if (extra.tampilkanDurasi && data.durasiTeks.isNotBlank()) appendLine("Duration   : ${data.durasiTeks}")
-            appendGarisDurasi(this, custom, lebar)
-            if (extra.tampilkanGate && extra.tampilkanGateInOut && gateKeluar.isNotBlank()) appendLine("Pos        : $gateKeluar")
-            if (extra.tampilkanOperator && data.namaOperator.isNotBlank()) appendLine("${extra.labelOperator.take(10).padEnd(10)} : ${data.namaOperator}")
-            if (kendaraanGabung.isNotBlank()) appendLine("Kendaraan  : $kendaraanGabung")
-            if (extra.tampilkanBiayaParkir || extra.tampilkanDenda) appendLine("Parking Fee\nRp. ${rupiahFormat.format(totalAkhir)}")
-            appendDetailPembayaranModeKhusus(this, custom, data, totalAkhir, modeGaya = "MALL_4")
-            appendFooterDenganSpasi(this, extra, footer, lebar, rataFooter)
-        }.trimEnd()
-    }
-
-    private fun formatRukoMode1(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, alamat: String, footer: String, totalAkhir: Long, lebar: Int, garisTipis: String, rataFooter: PerataanTeksStruk): String {
-        val extra = custom.extra
-        val jenis = data.jenisKendaraan.uppercase(Locale("id", "ID")).ifBlank { "KENDARAAN" }
-        val plat = data.platNomor.ifBlank { data.kodeTiket }
-        val gateIn = data.kodeGate.ifBlank { "-" }
-        val gateOut = data.gateKeluar.ifBlank { data.kodeGate.ifBlank { "-" } }
-        val maxVal = (lebar - 10).coerceAtLeast(8)
-        return buildString {
-            appendBlokHeaderLokasiSubJudul(this, custom, data, judul, "", alamat, lebar)
-            if (extra.tampilkanPlatNomor) appendLine("$jenis : $plat")
-            if (extra.tampilkanGate && extra.tampilkanGateInOut) appendLine("IN     : $gateIn   OUT : $gateOut")
-            appendWaktuMasukKeluar(this, extra, data, 6, maxVal)
-            if (extra.tampilkanOperator && data.namaOperator.isNotBlank()) appendLine("${extra.labelOperator.take(6).padEnd(6)} : ${data.namaOperator.take(maxVal)}")
-            if (extra.tampilkanDurasi && data.durasiTeks.isNotBlank()) appendLine("LAMA   : ${data.durasiTeks.take(maxVal)}")
-            appendGarisDurasi(this, custom, lebar)
-            if (extra.tampilkanBiayaParkir || extra.tampilkanDenda) appendLine("Rp : ${rupiahFormat.format(totalAkhir)}")
-            appendDetailPembayaranModeKhusus(this, custom, data, totalAkhir, garisTipis = garisTipis, modeGaya = "RUKO_1")
-            appendFooterDenganSpasi(this, extra, footer, lebar, rataFooter)
-        }.trimEnd()
-    }
-
-    private fun formatRukoMode2(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, alamat: String, footer: String, totalAkhir: Long, lebar: Int, garisTipis: String, rataFooter: PerataanTeksStruk): String {
-        val extra = custom.extra
-        val lblTiket = labelTiketEfektif(data, "Tiket").take(7).padEnd(7)
-        val nopolJenis = listOf(data.platNomor.takeIf { extra.tampilkanPlatNomor }.orEmpty(), data.jenisKendaraan.takeIf { extra.tampilkanJenisKendaraan }.orEmpty().uppercase(Locale("id", "ID")))
-            .filter { it.isNotBlank() }.joinToString(" - ")
-        val maxVal = (lebar - 11).coerceAtLeast(8)
-        return buildString {
-            appendBlokHeaderLokasiSubJudul(this, custom, data, judul, "", alamat, lebar)
-            if (extra.tampilkanOperator && data.namaOperator.isNotBlank()) appendLine("${extra.labelOperator.take(7).padEnd(7)} : ${data.namaOperator.take((lebar - 10).coerceAtLeast(10))}")
-            if (extra.tampilkanTiket && data.kodeTiket.isNotBlank()) appendLine("$lblTiket : ${data.kodeTiket}")
-            if (nopolJenis.isNotBlank()) appendLine("${data.labelPlatNomor.take(7).padEnd(7)} : $nopolJenis")
-            appendWaktuMasukKeluar(this, extra, data, 7, maxVal)
-            if (extra.tampilkanDurasi && data.durasiTeks.isNotBlank()) appendLine("Durasi  : ${data.durasiTeks}")
-            appendGarisDurasi(this, custom, lebar)
-            if (extra.tampilkanBiayaParkir || extra.tampilkanDenda) appendLine("Tarif   : ${rupiahFormat.format(totalAkhir)}")
-            appendLineIfNotBlank(this, garisTipis)
-            appendFooterDenganSpasi(this, extra, footer, lebar, rataFooter)
-        }.trimEnd()
-    }
-
-    private fun formatRukoMode3(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, alamat: String, footer: String, totalAkhir: Long, lebar: Int, rataFooter: PerataanTeksStruk): String {
-        val extra = custom.extra
-        val jenisPlat = listOf(data.platNomor.takeIf { extra.tampilkanPlatNomor }.orEmpty(), data.jenisKendaraan.takeIf { extra.tampilkanJenisKendaraan }.orEmpty().uppercase(Locale("id", "ID")))
-            .filter { it.isNotBlank() }.joinToString(" - ")
-        val infoIn = listOf(data.kodeGate.ifBlank { "-" }, normalisasiTanggalWaktuLengkap(data.waktuMasuk)).joinToString(" / ")
-        val infoOut = listOf(data.gateKeluar.ifBlank { data.kodeGate.ifBlank { "-" } }, normalisasiTanggalWaktuLengkap(data.waktuKeluar)).joinToString(" / ")
-        return buildString {
-            appendBlokHeaderLokasiSubJudul(this, custom, data, judul, "", alamat, lebar)
-            if (extra.tampilkanTiket && data.kodeTiket.isNotBlank()) appendLine("${labelTiketEfektif(data, "Tiket")}: ${data.kodeTiket}".take(lebar))
-            if (jenisPlat.isNotBlank()) appendLine("NOPOL : ${jenisPlat.take((lebar - 8).coerceAtLeast(10))}")
-            if (extra.tampilkanGate && extra.tampilkanGateInOut) {
-                appendLine("${extra.labelGateMasuk.take(6).padEnd(6)} : $infoIn".take(lebar))
-                appendLine("${extra.labelGateKeluar.take(6).padEnd(6)} : $infoOut".take(lebar))
-            }
-            appendWaktuMasukKeluar(this, extra, data, 6, (lebar - 9).coerceAtLeast(8))
-            if (extra.tampilkanOperator && data.namaOperator.isNotBlank()) appendLine("OPR   : ${data.namaOperator}")
-            if (extra.tampilkanDurasi && data.durasiTeks.isNotBlank()) appendLine("LAMA  : ${data.durasiTeks}")
-            appendGarisDurasi(this, custom, lebar)
-            if (extra.tampilkanBiayaParkir || extra.tampilkanDenda) appendLine("BIAYA : Rp ${rupiahFormat.format(totalAkhir)}")
-            appendFooterDenganSpasi(this, extra, footer, lebar, rataFooter)
-        }.trimEnd()
-    }
-
-    private fun formatRukoMode4(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, alamat: String, footer: String, totalAkhir: Long, lebar: Int, garisPenuh: String, rataFooter: PerataanTeksStruk): String {
-        val extra = custom.extra
-        val gateOut = data.gateKeluar.ifBlank { data.kodeGate }
-        val lblNota = labelTiketEfektif(data, "NOTA").take(7).padEnd(7)
-        val kendaraanLine = listOf(data.platNomor.takeIf { extra.tampilkanPlatNomor }.orEmpty(), data.jenisKendaraan.takeIf { extra.tampilkanJenisKendaraan }.orEmpty().uppercase(Locale("id", "ID")))
-            .filter { it.isNotBlank() }.joinToString(" - ")
-        return buildString {
-            appendBlokHeaderLokasiSubJudul(this, custom, data, judul, "", alamat, lebar)
-            appendLineIfNotBlank(this, garisPenuh)
-            if (kendaraanLine.isNotBlank()) appendLine("        / $kendaraanLine")
-            if (extra.tampilkanTiket && data.kodeTiket.isNotBlank()) appendLine("$lblNota : ${data.kodeTiket}")
-            appendWaktuMasukKeluar(this, extra, data, 7, (lebar - 10).coerceAtLeast(8))
-            if (extra.tampilkanDurasi && data.durasiTeks.isNotBlank()) appendLine("DURASI  : ${data.durasiTeks}")
-            appendGarisDurasi(this, custom, lebar)
-            if (extra.tampilkanGate && extra.tampilkanGateInOut && gateOut.isNotBlank()) appendLine("GERBANG : $gateOut")
-            if (extra.tampilkanOperator && data.namaOperator.isNotBlank()) appendLine("PETUGAS : ${data.namaOperator}")
-            if (extra.tampilkanBiayaParkir || extra.tampilkanDenda) appendLine("TARIF   : ${rupiahFormat.format(totalAkhir)}")
-            appendLineIfNotBlank(this, garisPenuh)
-            appendFooterDenganSpasi(this, extra, footer, lebar, rataFooter)
-        }.trimEnd()
-    }
-
-    private fun formatRukoMode5(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, alamat: String, footer: String, totalAkhir: Long, lebar: Int, rataFooter: PerataanTeksStruk): String {
-        val extra = custom.extra
-        val jenis = data.jenisKendaraan.uppercase(Locale("id", "ID")).ifBlank { "KENDARAAN" }
-        val kodeAtauPlat = data.kodeTiket.ifBlank { data.platNomor }
-        return buildString {
-            appendBlokHeaderLokasiSubJudul(this, custom, data, judul, "", alamat, lebar)
-            if (extra.tampilkanPlatNomor && kodeAtauPlat.isNotBlank()) appendLine("$jenis : $kodeAtauPlat")
-            if (extra.tampilkanPlatNomor && data.platNomor.isNotBlank()) appendLine("No. Pol     : ${data.platNomor}")
-            appendWaktuMasukKeluar(this, extra, data, 11, (lebar - 14).coerceAtLeast(8))
-            if (extra.tampilkanGate && extra.tampilkanGateInOut && data.kodeGate.isNotBlank()) {
-                appendLine("${extra.labelGateMasuk.take(11).padEnd(11)} : ${data.kodeGate}")
-                if (data.gateKeluar.isNotBlank()) appendLine("${extra.labelGateKeluar.take(11).padEnd(11)} : ${data.gateKeluar}")
-            }
-            if (extra.tampilkanOperator && data.namaOperator.isNotBlank()) appendLine("Petugas     : ${data.namaOperator}")
-            if (extra.tampilkanDurasi && data.durasiTeks.isNotBlank()) appendLine("Lama Parkir : ${data.durasiTeks}")
-            appendGarisDurasi(this, custom, lebar)
-            if (extra.tampilkanBiayaParkir || extra.tampilkanDenda) appendLine("Biaya Parkir: Rp. ${rupiahFormat.format(totalAkhir)}")
-            appendDetailPembayaranModeKhusus(this, custom, data, totalAkhir, modeGaya = "RUKO_5")
-            appendFooterDenganSpasi(this, extra, footer, lebar, rataFooter)
-        }.trimEnd()
-    }
-
-    private fun formatGedungMode1(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, alamat: String, footer: String, totalAkhir: Long, lebar: Int, rataFooter: PerataanTeksStruk): String {
-        val extra = custom.extra
-        val lblTrx = labelTiketEfektif(data, "No. Transaksi").take(13).padEnd(13)
-        val maxVal = (lebar - 16).coerceAtLeast(8)
-        return buildString {
-            appendBlokHeaderLokasiSubJudul(this, custom, data, judul, "", alamat, lebar)
-            if (extra.tampilkanTiket && data.kodeTiket.isNotBlank()) appendLine("$lblTrx : ${data.kodeTiket.take(maxVal)}")
-            if (extra.tampilkanJenisKendaraan && data.jenisKendaraan.isNotBlank()) appendLine("Jenis Kend.   : ${data.jenisKendaraan.uppercase(Locale("id", "ID")).take(maxVal)}")
-            if (extra.tampilkanPlatNomor && data.platNomor.isNotBlank()) appendLine("No. Polisi    : ${data.platNomor.take(maxVal)}")
-            appendWaktuMasukKeluar(this, extra, data, 13, maxVal)
-            if (extra.tampilkanOperator && data.namaOperator.isNotBlank()) appendLine("${extra.labelOperator.take(13).padEnd(13)} : ${data.namaOperator.take(maxVal)}")
-            if (extra.tampilkanDurasi && data.durasiTeks.isNotBlank()) appendLine("Durasi        : ${data.durasiTeks.take(maxVal)}")
-            appendGarisDurasi(this, custom, lebar)
-            if (extra.tampilkanBiayaParkir || extra.tampilkanDenda) { appendLine(); appendLine("Tarif Parkir  : ${formatRp(totalAkhir)}") }
-            appendFooterDenganSpasi(this, extra, footer, lebar, rataFooter)
-        }.trimEnd()
-    }
-
-    private fun formatGayaBankKcp(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, labelLokasi: String, alamat: String, footer: String, totalAkhir: Long, lebar: Int, garisPenuh: String, garisTipis: String, rataFooter: PerataanTeksStruk): String {
-        val extra = custom.extra
-        val maxVal = (lebar - 12).coerceAtLeast(10)
-        return buildString {
-            appendLineIfNotBlank(this, garisPenuh)
-            appendBlokHeaderLokasiSubJudul(this, custom, data, judul, labelLokasi, alamat, lebar)
-            if (extra.tampilkanTiket && data.kodeTiket.isNotBlank()) appendLine("Tiket  : ${data.kodeTiket.take(maxVal)}")
-            if (extra.tampilkanPlatNomor && data.platNomor.isNotBlank()) appendLine("Plat   : ${data.platNomor.take(maxVal)}")
-            if (extra.tampilkanGate && extra.tampilkanGateInOut && data.kodeGate.isNotBlank()) {
-                appendLine("Gate   : ${data.kodeGate.take(maxVal)}")
-                if (data.gateKeluar.isNotBlank()) appendLine("Out    : ${data.gateKeluar.take(maxVal)}")
-            }
-            if (extra.tampilkanOperator && data.namaOperator.isNotBlank()) appendLine("Kasir  : ${data.namaOperator.take(maxVal)}")
-            appendWaktuMasukKeluar(this, extra, data, 6, maxVal)
-            if (extra.tampilkanDurasi && data.durasiTeks.isNotBlank()) appendLine("Durasi : ${data.durasiTeks.take(maxVal)}")
-            appendGarisDurasi(this, custom, lebar)
-            appendLineIfNotBlank(this, garisTipis)
-            lampirkanPembayaranLengkap(this, custom, data, totalAkhir, maxVal, lebar)
-            appendFooterDenganSpasi(this, extra, footer, lebar, rataFooter)
-            if (garisPenuh.isNotBlank()) { appendLine(); append(garisPenuh) }
-        }.trimEnd()
-    }
-
-    private fun formatGayaInstitusi(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, labelLokasi: String, alamat: String, footer: String, totalAkhir: Long, denda: Long, tampilkanDenda: Boolean, lebar: Int, garisBintang: String, garisTipis: String, rataFooter: PerataanTeksStruk): String {
-        val extra = custom.extra
-        val maxVal = (lebar - 13).coerceAtLeast(10)
-        return buildString {
-            appendLineIfNotBlank(this, garisBintang)
-            appendBlokHeaderLokasiSubJudul(this, custom, data, judul, labelLokasi, alamat, lebar)
-            if (extra.tampilkanTiket && data.kodeTiket.isNotBlank()) appendLine("ID Tiket : ${data.kodeTiket.take(maxVal)}")
-            if (extra.tampilkanPlatNomor && data.platNomor.isNotBlank()) appendLine("No. Pol  : ${data.platNomor.take(maxVal)}")
-            if (extra.tampilkanGate && extra.tampilkanGateInOut && data.kodeGate.isNotBlank()) {
-                appendLine("Gate     : ${data.kodeGate.take(maxVal)}")
-                if (data.gateKeluar.isNotBlank()) appendLine("Out      : ${data.gateKeluar.take(maxVal)}")
-            }
-            if (extra.tampilkanOperator && data.namaOperator.isNotBlank()) appendLine("Kasir    : ${data.namaOperator.take(maxVal)}")
-            appendWaktuMasukKeluar(this, extra, data, 8, maxVal)
-            if (extra.tampilkanDurasi && data.durasiTeks.isNotBlank()) appendLine("Durasi   : ${data.durasiTeks.take(maxVal)}")
-            appendGarisDurasi(this, custom, lebar)
-            appendLineIfNotBlank(this, garisTipis)
-            if (tampilkanDenda) appendLine("${extra.labelDenda.take(8).padEnd(8)} : ${formatRp(denda)}")
-            lampirkanPembayaranLengkap(this, custom, data, totalAkhir, maxVal, lebar)
-            if (extra.catatanDenda.isNotBlank()) appendWrapped(this, extra.catatanDenda, lebar)
-            appendFooterDenganSpasi(this, extra, footer, lebar, rataFooter)
-            if (garisBintang.isNotBlank()) { appendLine(); append(garisBintang) }
-        }.trimEnd()
-    }
-
-    private fun formatGayaKomersial(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, labelLokasi: String, alamat: String, catatan: String, footer: String, totalAkhir: Long, denda: Long, tampilkanDenda: Boolean, lebar: Int, garisPenuh: String, garisTipis: String, rataFooter: PerataanTeksStruk): String {
-        val extra = custom.extra
-        val maxVal = (lebar - 13).coerceAtLeast(10)
-        return buildString {
-            appendBlokHeaderLokasiSubJudul(this, custom, data, judul, labelLokasi, alamat, lebar)
-            appendLineIfNotBlank(this, garisPenuh)
-            if (extra.tampilkanTiket && data.kodeTiket.isNotBlank()) appendLine("Tiket     : ${data.kodeTiket.take(maxVal)}")
-            if (extra.tampilkanPlatNomor && data.platNomor.isNotBlank()) appendLine("Plat No.  : ${data.platNomor.take(maxVal)}")
-            if (extra.tampilkanGate && extra.tampilkanGateInOut && data.kodeGate.isNotBlank()) {
-                appendLine("Gate      : ${data.kodeGate.take(maxVal)}")
-                if (data.gateKeluar.isNotBlank()) appendLine("Out       : ${data.gateKeluar.take(maxVal)}")
-            }
-            if (extra.tampilkanOperator && data.namaOperator.isNotBlank()) appendLine("Kasir     : ${data.namaOperator.take(maxVal)}")
-            appendWaktuMasukKeluar(this, extra, data, 9, maxVal)
-            if (extra.tampilkanDurasi && data.durasiTeks.isNotBlank()) appendLine("Durasi    : ${data.durasiTeks.take(maxVal)}")
-            appendGarisDurasi(this, custom, lebar)
-            appendLineIfNotBlank(this, garisTipis)
-            if (tampilkanDenda) appendLine("${extra.labelDenda.take(9).padEnd(9)} : ${formatRp(denda)}")
-            lampirkanPembayaranLengkap(this, custom, data, totalAkhir, maxVal, lebar)
-            if (catatan.isNotBlank()) appendWrapped(this, catatan, lebar)
-            if (extra.catatanDenda.isNotBlank()) appendWrapped(this, extra.catatanDenda, lebar)
-            appendFooterDenganSpasi(this, extra, footer, lebar, rataFooter)
-        }.trimEnd()
-    }
-
-    private fun formatGayaRingkas(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, labelLokasi: String, alamat: String, footer: String, totalAkhir: Long, denda: Long, tampilkanDenda: Boolean, lebar: Int, garisTipis: String, rataFooter: PerataanTeksStruk): String {
-        val extra = custom.extra
-        val maxVal = (lebar - 10).coerceAtLeast(10)
-        return buildString {
-            appendBlokHeaderLokasiSubJudul(this, custom, data, judul, labelLokasi, alamat, lebar)
-            if (extra.tampilkanTiket && data.kodeTiket.isNotBlank()) appendLine("Tiket  : ${data.kodeTiket.take(maxVal)}")
-            if (extra.tampilkanPlatNomor && data.platNomor.isNotBlank()) appendLine("Plat   : ${data.platNomor.take(maxVal)}")
-            if (extra.tampilkanOperator && data.namaOperator.isNotBlank()) appendLine("Kasir  : ${data.namaOperator.take(maxVal)}")
-            appendWaktuMasukKeluar(this, extra, data, 6, maxVal)
-            if (extra.tampilkanDurasi && data.durasiTeks.isNotBlank()) appendLine("Durasi : ${data.durasiTeks.take(maxVal)}")
-            appendGarisDurasi(this, custom, lebar)
-            appendLineIfNotBlank(this, garisTipis)
-            if (tampilkanDenda) appendLine("${extra.labelDenda.take(6).padEnd(6)} : ${formatRp(denda)}")
-            if (extra.tampilkanBiayaParkir || tampilkanDenda) appendLine("Total  : ${formatRp(totalAkhir)}")
-            if (extra.catatanDenda.isNotBlank()) appendWrapped(this, extra.catatanDenda, lebar)
-            appendFooterDenganSpasi(this, extra, footer, lebar, rataFooter)
-        }.trimEnd()
-    }
-
-    private fun formatGayaKoreksi(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, labelLokasi: String, alamat: String, footer: String, biayaParkir: Long, denda: Long, totalAkhir: Long, lebar: Int, garisPenuh: String, garisTipis: String, rataFooter: PerataanTeksStruk): String {
-        val extra = custom.extra
-        val maxVal = (lebar - 16).coerceAtLeast(10)
-        return buildString {
-            appendLineIfNotBlank(this, garisPenuh)
-            appendBlokHeaderLokasiSubJudul(this, custom, data, judul, labelLokasi, alamat, lebar)
-            if (extra.tampilkanTiket && data.kodeTiket.isNotBlank()) appendLine("Tiket        : ${data.kodeTiket.take(maxVal)}")
-            if (extra.tampilkanOperator && data.namaOperator.isNotBlank()) appendLine("Kasir        : ${data.namaOperator.take(maxVal)}")
-            appendWaktuMasukKeluar(this, extra, data, 12, maxVal)
-            appendLineIfNotBlank(this, garisTipis)
-            if (extra.tampilkanBiayaParkir) appendLine("${extra.labelBiayaParkir.take(12).padEnd(12)} : ${formatRp(biayaParkir)}")
-            appendLine("${extra.labelDenda.take(12).padEnd(12)} : ${formatRp(denda)}")
-            lampirkanPembayaranLengkap(this, custom, data, totalAkhir, maxVal, lebar)
-            if (extra.catatanDenda.isNotBlank()) appendWrapped(this, extra.catatanDenda, lebar)
-            appendFooterDenganSpasi(this, extra, footer, lebar, rataFooter)
-            if (garisPenuh.isNotBlank()) { appendLine(); append(garisPenuh) }
-        }.trimEnd()
-    }
-
-    private fun formatGayaStandar(custom: CustomTemplateStruk, data: DataStrukKeluar, judul: String, labelLokasi: String, alamat: String, footer: String, biayaParkir: Long, denda: Long, totalAkhir: Long, tampilkanDenda: Boolean, lebar: Int, garisPenuh: String, garisTipis: String, rataFooter: PerataanTeksStruk): String {
-        val extra = custom.extra
-        val lblW = 12
-        val maxVal = (lebar - lblW - 3).coerceAtLeast(8)
-        fun baris(label: String, nilai: String): String = "${label.trim().take(lblW).padEnd(lblW)} : ${nilai.trim().take(maxVal)}"
-        val lblTiket = labelTiketEfektif(data, "Tiket")
-        val lblPlat = data.labelPlatNomor.trim().ifBlank { extra.labelPlatNomor.trim() }.ifBlank { "No. Polisi" }
-        val lblOpr = extra.labelOperator.trim().ifBlank { "Kasir" }
-        val lblDurasi = extra.labelDurasi.trim().ifBlank { "Durasi" }
-        return buildString {
-            appendLineIfNotBlank(this, garisPenuh)
-            appendBlokHeaderLokasiSubJudul(this, custom, data, judul, labelLokasi, alamat, lebar)
-            if (extra.tampilkanTiket && data.kodeTiket.isNotBlank()) appendLine(baris(lblTiket, data.kodeTiket))
-            if (extra.tampilkanPlatNomor && data.platNomor.isNotBlank()) appendLine(baris(lblPlat, data.platNomor))
-            if (extra.tampilkanGate && extra.tampilkanGateInOut) {
-                if (data.kodeGate.isNotBlank()) appendLine(baris(extra.labelGateMasuk.ifBlank { "Gate In" }, data.kodeGate))
-                if (data.gateKeluar.isNotBlank()) appendLine(baris(extra.labelGateKeluar.ifBlank { "Gate Out" }, data.gateKeluar))
-            }
-            appendWaktuMasukKeluar(this, extra, data, lblW, maxVal)
-            if (extra.tampilkanOperator && data.namaOperator.isNotBlank()) appendLine(baris(lblOpr, data.namaOperator))
-            if (extra.tampilkanDurasi && data.durasiTeks.isNotBlank()) appendLine(baris(lblDurasi, data.durasiTeks))
-            appendGarisDurasi(this, custom, lebar)
-            appendLineIfNotBlank(this, garisTipis)
-            if (extra.tampilkanBiayaParkir && tampilkanDenda) appendLine(baris(extra.labelBiayaParkir.ifBlank { "Biaya" }, formatRp(biayaParkir)))
-            if (tampilkanDenda) appendLine(baris(extra.labelDenda.ifBlank { "Denda" }, formatRp(denda)))
-            if (extra.tampilkanBiayaParkir || tampilkanDenda) lampirkanPembayaranLengkap(this, custom, data, totalAkhir, maxVal, lebar)
-            if (extra.catatanDenda.isNotBlank()) appendWrapped(this, extra.catatanDenda, lebar)
-            appendFooterDenganSpasi(this, extra, footer, lebar, rataFooter)
-            if (garisPenuh.isNotBlank()) { appendLine(); append(garisPenuh) }
-        }.trimEnd()
-    }
-
-    private fun lampirkanPembayaranLengkap(
-        sb: StringBuilder,
-        custom: CustomTemplateStruk,
+    private fun appendPembayaran(
+        doc: TemplateStrukDocument,
         data: DataStrukKeluar,
-        totalAkhir: Long,
-        maxVal: Int,
-        lebar: Int
+        maskValues: Boolean,
+        addKv: (String, String) -> Unit
     ) {
-        val extra = custom.extra
-        val kolom = extra.kolomMetode(data.pembayaran.metode)
-        if (!kolom.aktif) return
-
-        val lblBayar = extra.labelMetodeBayar.trim().ifBlank { "Bayar" }
-        val lblMetode = kolom.label.uppercase(Locale("id", "ID"))
-        when (data.pembayaran.metode) {
-            MetodePembayaranKeluar.TUNAI -> {
-                val diterima = data.pembayaran.uangDiterima
-                if (extra.tampilkanNominalBayar && diterima != null && diterima > 0L) {
-                    sb.appendLine("$lblBayar      : $lblMetode")
-                    if (extra.tampilkanBiayaParkir || extra.tampilkanDenda) sb.appendLine("Total      : ${formatRp(totalAkhir)}")
-                    sb.appendLine("${kolom.label.take(10).padEnd(10)} : ${formatRp(diterima)}")
-                    if (extra.tampilkanKembalian) {
-                        sb.appendLine("Kembali    : ${formatRp(data.pembayaran.kembalian)}")
-                    }
-                }
+        val t = doc.tarifPembayaran
+        val metodeUpper = data.metodeBayar.uppercase(localeId)
+        when {
+            metodeUpper.contains("TUNAI") && t.tunai.enabled -> {
+                addKv(t.tunai.effectiveLabel(), formatRupiah(data.uangDiterima ?: data.totalBayar))
+                if (data.kembalian != null) addKv("Kembali", formatRupiah(data.kembalian))
             }
-            MetodePembayaranKeluar.QRIS -> {
-                val refQris = data.pembayaran.nomorReferensiQris.ifBlank { data.referensiQris }
-                val adaDataQris = data.pembayaran.namaMerchantQris.isNotBlank() || refQris.isNotBlank()
-                if (adaDataQris) {
-                    sb.appendLine("$lblBayar      : $lblMetode")
-                    if (data.pembayaran.namaMerchantQris.isNotBlank()) sb.appendLine("Merchant   : ${data.pembayaran.namaMerchantQris.take(maxVal)}")
-                    if (extra.tampilkanReferensiQris && refQris.isNotBlank()) {
-                        sb.appendLine("${extra.labelRefQris.take(10).padEnd(10)} : ${refQris.take(maxVal)}")
-                    }
-                    if (extra.tampilkanBiayaParkir || extra.tampilkanDenda) sb.appendLine("Total      : ${formatRp(totalAkhir)}")
-                }
+            metodeUpper.contains("QRIS") && t.qris.enabled -> {
+                addKv(t.qris.effectiveLabel(), data.qrisRef.ifBlank { "LUNAS" })
             }
-            MetodePembayaranKeluar.UANG_ELEKTRONIK -> {
-                if (extra.tampilkanInfoKartu) {
-                    val kartu = data.pembayaran.nomorKartu.ifBlank { data.nomorKartu }
-                    val saldoAwal = if (data.pembayaran.saldoAwal > 0L) data.pembayaran.saldoAwal else data.saldoAwal
-                    val adaDataKartu = kartu.isNotBlank() ||
-                        saldoAwal > 0L ||
-                        data.pembayaran.saldoTersisaDieditManual ||
-                        data.saldoTerpakai > 0L
-                    if (adaDataKartu) {
-                        sb.appendLine("$lblBayar      : $lblMetode")
-                        if (extra.tampilkanJenisKartu && data.jenisKartu.isNotBlank()) {
-                            sb.appendLine("Jenis      : ${data.jenisKartu.take(maxVal)}")
-                        }
-                        if (kartu.isNotBlank()) sb.appendLine("${extra.labelNomorKartu.take(10).padEnd(10)} : ${kartu.take(maxVal)}")
-                        if (saldoAwal > 0L) sb.appendLine("${extra.labelSaldoAwal.take(10).padEnd(10)} : ${formatRp(saldoAwal)}")
-                        if (extra.tampilkanSaldoTerpakai && data.saldoTerpakai > 0L) {
-                            sb.appendLine("Terpakai   : ${formatRp(data.saldoTerpakai)}")
-                        }
-                        if (saldoAwal > 0L || data.pembayaran.saldoTersisaDieditManual) {
-                            val sisa = if (data.pembayaran.saldoTersisaDieditManual) data.pembayaran.saldoTersisa else (saldoAwal - totalAkhir).coerceAtLeast(0L)
-                            sb.appendLine("${extra.labelSaldoAkhir.take(10).padEnd(10)} : ${formatRp(sisa)}")
-                        }
-                    }
+            else -> {
+                if (t.uangElektronik.enabled) {
+                    addKv(t.uangElektronik.effectiveLabel(), data.metodeBayar)
+                }
+                if (data.nomorKartu.isNotBlank()) {
+                    val kartu = if (t.maskingNomorKartu.enabled || maskValues) maskKartu(data.nomorKartu) else data.nomorKartu
+                    addKv("Kartu", kartu)
+                }
+                if (t.saldoAwal.enabled && data.saldoAwal != null) {
+                    addKv(t.saldoAwal.effectiveLabel(), formatRupiah(data.saldoAwal))
+                }
+                if (t.saldoTerpakai.enabled && data.saldoTerpakai != null) {
+                    addKv(t.saldoTerpakai.effectiveLabel(), formatRupiah(data.saldoTerpakai))
+                }
+                if (t.sisaSaldo.enabled && data.sisaSaldo != null) {
+                    addKv(t.sisaSaldo.effectiveLabel(), formatRupiah(data.sisaSaldo))
                 }
             }
         }
-        if (kolom.catatanTambahan.isNotBlank()) appendWrapped(sb, kolom.catatanTambahan, lebar)
+    }
+
+    private fun bilingualLabel(label: String): String {
+        val lower = label.lowercase(localeId)
+        return when {
+            lower.contains("plat") || lower.contains("polisi") -> "$label / Plate"
+            lower.contains("golongan") -> "$label / Class"
+            lower.contains("durasi") -> "$label / Dur"
+            lower.contains("tarif") -> "$label / Fee"
+            lower.contains("total") -> "$label / Total"
+            lower.contains("status") -> "$label / Status"
+            else -> label
+        }
+    }
+
+    private fun wrapText(text: String, width: Int): List<String> {
+        if (text.length <= width) return listOf(text)
+        val result = mutableListOf<String>()
+        val words = text.split(" ")
+        var current = StringBuilder()
+        for (word in words) {
+            if (current.isEmpty()) {
+                current.append(word.take(width))
+            } else if (current.length + 1 + word.length <= width) {
+                current.append(" ").append(word)
+            } else {
+                result.add(current.toString())
+                current = StringBuilder(word.take(width))
+            }
+        }
+        if (current.isNotEmpty()) result.add(current.toString())
+        return result
+    }
+
+    private fun alignLine(line: String, width: Int, align: PerataanTeksStruk): String {
+        val trimmed = line.take(width)
+        val pad = (width - trimmed.length).coerceAtLeast(0)
+        return when (align) {
+            PerataanTeksStruk.LEFT -> trimmed
+            PerataanTeksStruk.RIGHT -> " ".repeat(pad) + trimmed
+            PerataanTeksStruk.CENTER -> {
+                val leftPad = pad / 2
+                val rightPad = pad - leftPad
+                " ".repeat(leftPad) + trimmed + " ".repeat(rightPad)
+            }
+        }
     }
 }
