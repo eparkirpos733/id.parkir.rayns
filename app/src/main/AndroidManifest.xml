@@ -38,7 +38,7 @@
         </provider>
 
         <activity
-            android:name="ui.auth.LoginActivity"
+            android:name=".ui.auth.LoginActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -48,12 +48,12 @@
         </activity>
 
         <activity
-            android:name="ui.auth.RegisterActivity"
+            android:name=".ui.auth.RegisterActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
         <activity
-            android:name="ui.auth.ResetPasswordActivity"
+            android:name=".ui.auth.ResetPasswordActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
@@ -65,8 +65,6 @@
             android:name=".ui.profile.ProfilOperatorActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
-
-        </activity>
 
     </application>
 
