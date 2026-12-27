@@ -16,16 +16,15 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
 import id.eparkir.rayns.BaseActivity
-import id.eparkir.rayns.ui.auth.LoginActivity
 import id.eparkir.rayns.PosHeaderController
 import id.eparkir.rayns.R
-import id.eparkir.rayns.auth.WorkerApiAuth
 import id.eparkir.rayns.auth.WorkerApiConfig
 import id.eparkir.rayns.data.auth.AuthMediaApiClient
 import id.eparkir.rayns.data.auth.AuthSessionStore
 import id.eparkir.rayns.databinding.ActivityMainBinding
 import id.eparkir.rayns.navigation.DrawerPosController
 import id.eparkir.rayns.storage.FotoStorageClient
+import id.eparkir.rayns.ui.auth.LoginActivity
 import id.eparkir.rayns.ui.profile.ProfilOperatorActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -69,8 +68,6 @@ class MainActivity : BaseActivity() {
         sessionStore = AuthSessionStore(applicationContext)
         authClient = AuthMediaApiClient(
             baseUrl = WorkerApiConfig.BASE_URL,
-            appApiKey = WorkerApiAuth.appApiKey,
-            uploadApiKey = WorkerApiAuth.uploadApiKey,
             sessionStore = sessionStore
         )
 
