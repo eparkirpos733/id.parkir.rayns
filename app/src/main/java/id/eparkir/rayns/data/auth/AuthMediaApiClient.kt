@@ -68,6 +68,28 @@ class AuthMediaApiClient(
         parseAuthResponse(code, raw, saveToStore = true)
     }
 
+    suspend fun loginWithGoogle(
+        idToken: String,
+        deviceHash: String = "",
+        deviceLabel: String = ""
+    ): AuthResult = withContext(Dispatchers.IO) {
+        if (idToken.isBlank()) {
+            return@withContext AuthResult(ok = false, error = "Google ID token kosong")
+        }
+        val resolvedLabel = deviceLabel.ifBlank {
+            "${Build.MANUFACTURER.orEmpty()} ${Build.MODEL.orEmpty()}".trim().ifBlank { "Perangkat Android" }
+        }
+        val payload = JSONObject().apply {
+            put("id_token", idToken.trim())
+            put("device_hash", deviceHash.trim())
+            put("device_label", resolvedLabel)
+            put("device_manufacture", Build.MANUFACTURER.orEmpty())
+            put("device_model", Build.MODEL.orEmpty())
+        }
+        val (code, raw) = postJson(WorkerApiConfig.AUTH_GOOGLE_PATH, payload.toString(), includeSession = false)
+        parseAuthResponse(code, raw, saveToStore = true)
+    }
+
     suspend fun forgotPassword(identifier: String): AuthResult = withContext(Dispatchers.IO) {
         val payload = JSONObject().apply {
             put("identifier", identifier.trim().lowercase())
