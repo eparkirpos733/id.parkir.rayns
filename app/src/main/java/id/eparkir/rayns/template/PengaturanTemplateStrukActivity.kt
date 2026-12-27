@@ -2,19 +2,16 @@ package id.eparkir.rayns.template
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Color
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
 import android.text.SpannableStringBuilder
-import android.text.TextUtils
 import android.text.TextWatcher
 import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
 import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.AutoCompleteTextView
 import android.widget.Button
@@ -39,8 +36,9 @@ import id.eparkir.rayns.printer.PrinterManager
 import id.eparkir.rayns.storage.FotoStorageClient
 import id.eparkir.rayns.storage.FotoType
 import org.json.JSONObject
+import java.io.ByteArrayInputStream
+import java.io.File
 import java.text.NumberFormat
-import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 import java.util.concurrent.CountDownLatch
@@ -214,6 +212,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
     private var fotoUrlEdit: String = ""
     private var fotoFileIdEdit: String = ""
     private var pendingLogoBitmap: Bitmap? = null
+    private var previewLogoBitmap: Bitmap? = null
     private var hapusFotoFlag: Boolean = false
     private var prefixTiketAktif: String = "TK-"
     private var modeTiketAktif: String = "ALFANUMERIK"
@@ -245,9 +244,22 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
         if (uri == null) return@registerForActivityResult
-        try {
+        ioExecutor.execute {
+            val bytes = runCatching {
+                contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            }.getOrNull()
+
+            if (bytes == null || bytes.isEmpty()) {
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed) {
+                        Toast.makeText(this, "Gagal membaca gambar", Toast.LENGTH_SHORT).show()
+                    }
+                }
+                return@execute
+            }
+
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
             val maxSide = maxOf(bounds.outWidth, bounds.outHeight).coerceAtLeast(1)
             val sample = if (maxSide > 1280) {
                 var s = 1
@@ -255,31 +267,41 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
                 s
             } else 1
             val opts = BitmapFactory.Options().apply { inSampleSize = sample }
-            val bitmap = contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
-            if (bitmap != null) {
-                pendingLogoBitmap?.takeIf { !it.isRecycled && it !== bitmap }?.recycle()
-                pendingLogoBitmap = bitmap
+            val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+            if (bitmap == null) {
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed) {
+                        Toast.makeText(this, "Gagal memuat logo", Toast.LENGTH_SHORT).show()
+                    }
+                }
+                return@execute
+            }
+
+            val cachedFile = runCatching {
+                store.cacheLogoFromStream(ByteArrayInputStream(bytes), "logo_${activeDoc.id}")
+            }.getOrNull()
+
+            runOnUiThread {
+                if (isFinishing || isDestroyed) {
+                    if (!bitmap.isRecycled) bitmap.recycle()
+                    return@runOnUiThread
+                }
+                replacePendingBitmap(bitmap)
                 hapusFotoFlag = false
                 fotoUrlEdit = ""
                 fotoFileIdEdit = ""
-                val cached = store.cacheLogoFromStream(
-                    contentResolver.openInputStream(uri)!!,
-                    "logo_${activeDoc.id}"
-                )
+                val resolvedPath = cachedFile?.absolutePath.orEmpty()
                 activeDoc = activeDoc.copy(
                     media = activeDoc.media.copy(
                         logoUtama = activeDoc.media.logoUtama.copy(enabled = true),
-                        logoPath = cached.absolutePath
+                        logoPath = resolvedPath,
+                        logoCachePath = resolvedPath
                     )
                 )
                 swTampilkanLogo.isChecked = true
                 perbaruiPreviewFotoGedung()
                 refreshPreview()
-            } else {
-                Toast.makeText(this, "Gagal membaca gambar", Toast.LENGTH_SHORT).show()
             }
-        } catch (_: Exception) {
-            Toast.makeText(this, "Gagal memuat logo", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -311,12 +333,14 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             pilihFotoLauncher.launch("image/*")
         }
         findViewById<Button>(R.id.btnHapusFotoGedung).setOnClickListener {
-            pendingLogoBitmap?.takeIf { !it.isRecycled }?.recycle()
-            pendingLogoBitmap = null
+            replacePendingBitmap(null)
+            replacePreviewBitmap(null)
             fotoUrlEdit = ""
             fotoFileIdEdit = ""
             hapusFotoFlag = true
-            activeDoc = activeDoc.copy(media = activeDoc.media.copy(logoPath = ""))
+            activeDoc = activeDoc.copy(
+                media = activeDoc.media.copy(logoPath = "", logoCachePath = "")
+            )
             perbaruiPreviewFotoGedung()
             refreshPreview()
         }
@@ -335,10 +359,26 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
     }
 
     override fun onDestroy() {
-        pendingLogoBitmap?.takeIf { !it.isRecycled }?.recycle()
-        pendingLogoBitmap = null
+        replacePendingBitmap(null)
+        replacePreviewBitmap(null)
         ioExecutor.shutdownNow()
         super.onDestroy()
+    }
+
+    private fun replacePendingBitmap(newBitmap: Bitmap?) {
+        val old = pendingLogoBitmap
+        if (old !== newBitmap && old != null && !old.isRecycled) {
+            old.recycle()
+        }
+        pendingLogoBitmap = newBitmap
+    }
+
+    private fun replacePreviewBitmap(newBitmap: Bitmap?) {
+        val old = previewLogoBitmap
+        if (old !== newBitmap && old != null && !old.isRecycled && old !== pendingLogoBitmap) {
+            old.recycle()
+        }
+        previewLogoBitmap = newBitmap
     }
 
     private fun bacaIntentDanMuatDokumen() {
@@ -466,6 +506,9 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         prefixTiketAktif = etPrefixTiketTemplate.text?.toString()?.trim()?.ifBlank { "TK-" } ?: "TK-"
         labelTiketAktif = etLabelTiketTemplate.text?.toString()?.trim()?.ifBlank { "No. Tiket" } ?: "No. Tiket"
         catatanDendaAktif = etCatatanDenda.text?.toString()?.trim().orEmpty()
+        alamatGedungEdit = etAlamatGedungTemplate.text?.toString()?.trim().orEmpty()
+
+        val logoPath = if (hapusFotoFlag) "" else activeDoc.media.effectiveLogoPath()
 
         val docBaru = activeDoc.copy(
             namaProfil = etNamaTemplate.text?.toString()?.trim()?.ifBlank { activeDoc.namaProfil } ?: activeDoc.namaProfil,
@@ -511,7 +554,8 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
             ),
             media = activeDoc.media.copy(
                 logoUtama = activeDoc.media.logoUtama.copy(enabled = swTampilkanLogo.isChecked),
-                logoPath = if (hapusFotoFlag) "" else activeDoc.media.logoPath,
+                logoPath = logoPath,
+                logoCachePath = logoPath,
                 qrCode = activeDoc.media.qrCode.copy(enabled = swTampilkanQr?.isChecked ?: activeDoc.media.qrCode.enabled),
                 barcode1d = activeDoc.media.barcode1d.copy(enabled = swTampilkanBarcode?.isChecked ?: activeDoc.media.barcode1d.enabled)
             ),
@@ -593,8 +637,8 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
     private fun resetKePresetDefault() {
         val preset = TemplateStrukKeluar.fromKode(activeDoc.presetKode)
         activeDoc = TemplateStrukDocument.fromPreset(preset, activeDoc.id)
-        pendingLogoBitmap?.takeIf { !it.isRecycled }?.recycle()
-        pendingLogoBitmap = null
+        replacePendingBitmap(null)
+        replacePreviewBitmap(null)
         hapusFotoFlag = true
         fotoUrlEdit = ""
         fotoFileIdEdit = ""
@@ -678,7 +722,7 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
                 val updatedDoc = if (!uploadGagal) {
                     fotoUrlEdit = res.url
                     fotoFileIdEdit = res.fileId
-                    docToSave.copy(media = docToSave.media.copy(logoPath = ""))
+                    docToSave.copy(media = docToSave.media.copy(logoPath = "", logoCachePath = ""))
                 } else {
                     docToSave
                 }
@@ -707,8 +751,9 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
         }
         if (baris.isEmpty()) return
 
+        val logoPath = doc.media.effectiveLogoPath()
         val logoBitmap = if (doc.media.logoUtama.enabled) {
-            pendingLogoBitmap ?: doc.media.logoPath.takeIf { it.isNotBlank() }?.let { BitmapFactory.decodeFile(it) }
+            pendingLogoBitmap ?: previewLogoBitmap ?: logoPath.takeIf { it.isNotBlank() }?.let { BitmapFactory.decodeFile(it) }
         } else null
 
         sedangTestPrint = true
@@ -1038,44 +1083,88 @@ class PengaturanTemplateStrukActivity : BaseActivity() {
 
     private fun perbaruiPreviewFotoGedung() {
         val showLogo = swTampilkanLogo.isChecked
-        val bmp = pendingLogoBitmap ?: if (!hapusFotoFlag && activeDoc.media.logoPath.isNotBlank()) {
-            BitmapFactory.decodeFile(activeDoc.media.logoPath)
-        } else null
-
-        if (bmp != null) {
+        val pending = pendingLogoBitmap
+        if (pending != null && !pending.isRecycled) {
             tvStatusFotoGedung.text = "Status Logo: Terpasang"
-            ivPreviewFotoGedung.setImageBitmap(bmp); ivPreviewFotoGedung.isVisible = true
+            ivPreviewFotoGedung.setImageBitmap(pending); ivPreviewFotoGedung.isVisible = true
             if (showLogo) {
-                ivPreviewStrukGedung.setImageBitmap(bmp); ivPreviewStrukGedung.isVisible = true
+                ivPreviewStrukGedung.setImageBitmap(pending); ivPreviewStrukGedung.isVisible = true
             } else {
                 ivPreviewStrukGedung.setImageDrawable(null); ivPreviewStrukGedung.isVisible = false
             }
             return
         }
 
-        if (!hapusFotoFlag && fotoUrlEdit.isNotBlank() && !ioExecutor.isShutdown) {
-            tvStatusFotoGedung.text = "Status Logo: Memuat dari cloud..."
-            val cacheFile = store.cacheLogoFromStream("".byteInputStream(), "cache_${activeDoc.id}")
+        val localPath = activeDoc.media.effectiveLogoPath()
+        if (!hapusFotoFlag && localPath.isNotBlank() && !ioExecutor.isShutdown) {
             ioExecutor.execute {
-                if (FotoStorageClient.downloadKeFile(fotoUrlEdit, cacheFile)) {
-                    val dl = BitmapFactory.decodeFile(cacheFile.absolutePath)
-                    runOnUiThread {
-                        if (!isFinishing && !isDestroyed && dl != null) {
-                            tvStatusFotoGedung.text = "Status Logo: Terpasang (Cloud)"
-                            ivPreviewFotoGedung.setImageBitmap(dl); ivPreviewFotoGedung.isVisible = true
-                            if (swTampilkanLogo.isChecked) {
-                                ivPreviewStrukGedung.setImageBitmap(dl); ivPreviewStrukGedung.isVisible = true
-                            }
+                val decoded = runCatching { BitmapFactory.decodeFile(localPath) }.getOrNull()
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) {
+                        decoded?.takeIf { !it.isRecycled }?.recycle()
+                        return@runOnUiThread
+                    }
+                    if (decoded != null) {
+                        replacePreviewBitmap(decoded)
+                        tvStatusFotoGedung.text = "Status Logo: Terpasang (Cache)"
+                        ivPreviewFotoGedung.setImageBitmap(decoded); ivPreviewFotoGedung.isVisible = true
+                        if (swTampilkanLogo.isChecked) {
+                            ivPreviewStrukGedung.setImageBitmap(decoded); ivPreviewStrukGedung.isVisible = true
+                        } else {
+                            ivPreviewStrukGedung.setImageDrawable(null); ivPreviewStrukGedung.isVisible = false
                         }
+                    } else {
+                        muatLogoDariCloudJikaAda()
                     }
                 }
             }
             return
         }
 
+        if (!hapusFotoFlag && fotoUrlEdit.isNotBlank()) {
+            muatLogoDariCloudJikaAda()
+            return
+        }
+
+        replacePreviewBitmap(null)
         tvStatusFotoGedung.text = "Status Logo: Belum dipilih"
         ivPreviewFotoGedung.setImageDrawable(null); ivPreviewFotoGedung.isVisible = false
         ivPreviewStrukGedung.setImageDrawable(null); ivPreviewStrukGedung.isVisible = false
+    }
+
+    private fun muatLogoDariCloudJikaAda() {
+        if (fotoUrlEdit.isBlank() || ioExecutor.isShutdown) {
+            replacePreviewBitmap(null)
+            tvStatusFotoGedung.text = "Status Logo: Belum dipilih"
+            ivPreviewFotoGedung.setImageDrawable(null); ivPreviewFotoGedung.isVisible = false
+            ivPreviewStrukGedung.setImageDrawable(null); ivPreviewStrukGedung.isVisible = false
+            return
+        }
+        tvStatusFotoGedung.text = "Status Logo: Memuat dari cloud..."
+        val cacheDir = File(cacheDir, "template_logos").apply { mkdirs() }
+        val cacheFile = File(cacheDir, "cache_${activeDoc.id}.png")
+        ioExecutor.execute {
+            val ok = runCatching { FotoStorageClient.downloadKeFile(fotoUrlEdit, cacheFile) }.getOrDefault(false)
+            val dl = if (ok && cacheFile.exists()) runCatching { BitmapFactory.decodeFile(cacheFile.absolutePath) }.getOrNull() else null
+            runOnUiThread {
+                if (isFinishing || isDestroyed) {
+                    dl?.takeIf { !it.isRecycled }?.recycle()
+                    return@runOnUiThread
+                }
+                if (dl != null) {
+                    replacePreviewBitmap(dl)
+                    tvStatusFotoGedung.text = "Status Logo: Terpasang (Cloud)"
+                    ivPreviewFotoGedung.setImageBitmap(dl); ivPreviewFotoGedung.isVisible = true
+                    if (swTampilkanLogo.isChecked) {
+                        ivPreviewStrukGedung.setImageBitmap(dl); ivPreviewStrukGedung.isVisible = true
+                    } else {
+                        ivPreviewStrukGedung.setImageDrawable(null); ivPreviewStrukGedung.isVisible = false
+                    }
+                } else {
+                    tvStatusFotoGedung.text = "Status Logo: Gagal memuat dari cloud"
+                }
+            }
+        }
     }
 
     private fun findOptionalEditText(vararg names: String): EditText? =
