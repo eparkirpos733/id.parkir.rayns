@@ -10,7 +10,7 @@ import id.eparkir.rayns.auth.WorkerApiAuth
 import id.eparkir.rayns.auth.WorkerApiConfig
 import id.eparkir.rayns.data.auth.AuthMediaApiClient
 import id.eparkir.rayns.data.auth.AuthSessionStore
-import id.eparkir.rayns.data.auth.GoogleAuthHelper
+import id.eparkir.rayns.auth.GoogleAuthHelper
 import id.eparkir.rayns.databinding.ActivityRegisterBinding
 import kotlinx.coroutines.launch
 import java.security.MessageDigest
