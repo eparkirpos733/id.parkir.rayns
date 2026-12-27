@@ -146,7 +146,7 @@ class TemplateStrukStore(context: Context) {
             )
             SektorOperasional.RUMAH_SAKIT -> current.copy(
                 namaProfil = "Rumah Sakit & Klinik",
-                presetKode = TemplateStrukKeluar.STANDAR_POS.kode,
+                presetKode = TemplateStrukKeluar.RUMAH_SAKIT_KLINIK.kode,
                 identitas = current.identitas.copy(
                     judulHeader = SwitchLabelConfig(true, "STRUK PARKIR RS / KLINIK", "STRUK PARKIR RS / KLINIK"),
                     subJudulDokumen = SwitchLabelConfig(true, "BUKTI PARKIR PASIEN & TAMU", "BUKTI PARKIR PASIEN & TAMU")
@@ -160,7 +160,7 @@ class TemplateStrukStore(context: Context) {
             )
             SektorOperasional.UNIVERSITAS -> current.copy(
                 namaProfil = "Kampus & Universitas",
-                presetKode = TemplateStrukKeluar.RINGKAS_POS.kode,
+                presetKode = TemplateStrukKeluar.UNIVERSITAS.kode,
                 identitas = current.identitas.copy(
                     judulHeader = SwitchLabelConfig(true, "KARCIS PARKIR KAMPUS", "KARCIS PARKIR KAMPUS")
                 ),
@@ -172,7 +172,7 @@ class TemplateStrukStore(context: Context) {
             )
             SektorOperasional.WISATA_BUS -> current.copy(
                 namaProfil = "Wisata, Bus & Kawasan",
-                presetKode = TemplateStrukKeluar.RESMI_DISHUB.kode,
+                presetKode = TemplateStrukKeluar.PASAR_RAKYAT.kode,
                 identitas = current.identitas.copy(
                     judulHeader = SwitchLabelConfig(true, "TIKET RETRIBUSI KAWASAN", "TIKET RETRIBUSI KAWASAN")
                 ),
@@ -191,7 +191,11 @@ class TemplateStrukStore(context: Context) {
             )
             SektorOperasional.BANK_KCP, SektorOperasional.GEDUNG_KANTOR -> current.copy(
                 namaProfil = if (sektor == SektorOperasional.BANK_KCP) "Bank & KCP" else "Gedung / Perkantoran",
-                presetKode = TemplateStrukKeluar.MINIMAL_ELEGAN.kode,
+                presetKode = if (sektor == SektorOperasional.BANK_KCP) {
+                    TemplateStrukKeluar.BANK_KCP.kode
+                } else {
+                    TemplateStrukKeluar.GEDUNG_MODE_1.kode
+                },
                 identitas = current.identitas.copy(
                     samarkanIdentitas = true,
                     judulHeader = SwitchLabelConfig(true, "BUKTI PARKIR GEDUNG", "BUKTI PARKIR GEDUNG")
@@ -200,13 +204,13 @@ class TemplateStrukStore(context: Context) {
             )
             SektorOperasional.RUKO_KOMERSIAL -> current.copy(
                 namaProfil = "Ruko & Komersial",
-                presetKode = TemplateStrukKeluar.RINGKAS_POS.kode,
+                presetKode = TemplateStrukKeluar.RINGKAS_KASIR.kode,
                 modeKonfigurasi = ModeKonfigurasiTemplate.SEDERHANA,
                 modulSektor = current.modulSektor.copy(sektorAktif = sektor)
             )
             SektorOperasional.PASAR_MODERN -> current.copy(
                 namaProfil = "Pasar Modern",
-                presetKode = TemplateStrukKeluar.RESMI_DISHUB.kode,
+                presetKode = TemplateStrukKeluar.PASAR_RAKYAT.kode,
                 modulSektor = current.modulSektor.copy(
                     sektorAktif = sektor,
                     retailNoStrukBelanja = SwitchLabelConfig(true, "No. Lapak / Struk", "No. Lapak / Struk")
@@ -226,6 +230,13 @@ class TemplateStrukStore(context: Context) {
             )
         }
         return saveProfile(presetDoc, setAsActive = true)
+    }
+
+    fun getGlobalSampleValues(): MutableMap<String, String> =
+        TemplateFieldCatalog.sampleMapFromJson(prefs.getString(KEY_GLOBAL_SAMPLE_JSON, null))
+
+    fun saveGlobalSampleValues(values: Map<String, String>) {
+        prefs.edit().putString(KEY_GLOBAL_SAMPLE_JSON, TemplateFieldCatalog.sampleMapToJson(values)).apply()
     }
 
     fun saveSnapshotForUndo(doc: TemplateStrukDocument) {
@@ -283,7 +294,7 @@ class TemplateStrukStore(context: Context) {
                 capStatus = SwitchLabelConfig(true, "STATUS PEMBAYARAN", "STATUS PEMBAYARAN")
             )
         ),
-        TemplateStrukDocument.fromPreset(TemplateStrukKeluar.RESMI_DISHUB, "tpl_resmi_dishub").copy(
+        TemplateStrukDocument.fromPreset(TemplateStrukKeluar.PASAR_RAKYAT, "tpl_pasar_rakyat").copy(
             media = MediaVisualConfig(
                 logoPemda = SwitchLabelConfig(true, "DISHUB / PEMDA", "DISHUB / PEMDA")
             ),
@@ -298,5 +309,6 @@ class TemplateStrukStore(context: Context) {
         private const val KEY_PROFILES_JSON = "profiles_json"
         private const val KEY_ACTIVE_ID = "active_profile_id"
         private const val KEY_UNDO_JSON = "undo_snapshot_json"
+        private const val KEY_GLOBAL_SAMPLE_JSON = "global_sample_json"
     }
 }
