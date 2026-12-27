@@ -14,8 +14,8 @@ object WorkerApiConfig {
     const val AUTH_RESET_PASSWORD_PATH = "/auth/reset-password"
     const val AUTH_LOGOUT_PATH = "/auth/logout"
 
-    fun resolveBaseUrl(overrideUrl: String? = null): String {
-        val candidate = overrideUrl?.trim().orEmpty()
+    fun resolveBaseUrl(overrideBaseUrl: String? = null): String {
+        val candidate = overrideBaseUrl?.trim().orEmpty()
         return if (candidate.startsWith("http://") || candidate.startsWith("https://")) {
             candidate.trimEnd('/')
         } else {
@@ -24,7 +24,7 @@ object WorkerApiConfig {
     }
 
     fun endpoint(path: String, overrideBaseUrl: String? = null): String {
-        val base = resolveBaseUrl(overrideUrl)
+        val base = resolveBaseUrl(overrideBaseUrl)
         val cleanPath = if (path.startsWith("/")) path else "/$path"
         return base + cleanPath
     }
