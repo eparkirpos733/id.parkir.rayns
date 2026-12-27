@@ -12,53 +12,42 @@
         android:layout_height="wrap_content"
         android:gravity="center_horizontal"
         android:orientation="vertical"
-        android:padding="22dp">
+        android:paddingHorizontal="20dp"
+        android:paddingTop="24dp"
+        android:paddingBottom="24dp">
 
         <ImageView
             android:id="@+id/ivLogoRegister"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
             android:adjustViewBounds="true"
             android:contentDescription="Logo E-Parkir POS"
             android:scaleType="fitCenter"
             android:src="@drawable/logo_eparkir_auth" />
 
-        <com.google.android.material.chip.Chip
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:clickable="false"
-            android:text="E-PARKIR POS • REGISTRASI"
-            android:textColor="#7DD3FC"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            app:chipBackgroundColor="#0B192C"
-            app:chipStrokeColor="#1E3A5F"
-            app:chipStrokeWidth="1dp" />
-
         <TextView
             android:id="@+id/tvRegisterTitle"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="10dp"
             android:text="Daftar Akun Operator"
             android:textColor="#F8FAFC"
-            android:textSize="28sp"
+            android:textSize="22sp"
             android:textStyle="bold" />
 
         <TextView
-            android:id="@+id/tvRegisterStatus"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:text="Lengkapi identitas operator atau daftar cepat dengan Google"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:text="Buat akun E-Parkir POS atau lanjutkan dengan Google"
             android:textColor="#94A3B8"
             android:textSize="13sp" />
 
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="16dp"
             app:cardBackgroundColor="#0F172A"
             app:cardCornerRadius="20dp"
             app:cardElevation="0dp"
@@ -69,13 +58,13 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="20dp">
+                android:padding="16dp">
 
                 <com.google.android.material.progressindicator.LinearProgressIndicator
                     android:id="@+id/progressRegister"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="12dp"
+                    android:layout_marginBottom="10dp"
                     android:indeterminate="true"
                     android:visibility="gone"
                     app:indicatorColor="#38BDF8"
@@ -103,115 +92,150 @@
                         android:layout_height="wrap_content"
                         android:autofillHints="name"
                         android:inputType="textPersonName|textCapWords"
-                        android:textColor="#F8FAFC" />
+                        android:paddingVertical="12dp"
+                        android:singleLine="true"
+                        android:textColor="#F8FAFC"
+                        android:textSize="14sp" />
                 </com.google.android.material.textfield.TextInputLayout>
 
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/tilRegisterTelepon"
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:hint="Nomor Telepon / HP"
-                    android:textColorHint="#94A3B8"
-                    app:boxBackgroundColor="#080E1A"
-                    app:boxCornerRadiusBottomEnd="14dp"
-                    app:boxCornerRadiusBottomStart="14dp"
-                    app:boxCornerRadiusTopEnd="14dp"
-                    app:boxCornerRadiusTopStart="14dp"
-                    app:boxStrokeColor="#0284C7"
-                    app:errorEnabled="true">
+                    android:layout_marginTop="4dp"
+                    android:baselineAligned="false"
+                    android:orientation="horizontal">
 
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/etRegisterTelepon"
-                        android:layout_width="match_parent"
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/tilRegisterTelepon"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:autofillHints="phone"
-                        android:inputType="phone"
-                        android:textColor="#F8FAFC" />
-                </com.google.android.material.textfield.TextInputLayout>
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:hint="No. HP"
+                        android:textColorHint="#94A3B8"
+                        app:boxBackgroundColor="#080E1A"
+                        app:boxCornerRadiusBottomEnd="14dp"
+                        app:boxCornerRadiusBottomStart="14dp"
+                        app:boxCornerRadiusTopEnd="14dp"
+                        app:boxCornerRadiusTopStart="14dp"
+                        app:boxStrokeColor="#0284C7"
+                        app:errorEnabled="true">
 
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/tilRegisterNik"
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etRegisterTelepon"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:autofillHints="phone"
+                            android:inputType="phone"
+                            android:paddingVertical="12dp"
+                            android:singleLine="true"
+                            android:textColor="#F8FAFC"
+                            android:textSize="14sp" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/tilRegisterNik"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:hint="NIK"
+                        android:textColorHint="#94A3B8"
+                        app:boxBackgroundColor="#080E1A"
+                        app:boxCornerRadiusBottomEnd="14dp"
+                        app:boxCornerRadiusBottomStart="14dp"
+                        app:boxCornerRadiusTopEnd="14dp"
+                        app:boxCornerRadiusTopStart="14dp"
+                        app:boxStrokeColor="#0284C7"
+                        app:errorEnabled="true">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etRegisterNik"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="text"
+                            android:paddingVertical="12dp"
+                            android:singleLine="true"
+                            android:textColor="#F8FAFC"
+                            android:textSize="14sp" />
+                    </com.google.android.material.textfield.TextInputLayout>
+                </LinearLayout>
+
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:hint="Nomor Induk Karyawan (NIK)"
-                    android:textColorHint="#94A3B8"
-                    app:boxBackgroundColor="#080E1A"
-                    app:boxCornerRadiusBottomEnd="14dp"
-                    app:boxCornerRadiusBottomStart="14dp"
-                    app:boxCornerRadiusTopEnd="14dp"
-                    app:boxCornerRadiusTopStart="14dp"
-                    app:boxStrokeColor="#0284C7"
-                    app:errorEnabled="true">
+                    android:layout_marginTop="4dp"
+                    android:baselineAligned="false"
+                    android:orientation="horizontal">
 
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/etRegisterNik"
-                        android:layout_width="match_parent"
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/tilRegisterUsername"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:inputType="text"
-                        android:textColor="#F8FAFC" />
-                </com.google.android.material.textfield.TextInputLayout>
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="0.95"
+                        android:hint="Username"
+                        android:textColorHint="#94A3B8"
+                        app:boxBackgroundColor="#080E1A"
+                        app:boxCornerRadiusBottomEnd="14dp"
+                        app:boxCornerRadiusBottomStart="14dp"
+                        app:boxCornerRadiusTopEnd="14dp"
+                        app:boxCornerRadiusTopStart="14dp"
+                        app:boxStrokeColor="#0284C7"
+                        app:errorEnabled="true">
 
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/tilRegisterUsername"
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:hint="Username"
-                    android:textColorHint="#94A3B8"
-                    app:boxBackgroundColor="#080E1A"
-                    app:boxCornerRadiusBottomEnd="14dp"
-                    app:boxCornerRadiusBottomStart="14dp"
-                    app:boxCornerRadiusTopEnd="14dp"
-                    app:boxCornerRadiusTopStart="14dp"
-                    app:boxStrokeColor="#0284C7"
-                    app:errorEnabled="true">
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etRegisterUsername"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:autofillHints="username"
+                            android:inputType="text"
+                            android:paddingVertical="12dp"
+                            android:singleLine="true"
+                            android:textColor="#F8FAFC"
+                            android:textSize="14sp" />
+                    </com.google.android.material.textfield.TextInputLayout>
 
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/etRegisterUsername"
-                        android:layout_width="match_parent"
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/tilRegisterEmail"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:autofillHints="username"
-                        android:inputType="text"
-                        android:textColor="#F8FAFC" />
-                </com.google.android.material.textfield.TextInputLayout>
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1.25"
+                        android:hint="Email Operator"
+                        android:textColorHint="#94A3B8"
+                        app:boxBackgroundColor="#080E1A"
+                        app:boxCornerRadiusBottomEnd="14dp"
+                        app:boxCornerRadiusBottomStart="14dp"
+                        app:boxCornerRadiusTopEnd="14dp"
+                        app:boxCornerRadiusTopStart="14dp"
+                        app:boxStrokeColor="#0284C7"
+                        app:errorEnabled="true">
 
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/tilRegisterEmail"
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:hint="Email Operator"
-                    android:textColorHint="#94A3B8"
-                    app:boxBackgroundColor="#080E1A"
-                    app:boxCornerRadiusBottomEnd="14dp"
-                    app:boxCornerRadiusBottomStart="14dp"
-                    app:boxCornerRadiusTopEnd="14dp"
-                    app:boxCornerRadiusTopStart="14dp"
-                    app:boxStrokeColor="#0284C7"
-                    app:errorEnabled="true">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/etRegisterEmail"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:autofillHints="emailAddress"
-                        android:inputType="textEmailAddress"
-                        android:textColor="#F8FAFC" />
-                </com.google.android.material.textfield.TextInputLayout>
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etRegisterEmail"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:autofillHints="emailAddress"
+                            android:inputType="textEmailAddress"
+                            android:paddingVertical="12dp"
+                            android:singleLine="true"
+                            android:textColor="#F8FAFC"
+                            android:textSize="14sp" />
+                    </com.google.android.material.textfield.TextInputLayout>
+                </LinearLayout>
 
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/tilRegisterPassword"
                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:hint="Password (minimal 6 karakter)"
+                    android:layout_marginTop="4dp"
+                    android:hint="Password (min. 6 karakter)"
                     android:textColorHint="#94A3B8"
                     app:boxBackgroundColor="#080E1A"
                     app:boxCornerRadiusBottomEnd="14dp"
@@ -229,16 +253,20 @@
                         android:layout_height="wrap_content"
                         android:autofillHints="newPassword"
                         android:inputType="textPassword"
-                        android:textColor="#F8FAFC" />
+                        android:paddingVertical="12dp"
+                        android:singleLine="true"
+                        android:textColor="#F8FAFC"
+                        android:textSize="14sp" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnSubmitRegister"
                     android:layout_width="match_parent"
-                    android:layout_height="54dp"
-                    android:layout_marginTop="14dp"
+                    android:layout_height="52dp"
+                    android:layout_marginTop="10dp"
                     android:backgroundTint="#0284C7"
                     android:text="Daftar Akun"
+                    android:textAllCaps="false"
                     android:textColor="#FFFFFF"
                     android:textSize="15sp"
                     android:textStyle="bold"
@@ -247,7 +275,7 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
+                    android:layout_marginTop="12dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
@@ -277,16 +305,28 @@
                     android:id="@+id/btnRegisterGoogle"
                     style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="match_parent"
-                    android:layout_height="52dp"
+                    android:layout_height="50dp"
                     android:layout_marginTop="12dp"
+                    android:backgroundTint="#080E1A"
                     android:text="Daftar dengan Google"
+                    android:textAllCaps="false"
                     android:textColor="#F8FAFC"
                     app:cornerRadius="14dp"
-                    app:icon="@android:drawable/ic_dialog_email"
+                    app:icon="@drawable/ic_google_g"
                     app:iconGravity="textStart"
-                    app:iconTint="#38BDF8"
+                    app:iconPadding="10dp"
+                    app:iconSize="20dp"
+                    app:iconTint="@null"
                     app:strokeColor="#334155" />
 
+                <TextView
+                    android:id="@+id/tvRegisterStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:gravity="center"
+                    android:textColor="#94A3B8"
+                    android:textSize="12sp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -294,9 +334,10 @@
             android:id="@+id/btnKembaliKeLogin"
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:layout_marginTop="16dp"
+            android:layout_height="50dp"
+            android:layout_marginTop="14dp"
             android:text="Sudah Punya Akun? Masuk"
+            android:textAllCaps="false"
             android:textColor="#38BDF8"
             app:cornerRadius="14dp"
             app:strokeColor="#0284C7" />
