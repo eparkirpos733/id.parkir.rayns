@@ -91,6 +91,7 @@ jobs:
           EPARKIR_VERSION_NAME: ${{ steps.ver.outputs.name }}
           EPARKIR_APP_API_KEY: ${{ secrets.EPARKIR_APP_API_KEY }}
           EPARKIR_UPLOAD_API_KEY: ${{ secrets.EPARKIR_UPLOAD_API_KEY }}
+          EPARKIR_GOOGLE_WEB_CLIENT_ID: ${{ secrets.EPARKIR_GOOGLE_WEB_CLIENT_ID }}
         run: ./gradlew assembleRelease --no-daemon --stacktrace
 
       - name: Cleanup keystore
