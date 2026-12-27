@@ -7,7 +7,6 @@ import android.view.View
 import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
 import id.eparkir.rayns.BaseActivity
-import id.eparkir.rayns.R
 import id.eparkir.rayns.auth.GoogleAuthHelper
 import id.eparkir.rayns.auth.WorkerApiConfig
 import id.eparkir.rayns.data.auth.AuthMediaApiClient
@@ -24,7 +23,6 @@ class LoginActivity : BaseActivity() {
     private lateinit var authClient: AuthMediaApiClient
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        setTheme(R.style.Theme_EParkir)
         super.onCreate(savedInstanceState)
 
         sessionStore = AuthSessionStore(applicationContext)
