@@ -13,9 +13,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
 import id.eparkir.rayns.BaseActivity
-import id.eparkir.rayns.ui.auth.LoginActivity
 import id.eparkir.rayns.PosHeaderController
-import id.eparkir.rayns.auth.WorkerApiAuth
 import id.eparkir.rayns.auth.WorkerApiConfig
 import id.eparkir.rayns.data.auth.AuthMediaApiClient
 import id.eparkir.rayns.data.auth.AuthSessionStore
@@ -23,6 +21,7 @@ import id.eparkir.rayns.data.auth.AuthUser
 import id.eparkir.rayns.databinding.ActivityProfilOperatorBinding
 import id.eparkir.rayns.storage.FotoStorageClient
 import id.eparkir.rayns.storage.FotoType
+import id.eparkir.rayns.ui.auth.LoginActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -73,8 +72,6 @@ class ProfilOperatorActivity : BaseActivity() {
         sessionStore = AuthSessionStore(applicationContext)
         authClient = AuthMediaApiClient(
             baseUrl = WorkerApiConfig.BASE_URL,
-            appApiKey = WorkerApiAuth.appApiKey,
-            uploadApiKey = WorkerApiAuth.uploadApiKey,
             sessionStore = sessionStore
         )
 
@@ -248,6 +245,7 @@ class ProfilOperatorActivity : BaseActivity() {
 
     private fun simpanGambarKeInternalDanUpload(uri: Uri) {
         val uidKey = uidAktif.ifBlank { "default_operator" }
+        val tokenAktif = sessionStore.getToken().takeIf { it.isNotBlank() && !sessionStore.isTokenExpired() }
         lifecycleScope.launch {
             isUploadingFoto = true
             userSudahMengedit = true
@@ -296,7 +294,8 @@ class ProfilOperatorActivity : BaseActivity() {
                     type = FotoType.PROFIL,
                     fileName = "$baseName.jpg",
                     mimeType = "image/jpeg",
-                    baseName = baseName
+                    baseName = baseName,
+                    sessionToken = tokenAktif
                 )
             }
 
