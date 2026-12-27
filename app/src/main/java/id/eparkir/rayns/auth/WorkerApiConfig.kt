@@ -5,6 +5,12 @@ object WorkerApiConfig {
     const val UPLOAD_PATH = "/api/upload-foto"
     const val UPLOAD_URL = "$BASE_URL$UPLOAD_PATH"
 
+    // Satu sumber kebenaran path Auth D1
+    const val AUTH_REGISTER_PATH = "/auth/register"
+    const val AUTH_LOGIN_PATH = "/auth/login"
+    const val AUTH_RESET_PASSWORD_PATH = "/auth/reset-password"
+    const val AUTH_LOGOUT_PATH = "/auth/logout"
+
     fun resolveBaseUrl(overrideUrl: String? = null): String {
         val candidate = overrideUrl?.trim().orEmpty()
         return if (candidate.startsWith("http://") || candidate.startsWith("https://")) {
@@ -14,8 +20,9 @@ object WorkerApiConfig {
         }
     }
 
-    fun endpoint(path: String): String {
+    fun endpoint(path: String, overrideBaseUrl: String? = null): String {
+        val base = resolveBaseUrl(overrideBaseUrl)
         val cleanPath = if (path.startsWith("/")) path else "/$path"
-        return BASE_URL.trimEnd('/') + cleanPath
+        return base + cleanPath
     }
 }
