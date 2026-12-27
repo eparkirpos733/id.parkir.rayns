@@ -130,6 +130,7 @@
                     android:padding="18dp">
 
                     <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/tilProfilNama"
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -140,7 +141,8 @@
                         app:boxCornerRadiusBottomStart="12dp"
                         app:boxCornerRadiusTopEnd="12dp"
                         app:boxCornerRadiusTopStart="12dp"
-                        app:boxStrokeColor="#0284C7">
+                        app:boxStrokeColor="#0284C7"
+                        app:errorEnabled="true">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etProfilNama"
@@ -151,10 +153,11 @@
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/tilProfilTelepon"
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
+                        android:layout_marginTop="10dp"
                         android:hint="Nomor Telepon / HP"
                         android:textColorHint="#94A3B8"
                         app:boxBackgroundColor="#0F172A"
@@ -162,7 +165,8 @@
                         app:boxCornerRadiusBottomStart="12dp"
                         app:boxCornerRadiusTopEnd="12dp"
                         app:boxCornerRadiusTopStart="12dp"
-                        app:boxStrokeColor="#0284C7">
+                        app:boxStrokeColor="#0284C7"
+                        app:errorEnabled="true">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etProfilTelepon"
@@ -173,10 +177,11 @@
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/tilProfilUsername"
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
+                        android:layout_marginTop="10dp"
                         android:hint="Username"
                         android:textColorHint="#94A3B8"
                         app:boxBackgroundColor="#0F172A"
@@ -184,7 +189,8 @@
                         app:boxCornerRadiusBottomStart="12dp"
                         app:boxCornerRadiusTopEnd="12dp"
                         app:boxCornerRadiusTopStart="12dp"
-                        app:boxStrokeColor="#0284C7">
+                        app:boxStrokeColor="#0284C7"
+                        app:errorEnabled="true">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etProfilUsername"
@@ -194,11 +200,21 @@
                             android:textColor="#F8FAFC" />
                     </com.google.android.material.textfield.TextInputLayout>
 
+                    <com.google.android.material.progressindicator.CircularProgressIndicator
+                        android:id="@+id/progressProfil"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_horizontal"
+                        android:layout_marginTop="12dp"
+                        android:indeterminate="true"
+                        android:visibility="gone"
+                        app:indicatorColor="#38BDF8" />
+
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnSimpanProfil"
                         android:layout_width="match_parent"
                         android:layout_height="52dp"
-                        android:layout_marginTop="20dp"
+                        android:layout_marginTop="14dp"
                         android:backgroundTint="#0284C7"
                         android:text="Simpan Perubahan Profil"
                         android:textColor="#FFFFFF"
