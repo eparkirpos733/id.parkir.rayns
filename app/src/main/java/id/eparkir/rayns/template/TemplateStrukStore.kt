@@ -1,347 +1,302 @@
 package id.eparkir.rayns.template
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.util.Base64
-import id.eparkir.rayns.pembayaran.MetodePembayaranKeluar
-import id.eparkir.rayns.pembayaran.QrisConfigStore
+import org.json.JSONArray
 import org.json.JSONObject
-import java.io.ByteArrayOutputStream
 import java.io.File
-import java.security.SecureRandom
-import java.util.Locale
+import java.io.InputStream
+import java.util.UUID
 
-class TemplateStrukStore(private val context: Context) {
+class TemplateStrukStore(context: Context) {
 
     private val appContext = context.applicationContext
-    private val random = SecureRandom()
+    private val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val mediaDir = File(appContext.filesDir, "template_media").apply { mkdirs() }
+
+    fun getAllProfiles(): List<TemplateStrukDocument> {
+        val rawList = prefs.getString(KEY_PROFILES_JSON, null)
+        if (rawList.isNullOrBlank()) {
+            val defaults = defaultProfiles()
+            saveProfilesInternal(defaults)
+            return defaults
+        }
+        return try {
+            val arr = JSONArray(rawList)
+            val parsed = buildList {
+                for (i in 0 until arr.length()) {
+                    val item = arr.optString(i, "")
+                    if (item.isNotBlank()) add(TemplateStrukDocument.fromJsonString(item))
+                }
+            }
+            if (parsed.isEmpty()) defaultProfiles() else parsed
+        } catch (_: Exception) {
+            defaultProfiles()
+        }
+    }
+
+    fun getActiveProfileId(): String {
+        val profiles = getAllProfiles()
+        val savedId = prefs.getString(KEY_ACTIVE_ID, null)
+        return profiles.firstOrNull { it.id == savedId }?.id ?: profiles.first().id
+    }
+
+    fun getActiveProfile(): TemplateStrukDocument {
+        val profiles = getAllProfiles()
+        val activeId = getActiveProfileId()
+        return profiles.firstOrNull { it.id == activeId } ?: profiles.first()
+    }
+
+    fun setActiveProfile(profileId: String) {
+        prefs.edit().putString(KEY_ACTIVE_ID, profileId).apply()
+    }
+
+    fun resolveProfileForContext(
+        gateKode: String? = null,
+        golonganKendaraan: String? = null,
+        shiftKode: String? = null
+    ): TemplateStrukDocument {
+        val profiles = getAllProfiles()
+        val g = gateKode?.trim()?.uppercase().orEmpty()
+        val v = golonganKendaraan?.trim()?.uppercase().orEmpty()
+        val s = shiftKode?.trim()?.uppercase().orEmpty()
+
+        fun matchScore(doc: TemplateStrukDocument): Int {
+            val o = doc.overrideAturan
+            var score = 0
+            if (o.gateKode != "ALL") {
+                if (o.gateKode.equals(g, ignoreCase = true)) score += 4 else return -1
+            }
+            if (o.golonganKendaraan != "ALL") {
+                if (o.golonganKendaraan.equals(v, ignoreCase = true)) score += 2 else return -1
+            }
+            if (o.shiftKode != "ALL") {
+                if (o.shiftKode.equals(s, ignoreCase = true)) score += 1 else return -1
+            }
+            return score
+        }
+
+        val bestOverride = profiles
+            .map { it to matchScore(it) }
+            .filter { it.second > 0 }
+            .maxByOrNull { it.second }
+            ?.first
+
+        return bestOverride ?: getActiveProfile()
+    }
+
+    fun saveProfile(doc: TemplateStrukDocument, setAsActive: Boolean = false): TemplateStrukDocument {
+        val current = getAllProfiles().toMutableList()
+        val updated = doc.copy(updatedAtEpochMs = System.currentTimeMillis())
+        val idx = current.indexOfFirst { it.id == updated.id }
+        if (idx >= 0) {
+            current[idx] = updated
+        } else {
+            current.add(updated)
+        }
+        saveProfilesInternal(current)
+        if (setAsActive) {
+            setActiveProfile(updated.id)
+        }
+        return updated
+    }
+
+    fun duplicateProfile(sourceId: String, newName: String? = null): TemplateStrukDocument {
+        val profiles = getAllProfiles()
+        val source = profiles.firstOrNull { it.id == sourceId } ?: getActiveProfile()
+        val copyId = "tpl_${UUID.randomUUID().toString().take(8)}"
+        val copyDoc = source.copy(
+            id = copyId,
+            namaProfil = newName?.trim()?.ifEmpty { null } ?: "${source.namaProfil} (Salinan)",
+            updatedAtEpochMs = System.currentTimeMillis()
+        )
+        return saveProfile(copyDoc, setAsActive = true)
+    }
+
+    fun deleteProfile(profileId: String): Boolean {
+        val current = getAllProfiles().toMutableList()
+        if (current.size <= 1) return false
+        val removed = current.removeAll { it.id == profileId }
+        if (!removed) return false
+        saveProfilesInternal(current)
+        if (getActiveProfileId() == profileId) {
+            setActiveProfile(current.first().id)
+        }
+        return true
+    }
+
+    fun applySectorPreset(targetId: String, sektor: SektorOperasional): TemplateStrukDocument {
+        val current = getAllProfiles().firstOrNull { it.id == targetId } ?: getActiveProfile()
+        val presetDoc = when (sektor) {
+            SektorOperasional.MINIMARKET_RETAIL -> current.copy(
+                namaProfil = "Minimarket / Retail",
+                presetKode = TemplateStrukKeluar.STANDAR_POS.kode,
+                identitas = current.identitas.copy(
+                    judulHeader = SwitchLabelConfig(true, "STRUK PARKIR & BELANJA", "STRUK PARKIR & BELANJA"),
+                    subJudulDokumen = SwitchLabelConfig(true, "VALIDASI KASIR / MINIMARKET", "VALIDASI KASIR / MINIMARKET")
+                ),
+                modulSektor = current.modulSektor.copy(
+                    sektorAktif = sektor,
+                    retailNoStrukBelanja = SwitchLabelConfig(true, "No. Struk Belanja", "No. Struk Belanja"),
+                    retailDiskonMinBelanja = SwitchLabelConfig(true, "Potongan Belanja", "Potongan Belanja"),
+                    retailVoucherPoin = SwitchLabelConfig(true, "Voucher / Poin", "Voucher / Poin")
+                ),
+                tarifPembayaran = current.tarifPembayaran.copy(
+                    diskon = SwitchLabelConfig(true, "Diskon Belanja", "Diskon Belanja")
+                )
+            )
+            SektorOperasional.RUMAH_SAKIT -> current.copy(
+                namaProfil = "Rumah Sakit & Klinik",
+                presetKode = TemplateStrukKeluar.STANDAR_POS.kode,
+                identitas = current.identitas.copy(
+                    judulHeader = SwitchLabelConfig(true, "STRUK PARKIR RS / KLINIK", "STRUK PARKIR RS / KLINIK"),
+                    subJudulDokumen = SwitchLabelConfig(true, "BUKTI PARKIR PASIEN & TAMU", "BUKTI PARKIR PASIEN & TAMU")
+                ),
+                modulSektor = current.modulSektor.copy(
+                    sektorAktif = sektor,
+                    rsAmbulansGratis = SwitchLabelConfig(true, "Ambulans / IGD", "Ambulans / IGD"),
+                    rsRawatInap = SwitchLabelConfig(true, "Pasien Rawat Inap", "Pasien Rawat Inap"),
+                    rsBebasKlakson = SwitchLabelConfig(true, "Area Tenang RS", "Area Tenang RS")
+                )
+            )
+            SektorOperasional.UNIVERSITAS -> current.copy(
+                namaProfil = "Kampus & Universitas",
+                presetKode = TemplateStrukKeluar.RINGKAS_POS.kode,
+                identitas = current.identitas.copy(
+                    judulHeader = SwitchLabelConfig(true, "KARCIS PARKIR KAMPUS", "KARCIS PARKIR KAMPUS")
+                ),
+                modulSektor = current.modulSektor.copy(
+                    sektorAktif = sektor,
+                    kampusKtmNip = SwitchLabelConfig(true, "NIM / NIP Civitas", "NIM / NIP Civitas"),
+                    kampusKategori = SwitchLabelConfig(true, "Status Civitas", "Status Civitas")
+                )
+            )
+            SektorOperasional.WISATA_BUS -> current.copy(
+                namaProfil = "Wisata, Bus & Kawasan",
+                presetKode = TemplateStrukKeluar.RESMI_DISHUB.kode,
+                identitas = current.identitas.copy(
+                    judulHeader = SwitchLabelConfig(true, "TIKET RETRIBUSI KAWASAN", "TIKET RETRIBUSI KAWASAN")
+                ),
+                media = current.media.copy(
+                    bilingualIdEn = SwitchLabelConfig(true, "ID / EN", "ID / EN"),
+                    logoPemda = SwitchLabelConfig(true, "DISHUB / PEMDA", "DISHUB / PEMDA")
+                ),
+                modulSektor = current.modulSektor.copy(
+                    sektorAktif = sektor,
+                    wisataZonaLantai = SwitchLabelConfig(true, "Zona / Lantai", "Zona / Lantai"),
+                    wisataEventPass = SwitchLabelConfig(true, "Tiket Wisata / Event", "Tiket Wisata / Event")
+                ),
+                tarifPembayaran = current.tarifPembayaran.copy(
+                    pajakPbjt = SwitchLabelConfig(true, "Retribusi / PBJT", "Retribusi / PBJT")
+                )
+            )
+            SektorOperasional.BANK_KCP, SektorOperasional.GEDUNG_KANTOR -> current.copy(
+                namaProfil = if (sektor == SektorOperasional.BANK_KCP) "Bank & KCP" else "Gedung / Perkantoran",
+                presetKode = TemplateStrukKeluar.MINIMAL_ELEGAN.kode,
+                identitas = current.identitas.copy(
+                    samarkanIdentitas = true,
+                    judulHeader = SwitchLabelConfig(true, "BUKTI PARKIR GEDUNG", "BUKTI PARKIR GEDUNG")
+                ),
+                modulSektor = current.modulSektor.copy(sektorAktif = sektor)
+            )
+            SektorOperasional.RUKO_KOMERSIAL -> current.copy(
+                namaProfil = "Ruko & Komersial",
+                presetKode = TemplateStrukKeluar.RINGKAS_POS.kode,
+                modeKonfigurasi = ModeKonfigurasiTemplate.SEDERHANA,
+                modulSektor = current.modulSektor.copy(sektorAktif = sektor)
+            )
+            SektorOperasional.PASAR_MODERN -> current.copy(
+                namaProfil = "Pasar Modern",
+                presetKode = TemplateStrukKeluar.RESMI_DISHUB.kode,
+                modulSektor = current.modulSektor.copy(
+                    sektorAktif = sektor,
+                    retailNoStrukBelanja = SwitchLabelConfig(true, "No. Lapak / Struk", "No. Lapak / Struk")
+                )
+            )
+            SektorOperasional.MALL_HIBURAN -> current.copy(
+                namaProfil = "Mall & Hiburan",
+                presetKode = TemplateStrukKeluar.MALL_MODE_2.kode,
+                media = current.media.copy(
+                    qrCode = SwitchLabelConfig(true, "SCAN VALIDASI", "SCAN VALIDASI"),
+                    capStatus = SwitchLabelConfig(true, "STATUS PEMBAYARAN", "STATUS PEMBAYARAN")
+                ),
+                modulSektor = current.modulSektor.copy(
+                    sektorAktif = sektor,
+                    wisataZonaLantai = SwitchLabelConfig(true, "Zona / Lantai", "Zona / Lantai")
+                )
+            )
+        }
+        return saveProfile(presetDoc, setAsActive = true)
+    }
+
+    fun saveSnapshotForUndo(doc: TemplateStrukDocument) {
+        prefs.edit().putString(KEY_UNDO_JSON, doc.toJsonString()).apply()
+    }
+
+    fun popUndoSnapshot(): TemplateStrukDocument? {
+        val raw = prefs.getString(KEY_UNDO_JSON, null) ?: return null
+        prefs.edit().remove(KEY_UNDO_JSON).apply()
+        return TemplateStrukDocument.fromJsonString(raw)
+    }
+
+    fun exportProfileJson(profileId: String? = null): String {
+        val doc = if (profileId == null) getActiveProfile() else {
+            getAllProfiles().firstOrNull { it.id == profileId } ?: getActiveProfile()
+        }
+        return doc.toJsonString()
+    }
+
+    fun importProfileJson(rawJson: String, setAsActive: Boolean = true): Result<TemplateStrukDocument> {
+        return try {
+            val obj = JSONObject(rawJson)
+            val parsed = TemplateStrukDocument.fromJsonString(rawJson)
+            val newId = if (obj.optString("id").isBlank()) {
+                "tpl_${UUID.randomUUID().toString().take(8)}"
+            } else {
+                parsed.id
+            }
+            val saved = saveProfile(parsed.copy(id = newId), setAsActive = setAsActive)
+            Result.success(saved)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    fun cacheLogoFromStream(inputStream: InputStream, prefix: String = "logo"): File {
+        val outFile = File(mediaDir, "${prefix}_${System.currentTimeMillis()}.png")
+        outFile.outputStream().use { output ->
+            inputStream.copyTo(output)
+        }
+        return outFile
+    }
+
+    private fun saveProfilesInternal(profiles: List<TemplateStrukDocument>) {
+        val arr = JSONArray()
+        profiles.forEach { arr.put(it.toJsonString()) }
+        prefs.edit().putString(KEY_PROFILES_JSON, arr.toString()).apply()
+    }
+
+    private fun defaultProfiles(): List<TemplateStrukDocument> = listOf(
+        TemplateStrukDocument.fromPreset(TemplateStrukKeluar.STANDAR_POS, "tpl_standar_pos"),
+        TemplateStrukDocument.fromPreset(TemplateStrukKeluar.MALL_MODE_2, "tpl_mall_mode_2").copy(
+            media = MediaVisualConfig(
+                qrCode = SwitchLabelConfig(true, "SCAN VALIDASI", "SCAN VALIDASI"),
+                capStatus = SwitchLabelConfig(true, "STATUS PEMBAYARAN", "STATUS PEMBAYARAN")
+            )
+        ),
+        TemplateStrukDocument.fromPreset(TemplateStrukKeluar.RESMI_DISHUB, "tpl_resmi_dishub").copy(
+            media = MediaVisualConfig(
+                logoPemda = SwitchLabelConfig(true, "DISHUB / PEMDA", "DISHUB / PEMDA")
+            ),
+            tarifPembayaran = TarifPembayaranConfig(
+                pajakPbjt = SwitchLabelConfig(true, "PBJT / Retribusi", "PBJT / Retribusi")
+            )
+        )
+    )
 
     companion object {
-        private const val FALLBACK_USER_KEY = "pos_operator_default"
-        private const val LEGACY_USER_KEY = "guest"
-        private const val MAX_BASE64_CHARS = 200_000
-        private const val FONT_MIN = 8
-        private const val FONT_MAX = 36
-    }
-
-    fun getCurrentUserKey(): String {
-        val sessionPrefs = appContext.getSharedPreferences("eparkir_auth_session", Context.MODE_PRIVATE)
-        val raw = sessionPrefs.getString("uid", null)
-            ?: sessionPrefs.getString("email", null)
-            ?: appContext.getSharedPreferences("eparkir_session", Context.MODE_PRIVATE)
-                .getString("user_key", null)
-                ?.takeUnless { it.equals(LEGACY_USER_KEY, ignoreCase = true) }
-            ?: FALLBACK_USER_KEY
-
-        val sanitized = raw.trim()
-            .lowercase(Locale.ROOT)
-            .replace(Regex("[^a-z0-9._-]"), "_")
-            .ifBlank { FALLBACK_USER_KEY }
-
-        if (sanitized == LEGACY_USER_KEY) return FALLBACK_USER_KEY
-        migrasiScopeLamaJikaAda(sanitized)
-        return sanitized
-    }
-
-    private fun migrasiScopeLamaJikaAda(targetKey: String) {
-        val legacyStoreName = "eparkir_template_store_$LEGACY_USER_KEY"
-        val legacyPrefs = appContext.getSharedPreferences(legacyStoreName, Context.MODE_PRIVATE)
-        val targetPrefs = appContext.getSharedPreferences("eparkir_template_store_$targetKey", Context.MODE_PRIVATE)
-        if (legacyPrefs.all.isEmpty()) return
-
-        val editor = targetPrefs.edit()
-        legacyPrefs.all.forEach { (k, v) ->
-            if (!targetPrefs.contains(k)) {
-                when (v) {
-                    is String -> editor.putString(k, v)
-                    is Boolean -> editor.putBoolean(k, v)
-                    is Int -> editor.putInt(k, v)
-                    is Long -> editor.putLong(k, v)
-                    is Float -> editor.putFloat(k, v)
-                }
-            }
-        }
-        editor.apply()
-        legacyPrefs.edit().clear().apply()
-        appContext.deleteSharedPreferences(legacyStoreName)
-    }
-
-    private fun prefs(userKey: String = getCurrentUserKey()) =
-        appContext.getSharedPreferences("eparkir_template_store_$userKey", Context.MODE_PRIVATE)
-
-    fun ambilTemplateAktif(userKey: String = getCurrentUserKey()): TemplateStrukKeluar {
-        val kode = prefs(userKey).getString("template_aktif_kode", null)
-        return if (kode.isNullOrBlank()) TemplateStrukKeluar.entries.first()
-        else TemplateStrukKeluar.fromKode(kode)
-    }
-
-    fun simpanTemplateAktif(template: TemplateStrukKeluar, userKey: String = getCurrentUserKey()) {
-        prefs(userKey).edit().putString("template_aktif_kode", template.kode).apply()
-    }
-
-    fun ambilIdTemplateAktif(userKey: String = getCurrentUserKey()): String =
-        prefs(userKey).getString("template_aktif_id", "").orEmpty()
-
-    fun simpanIdTemplateAktif(id: String, userKey: String = getCurrentUserKey()) {
-        prefs(userKey).edit().putString("template_aktif_id", id.trim()).apply()
-    }
-
-    private fun JSONObject.optCleanString(key: String, fallback: String = ""): String {
-        if (!has(key) || isNull(key)) return fallback
-        val value = opt(key)?.toString()?.trim().orEmpty()
-        if (value.isEmpty() || value.equals("null", ignoreCase = true)) return fallback
-        return value
-    }
-
-    fun ambilCustomTemplate(
-        template: TemplateStrukKeluar,
-        userKey: String = getCurrentUserKey()
-    ): CustomTemplateStruk {
-        val p = prefs(userKey)
-        val raw = p.getString("custom_template_${template.kode}", null)
-        val base = CustomTemplateStruk.dariDefault(template)
-
-        val fallbackExtraRaw = p.getString("extra_template_${template.kode}", null)
-            ?.trim()?.takeIf { it.isNotEmpty() && !it.equals("null", ignoreCase = true) }
-
-        if (raw.isNullOrBlank()) {
-            return base.copy(extra = ExtraTemplateConfig.fromJson(fallbackExtraRaw))
-        }
-
-        return try {
-            val o = JSONObject(raw)
-            val extraRaw = o.optCleanString("extraJson").ifBlank { fallbackExtraRaw.orEmpty() }
-            val extra = ExtraTemplateConfig.fromJson(extraRaw.ifBlank { null })
-
-            val fotoUrl = o.optCleanString("fotoGedungUrl", base.fotoGedungUrl)
-            val fotoFileId = o.optCleanString("fotoGedungFileId", base.fotoGedungFileId)
-            val fotoBase64 = if (fotoUrl.isNotBlank()) "" else o.optCleanString("fotoGedungBase64", base.fotoGedungBase64)
-
-            base.copy(
-                judul = o.optCleanString("judul", base.judul),
-                labelLokasi = o.optCleanString("labelLokasi", base.labelLokasi),
-                subJudulDokumen = o.optCleanString("subJudulDokumen", base.subJudulDokumen),
-                alamatGedung = o.optCleanString("alamatGedung", base.alamatGedung),
-                kodeGate = o.optCleanString("kodeGate", base.kodeGate).ifBlank { base.kodeGate },
-                labelTiket = o.optCleanString("labelTiket", base.labelTiket).ifBlank { base.labelTiket },
-                prefixTiket = normalisasiPrefixTiket(o.optCleanString("prefixTiket", base.prefixTiket), base.prefixTiket),
-                modeGenerateTiket = normalisasiModeTiket(o.optCleanString("modeGenerateTiket", base.modeGenerateTiket)),
-                catatanTambahan = o.optCleanString("catatanTambahan", base.catatanTambahan),
-                fotoGedungBase64 = fotoBase64,
-                fotoGedungUrl = fotoUrl,
-                fotoGedungFileId = fotoFileId,
-                tampilkanLogo = o.optBoolean("tampilkanLogo", base.tampilkanLogo),
-                ukuranFontHeader = normalisasiFontSize(o.optInt("ukuranFontHeader", base.ukuranFontHeader), base.ukuranFontHeader),
-                ukuranFontBody = normalisasiFontSize(o.optInt("ukuranFontBody", base.ukuranFontBody), base.ukuranFontBody),
-                tebalHeader = o.optBoolean("tebalHeader", base.tebalHeader),
-                tebalBody = o.optBoolean("tebalBody", base.tebalBody),
-                tampilkanGaris = o.optBoolean("tampilkanGaris", base.tampilkanGaris),
-                footer = o.optCleanString("footer", base.footer),
-                rataJudul = PerataanTeksStruk.fromKode(o.optCleanString("rataJudul", base.rataJudul.kode)),
-                rataLabelLokasi = PerataanTeksStruk.fromKode(o.optCleanString("rataLabelLokasi", base.rataLabelLokasi.kode)),
-                rataSubJudul = PerataanTeksStruk.fromKode(o.optCleanString("rataSubJudul", base.rataSubJudul.kode)),
-                rataAlamat = PerataanTeksStruk.fromKode(o.optCleanString("rataAlamat", base.rataAlamat.kode)),
-                extra = extra
-            )
-        } catch (_: Exception) {
-            base.copy(extra = ExtraTemplateConfig.fromJson(fallbackExtraRaw))
-        }
-    }
-
-    fun simpanCustomTemplate(custom: CustomTemplateStruk, userKey: String = getCurrentUserKey()) {
-        val cleanUrl = custom.fotoGedungUrl.trim()
-        val cleanBase64 = if (cleanUrl.isNotBlank()) "" else custom.fotoGedungBase64.takeIf { it.length <= MAX_BASE64_CHARS }.orEmpty()
-
-        val obj = JSONObject().apply {
-            put("judul", custom.judul)
-            put("labelLokasi", custom.labelLokasi)
-            put("subJudulDokumen", custom.subJudulDokumen)
-            put("alamatGedung", custom.alamatGedung)
-            put("kodeGate", custom.kodeGate)
-            put("labelTiket", custom.labelTiket)
-            put("prefixTiket", custom.prefixTiket)
-            put("modeGenerateTiket", custom.modeGenerateTiket)
-            put("catatanTambahan", custom.catatanTambahan)
-            put("fotoGedungBase64", cleanBase64)
-            put("fotoGedungUrl", cleanUrl)
-            put("fotoGedungFileId", custom.fotoGedungFileId.trim())
-            put("tampilkanLogo", custom.tampilkanLogo)
-            put("ukuranFontHeader", normalisasiFontSize(custom.ukuranFontHeader, 16))
-            put("ukuranFontBody", normalisasiFontSize(custom.ukuranFontBody, 12))
-            put("tebalHeader", custom.tebalHeader)
-            put("tebalBody", custom.tebalBody)
-            put("tampilkanGaris", custom.tampilkanGaris)
-            put("footer", custom.footer)
-            put("rataJudul", custom.rataJudul.kode)
-            put("rataLabelLokasi", custom.rataLabelLokasi.kode)
-            put("rataSubJudul", custom.rataSubJudul.kode)
-            put("rataAlamat", custom.rataAlamat.kode)
-            put("extraJson", custom.extra.toJson())
-        }
-        prefs(userKey).edit()
-            .putString("custom_template_${custom.template.kode}", obj.toString())
-            .putString("extra_template_${custom.template.kode}", custom.extra.toJson())
-            .apply()
-    }
-
-    fun ambilExtraTemplate(idOrKode: String, userKey: String = getCurrentUserKey()): ExtraTemplateConfig =
-        ExtraTemplateConfig.fromJson(prefs(userKey).getString("extra_template_$idOrKode", null))
-
-    fun simpanExtraTemplate(idOrKode: String, extra: ExtraTemplateConfig, userKey: String = getCurrentUserKey()) {
-        prefs(userKey).edit().putString("extra_template_$idOrKode", extra.toJson()).apply()
-    }
-
-    fun hapusExtraTemplate(idOrKode: String, userKey: String = getCurrentUserKey()) {
-        prefs(userKey).edit()
-            .remove("extra_template_$idOrKode")
-            .remove("extra_template_override_$idOrKode")
-            .apply()
-    }
-
-    fun resetTemplateKeDefault(template: TemplateStrukKeluar, userKey: String = getCurrentUserKey()) {
-        val p = prefs(userKey)
-        val editor = p.edit()
-            .remove("custom_template_${template.kode}")
-            .remove("extra_template_${template.kode}")
-            .remove("extra_template_override_${template.kode}")
-        val activeId = p.getString("template_aktif_id", "").orEmpty()
-        if (activeId.contains(template.kode, ignoreCase = true)) {
-            editor.remove("template_aktif_id")
-        }
-        editor.apply()
-    }
-
-    fun normalisasiPrefixTiket(raw: String?, fallback: String): String {
-        val cleaned = raw.orEmpty().trim().uppercase(Locale.ROOT).replace(Regex("[^A-Z0-9-]"), "")
-        return if (cleaned.isBlank()) fallback.uppercase(Locale.ROOT) else cleaned.take(8)
-    }
-
-    fun normalisasiModeTiket(raw: String?): String =
-        if (raw?.trim()?.equals("ANGKA", ignoreCase = true) == true) "ANGKA" else "ALFANUMERIK"
-
-    fun normalisasiFontSize(size: Int, fallback: Int = 12): Int =
-        if (size <= 0) fallback.coerceIn(FONT_MIN, FONT_MAX) else size.coerceIn(FONT_MIN, FONT_MAX)
-
-    fun encodeFotoGedungToBase64(bitmap: Bitmap, maxDim: Int = 512, quality: Int = 80): String {
-        val safeMaxDim = maxDim.coerceAtLeast(64)
-        val safeQuality = quality.coerceIn(10, 100)
-        val srcWidth = bitmap.width.coerceAtLeast(1)
-        val srcHeight = bitmap.height.coerceAtLeast(1)
-        val ratio = minOf(safeMaxDim.toFloat() / srcWidth, safeMaxDim.toFloat() / srcHeight, 1f)
-        val w = (srcWidth * ratio).toInt().coerceAtLeast(1)
-        val h = (srcHeight * ratio).toInt().coerceAtLeast(1)
-        val scaled = if (w == srcWidth && h == srcHeight) bitmap else Bitmap.createScaledBitmap(bitmap, w, h, true)
-        val out = ByteArrayOutputStream()
-        scaled.compress(Bitmap.CompressFormat.JPEG, safeQuality, out)
-        if (scaled !== bitmap && !scaled.isRecycled) scaled.recycle()
-        return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
-    }
-
-    fun decodeFotoGedungBitmap(base64: String?): Bitmap? {
-        if (base64.isNullOrBlank()) return null
-        return try {
-            val clean = if (base64.startsWith("data:image", true)) base64.substringAfter(",", "") else base64
-            val bytes = Base64.decode(clean, Base64.DEFAULT)
-            if (bytes.isEmpty()) return null
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-            val opts = BitmapFactory.Options().apply { inSampleSize = if (bytes.size > 512_000) 2 else 1 }
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
-        } catch (_: Exception) {
-            null
-        }
-    }
-
-    fun cacheLogoFile(key: String): File {
-        val dir = File(appContext.cacheDir, "template_logos").apply { mkdirs() }
-        val safeKey = key.replace(Regex("[^a-zA-Z0-9._-]"), "_")
-        return File(dir, "logo_$safeKey.jpg")
-    }
-
-    fun ambilMerchantQrisTersinkron(
-        kodeGate: String = "",
-        namaLokasi: String = "",
-        userKey: String = getCurrentUserKey()
-    ): String {
-        val scopedKey = if (kodeGate.isNotBlank()) "qris_merchant_${kodeGate.trim()}" else "qris_merchant"
-        val saved = prefs(userKey).getString(scopedKey, null)
-            ?: prefs(userKey).getString("qris_merchant", "").orEmpty()
-        if (saved.isNotBlank()) return saved.trim()
-
-        val resolved = runCatching { QrisConfigStore(appContext).resolveQrisConfig(kodeGate, namaLokasi) }.getOrNull()
-        val merchant = resolved?.merchant.orEmpty().trim()
-        if (merchant.isNotBlank()) return merchant
-
-        return namaLokasi.trim().ifBlank { kodeGate.trim() }
-    }
-
-    fun ambilMetodeDefaultTersinkron(
-        lokasiKey: String = "",
-        userKey: String = getCurrentUserKey()
-    ): MetodePembayaranKeluar {
-        val p = prefs(userKey)
-        val scopedKey = if (lokasiKey.isNotBlank()) "metode_bayar_default_${lokasiKey.trim()}" else null
-        val raw = (scopedKey?.let { p.getString(it, null) })
-            ?: p.getString("metode_bayar_default", MetodePembayaranKeluar.TUNAI.name)
-        return runCatching { MetodePembayaranKeluar.valueOf(raw.orEmpty()) }
-            .getOrDefault(MetodePembayaranKeluar.TUNAI)
-    }
-
-    fun ambilLabelPembayaranOverride(
-        lokasiKey: String = "default",
-        userKey: String = getCurrentUserKey()
-    ): Map<MetodePembayaranKeluar, String> {
-        val safeLokasi = lokasiKey.trim().ifBlank { "default" }
-        val raw = prefs(userKey).getString("label_pembayaran_override_$safeLokasi", null) ?: return emptyMap()
-        return try {
-            val obj = JSONObject(raw)
-            buildMap {
-                MetodePembayaranKeluar.entries.forEach { metode ->
-                    val label = obj.optString(metode.name, "").trim()
-                    if (label.isNotBlank()) put(metode, label)
-                }
-            }
-        } catch (_: Exception) {
-            emptyMap()
-        }
-    }
-
-    fun simpanSinkronisasiPembayaran(
-        lokasiKey: String = "default",
-        metodeDefault: MetodePembayaranKeluar,
-        namaMerchantQris: String = "",
-        labelOverride: Map<MetodePembayaranKeluar, String> = emptyMap(),
-        userKey: String = getCurrentUserKey()
-    ) {
-        val safeLokasi = lokasiKey.trim().ifBlank { "default" }
-        val editor = prefs(userKey).edit()
-            .putString("metode_bayar_default", metodeDefault.name)
-            .putString("metode_bayar_default_$safeLokasi", metodeDefault.name)
-        if (namaMerchantQris.isNotBlank()) {
-            editor.putString("qris_merchant", namaMerchantQris.trim())
-            editor.putString("qris_merchant_$safeLokasi", namaMerchantQris.trim())
-        }
-        if (labelOverride.isNotEmpty()) {
-            val obj = JSONObject()
-            labelOverride.forEach { (metode, label) ->
-                if (label.isNotBlank()) obj.put(metode.name, label.trim())
-            }
-            editor.putString("label_pembayaran_override_$safeLokasi", obj.toString())
-        }
-        editor.apply()
-    }
-
-    fun generateKodeTiket(prefixRaw: String, modeRaw: String, panjangAcak: Int = 6): String {
-        val p = normalisasiPrefixTiket(prefixRaw, "TKT")
-        val n = panjangAcak.coerceIn(4, 10)
-        val suffix = if (normalisasiModeTiket(modeRaw) == "ANGKA") {
-            buildString(n) { repeat(n) { append(random.nextInt(10)) } }
-        } else {
-            val chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-            buildString(n) { repeat(n) { append(chars[random.nextInt(chars.length)]) } }
-        }
-        return "$p$suffix"
+        private const val PREFS_NAME = "eparkir_template_store_v2"
+        private const val KEY_PROFILES_JSON = "profiles_json"
+        private const val KEY_ACTIVE_ID = "active_profile_id"
+        private const val KEY_UNDO_JSON = "undo_snapshot_json"
     }
 }
