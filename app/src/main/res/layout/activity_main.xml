@@ -154,6 +154,6 @@
 
     <include
         android:id="@+id/layoutDrawerPos"
-        layout="@layout/drawer/nav_drawer_pos" />
+        layout="@layout/nav_drawer_pos" />
 
 </androidx.drawerlayout.widget.DrawerLayout>
