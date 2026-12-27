@@ -17,8 +17,10 @@ android {
 
         val appApiKey = System.getenv("EPARKIR_APP_API_KEY").orEmpty().trim()
         val uploadApiKey = System.getenv("EPARKIR_UPLOAD_API_KEY").orEmpty().trim()
+        val googleWebClientId = System.getenv("EPARKIR_GOOGLE_WEB_CLIENT_ID").orEmpty().trim()
         buildConfigField("String", "EPARKIR_APP_API_KEY", "\"$appApiKey\"")
         buildConfigField("String", "EPARKIR_UPLOAD_API_KEY", "\"$uploadApiKey\"")
+        buildConfigField("String", "EPARKIR_GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
 
         ndk {
             abiFilters += listOf("armeabi-v7a", "arm64-v8a")
@@ -93,7 +95,12 @@ dependencies {
 
     // Coroutines untuk AuthMediaApiClient & ViewModel
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
-    
+
+    // Sign in with Google (AndroidX Credential Manager)
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+
     // Keamanan Penyimpanan Lokal
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
 
