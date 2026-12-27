@@ -8,7 +8,6 @@ import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
 import id.eparkir.rayns.BaseActivity
 import id.eparkir.rayns.auth.GoogleAuthHelper
-import id.eparkir.rayns.auth.WorkerApiAuth
 import id.eparkir.rayns.auth.WorkerApiConfig
 import id.eparkir.rayns.data.auth.AuthMediaApiClient
 import id.eparkir.rayns.data.auth.AuthSessionStore
@@ -30,8 +29,6 @@ class RegisterActivity : BaseActivity() {
         val sessionStore = AuthSessionStore(applicationContext)
         authClient = AuthMediaApiClient(
             baseUrl = WorkerApiConfig.BASE_URL,
-            appApiKey = WorkerApiAuth.appApiKey,
-            uploadApiKey = WorkerApiAuth.uploadApiKey,
             sessionStore = sessionStore
         )
 
