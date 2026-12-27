@@ -5,7 +5,6 @@ import android.os.Bundle
 import android.view.View
 import androidx.lifecycle.lifecycleScope
 import id.eparkir.rayns.BaseActivity
-import id.eparkir.rayns.auth.WorkerApiAuth
 import id.eparkir.rayns.auth.WorkerApiConfig
 import id.eparkir.rayns.data.auth.AuthMediaApiClient
 import id.eparkir.rayns.data.auth.AuthSessionStore
@@ -25,8 +24,6 @@ class ResetPasswordActivity : BaseActivity() {
         val sessionStore = AuthSessionStore(applicationContext)
         authClient = AuthMediaApiClient(
             baseUrl = WorkerApiConfig.BASE_URL,
-            appApiKey = WorkerApiAuth.appApiKey,
-            uploadApiKey = WorkerApiAuth.uploadApiKey,
             sessionStore = sessionStore
         )
 
