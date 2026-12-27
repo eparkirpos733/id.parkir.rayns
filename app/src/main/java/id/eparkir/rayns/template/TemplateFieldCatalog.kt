@@ -25,7 +25,6 @@ data class DefinisiFieldGlobal(
 object TemplateFieldCatalog {
 
     val allFields: List<DefinisiFieldGlobal> = listOf(
-        // Identitas & Legalitas
         DefinisiFieldGlobal("badan_hukum", KategoriFieldStruk.IDENTITAS, BlokStrukType.LEGAL, "PT. PARKIR NUSANTARA", "PARKING OPERATOR", true, false, "PT. Parkir Nusantara"),
         DefinisiFieldGlobal("npwpd", KategoriFieldStruk.IDENTITAS, BlokStrukType.LEGAL, "NPWPD / PBJT", "TAX ID / PBJT", false, true, "P.2.0981234.01.09"),
         DefinisiFieldGlobal("sk_perda", KategoriFieldStruk.IDENTITAS, BlokStrukType.LEGAL, "SK / Perda Retribusi", "PERDA / PERMIT", false, false, "Perda No. 1/2024"),
@@ -36,16 +35,12 @@ object TemplateFieldCatalog {
         DefinisiFieldGlobal("alamat", KategoriFieldStruk.IDENTITAS, BlokStrukType.TIKET, "Alamat Lokasi", "Address", true, false, "Jl. Daan Mogot No. 88, Jakarta Barat"),
         DefinisiFieldGlobal("call_center", KategoriFieldStruk.IDENTITAS, BlokStrukType.FOOTER, "Call Center / WA", "Call Center", false, false, "021-5550199"),
         DefinisiFieldGlobal("asuransi", KategoriFieldStruk.IDENTITAS, BlokStrukType.FOOTER, "Info Asuransi", "Insurance Info", false, false, "Karcis bukan bukti asuransi"),
-
-        // Media & Visual
         DefinisiFieldGlobal("logo_utama", KategoriFieldStruk.MEDIA, BlokStrukType.LOGO, "LOGO UTAMA", "MAIN LOGO", true, false, "[LOGO]"),
         DefinisiFieldGlobal("logo_pemda", KategoriFieldStruk.MEDIA, BlokStrukType.LOGO, "DISHUB / PEMDA", "AUTHORITY LOGO", false, false, "[DISHUB]"),
         DefinisiFieldGlobal("qr_code", KategoriFieldStruk.MEDIA, BlokStrukType.FOOTER, "SCAN VALIDASI", "QR VALIDATION", false, false, "QR-20261227-001"),
         DefinisiFieldGlobal("barcode_1d", KategoriFieldStruk.MEDIA, BlokStrukType.FOOTER, "BARCODE TIKET", "TICKET BARCODE", false, false, "8991234567890"),
         DefinisiFieldGlobal("cap_status", KategoriFieldStruk.MEDIA, BlokStrukType.FOOTER, "STATUS PEMBAYARAN", "PAYMENT STAMP", false, false, "LUNAS"),
         DefinisiFieldGlobal("bilingual_id_en", KategoriFieldStruk.MEDIA, BlokStrukType.TIKET, "ID / EN", "ID / EN", false, false, "ON"),
-
-        // Tiket, Kendaraan & Gate
         DefinisiFieldGlobal("no_nota", KategoriFieldStruk.TIKET_KENDARAAN, BlokStrukType.TIKET, "No. Nota / Tiket", "Ticket / Ref No", true, false, "ML-20261227-0418"),
         DefinisiFieldGlobal("ref_tiket_asal", KategoriFieldStruk.TIKET_KENDARAAN, BlokStrukType.TIKET, "Ref. Tiket Masuk", "Entry Ref", false, false, "TK-IN-082491"),
         DefinisiFieldGlobal("seri_struk", KategoriFieldStruk.TIKET_KENDARAAN, BlokStrukType.TIKET, "No. Seri Struk", "Serial No", false, false, "SER-00912"),
@@ -57,8 +52,6 @@ object TemplateFieldCatalog {
         DefinisiFieldGlobal("durasi", KategoriFieldStruk.TIKET_KENDARAAN, BlokStrukType.DURASI, "Durasi Parkir", "Duration", true, false, "3 Jam 5 Menit"),
         DefinisiFieldGlobal("operator", KategoriFieldStruk.TIKET_KENDARAAN, BlokStrukType.PETUGAS, "Kasir / Petugas", "Cashier", true, false, "Kasir 02"),
         DefinisiFieldGlobal("shift", KategoriFieldStruk.TIKET_KENDARAAN, BlokStrukType.PETUGAS, "Shift Kerja", "Shift", true, false, "Shift 1"),
-
-        // Modul Sektor Global
         DefinisiFieldGlobal("retail_no_struk", KategoriFieldStruk.SEKTOR, BlokStrukType.SEKTOR, "No. Struk Belanja", "Receipt No", false, false, "INV-882104"),
         DefinisiFieldGlobal("retail_potongan", KategoriFieldStruk.SEKTOR, BlokStrukType.SEKTOR, "Potongan Belanja", "Spend Discount", false, false, "Gratis 1 Jam"),
         DefinisiFieldGlobal("retail_voucher_poin", KategoriFieldStruk.SEKTOR, BlokStrukType.SEKTOR, "Voucher / Poin", "Voucher / Points", false, false, "STAMP-12"),
@@ -69,8 +62,6 @@ object TemplateFieldCatalog {
         DefinisiFieldGlobal("kampus_status", KategoriFieldStruk.SEKTOR, BlokStrukType.SEKTOR, "Status Civitas", "Campus Role", false, false, "Mahasiswa Aktif"),
         DefinisiFieldGlobal("wisata_zona", KategoriFieldStruk.SEKTOR, BlokStrukType.SEKTOR, "Zona / Lantai", "Zone / Floor", false, false, "Zona Bus Utara"),
         DefinisiFieldGlobal("wisata_event", KategoriFieldStruk.SEKTOR, BlokStrukType.SEKTOR, "Tiket Wisata / Event", "Event Pass", false, false, "Rombongan 45 Seat"),
-
-        // Tarif, Pajak & Pembayaran
         DefinisiFieldGlobal("tarif_dasar", KategoriFieldStruk.TARIF_BAYAR, BlokStrukType.TARIF, "Tarif Dasar", "Base Fee", true, false, "Rp 5.000"),
         DefinisiFieldGlobal("tarif_progresif", KategoriFieldStruk.TARIF_BAYAR, BlokStrukType.TARIF, "Progresif", "Progressive", true, false, "Rp 8.000"),
         DefinisiFieldGlobal("diskon", KategoriFieldStruk.TARIF_BAYAR, BlokStrukType.TARIF, "Diskon / Voucher", "Discount", false, false, "Rp 3.000"),
@@ -90,15 +81,10 @@ object TemplateFieldCatalog {
     private val byKeyMap: Map<String, DefinisiFieldGlobal> = allFields.associateBy { it.key }
 
     fun find(key: String): DefinisiFieldGlobal? = byKeyMap[key]
+    fun defaultSampleMap(): MutableMap<String, String> = allFields.associate { it.key to it.sampleValueDefault }.toMutableMap()
 
-    fun defaultSampleMap(): MutableMap<String, String> =
-        allFields.associate { it.key to it.sampleValueDefault }.toMutableMap()
-
-    fun sampleMapToJson(values: Map<String, String>): String {
-        val obj = JSONObject()
-        values.forEach { (k, v) -> obj.put(k, v) }
-        return obj.toString()
-    }
+    fun sampleMapToJson(values: Map<String, String>): String =
+        JSONObject().apply { values.forEach { (k, v) -> put(k, v) } }.toString()
 
     fun sampleMapFromJson(raw: String?): MutableMap<String, String> {
         val map = defaultSampleMap()
@@ -106,13 +92,9 @@ object TemplateFieldCatalog {
         return try {
             val obj = JSONObject(raw)
             obj.keys().forEach { key ->
-                if (byKeyMap.containsKey(key)) {
-                    map[key] = obj.optString(key, map[key].orEmpty())
-                }
+                if (byKeyMap.containsKey(key)) map[key] = obj.optString(key, map[key].orEmpty())
             }
             map
-        } catch (_: Exception) {
-            map
-        }
+        } catch (_: Exception) { map }
     }
 }
