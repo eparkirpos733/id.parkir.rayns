@@ -15,8 +15,7 @@ import id.eparkir.rayns.R
 
 class BlokStrukAdapter(
     private val items: MutableList<BlokStrukItem>,
-    private val onChanged: (List<BlokStrukItem>) -> Unit,
-    private val onStartDrag: ((RecyclerView.ViewHolder) -> Unit)? = null
+    private val onChanged: (List<BlokStrukItem>) -> Unit
 ) : RecyclerView.Adapter<BlokStrukAdapter.BlockViewHolder>() {
 
     inner class BlockViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
@@ -26,6 +25,7 @@ class BlokStrukAdapter(
         val tvLockedBadge: TextView = itemView.findViewById(R.id.tvLockedBadge)
         val swBlockEnabled: SwitchMaterial = itemView.findViewById(R.id.swBlockEnabled)
         var watcher: TextWatcher? = null
+        var isBinding: Boolean = false
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): BlockViewHolder {
@@ -40,6 +40,7 @@ class BlokStrukAdapter(
         val item = items[position]
         val isLocked = item.type.locked
 
+        holder.isBinding = true
         holder.tvBlockBadge.text = item.type.badge
         holder.tvLockedBadge.visibility = if (isLocked) View.VISIBLE else View.GONE
 
@@ -52,15 +53,15 @@ class BlokStrukAdapter(
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
             override fun afterTextChanged(s: Editable?) {
+                if (holder.isBinding) return
                 val idx = holder.bindingAdapterPosition
                 if (idx == RecyclerView.NO_POSITION || idx !in items.indices) return
                 val current = items[idx]
                 val nextLabel = s?.toString().orEmpty()
                 if (current.switchConfig.label == nextLabel) return
-                val updated = current.copy(
+                items[idx] = current.copy(
                     switchConfig = current.switchConfig.copy(label = nextLabel)
                 )
-                items[idx] = updated
                 onChanged(items.toList())
             }
         }
@@ -68,29 +69,23 @@ class BlokStrukAdapter(
         holder.etBlockLabel.addTextChangedListener(watcher)
 
         holder.swBlockEnabled.setOnCheckedChangeListener(null)
-        val effectiveEnabled = if (isLocked) true else item.switchConfig.enabled
-        holder.swBlockEnabled.isChecked = effectiveEnabled
+        holder.swBlockEnabled.isChecked = if (isLocked) true else item.switchConfig.enabled
         holder.swBlockEnabled.isEnabled = !isLocked
-        holder.itemView.alpha = if (effectiveEnabled) 1f else 0.65f
-
         holder.swBlockEnabled.setOnCheckedChangeListener { _, isChecked ->
+            if (holder.isBinding) return@setOnCheckedChangeListener
             val idx = holder.bindingAdapterPosition
             if (idx == RecyclerView.NO_POSITION || idx !in items.indices) return@setOnCheckedChangeListener
             val current = items[idx]
-            val finalEnabled = if (isLocked) true else isChecked
-            val updated = current.copy(
-                switchConfig = current.switchConfig.copy(enabled = finalEnabled)
+            val nextEnabled = if (isLocked) true else isChecked
+            if (current.switchConfig.enabled == nextEnabled) return@setOnCheckedChangeListener
+            items[idx] = current.copy(
+                switchConfig = current.switchConfig.copy(enabled = nextEnabled)
             )
-            items[idx] = updated
-            holder.itemView.alpha = if (finalEnabled) 1f else 0.65f
             onChanged(items.toList())
         }
 
-        holder.ivDragHandle.alpha = if (isLocked) 0.4f else 0.95f
-        holder.ivDragHandle.setOnLongClickListener {
-            onStartDrag?.invoke(holder)
-            true
-        }
+        holder.ivDragHandle.alpha = 0.9f
+        holder.isBinding = false
     }
 
     fun moveItem(fromPosition: Int, toPosition: Int) {
@@ -103,15 +98,15 @@ class BlokStrukAdapter(
     }
 
     fun replaceAll(newItems: List<BlokStrukItem>) {
-        val oldSnapshot = items.toList()
+        val oldList = items.toList()
         val diff = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
-            override fun getOldListSize(): Int = oldSnapshot.size
+            override fun getOldListSize(): Int = oldList.size
             override fun getNewListSize(): Int = newItems.size
             override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean =
-                oldSnapshot[oldItemPosition].type == newItems[newItemPosition].type
+                oldList[oldItemPosition].type == newItems[newItemPosition].type
 
             override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean =
-                oldSnapshot[oldItemPosition] == newItems[newItemPosition]
+                oldList[oldItemPosition] == newItems[newItemPosition]
         })
         items.clear()
         items.addAll(newItems)
