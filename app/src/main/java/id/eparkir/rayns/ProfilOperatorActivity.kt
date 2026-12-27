@@ -10,31 +10,35 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
-import id.eparkir.rayns.auth.AuthManager
+import androidx.lifecycle.lifecycleScope
 import id.eparkir.rayns.auth.WorkerApiAuth
 import id.eparkir.rayns.auth.WorkerApiConfig
+import id.eparkir.rayns.data.auth.AuthMediaApiClient
+import id.eparkir.rayns.data.auth.AuthSessionStore
+import id.eparkir.rayns.data.auth.AuthUser
 import id.eparkir.rayns.databinding.ActivityProfilOperatorBinding
 import id.eparkir.rayns.storage.FotoStorageClient
 import id.eparkir.rayns.storage.FotoType
-import org.json.JSONObject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
-import java.net.HttpURLConnection
-import java.net.URL
-import java.net.URLEncoder
 
 class ProfilOperatorActivity : BaseActivity() {
 
     companion object {
         private const val PREFS_OPERATOR = "eparkir_operator_prefs"
-        private const val PROFILE_PATH = "/api/profile"
     }
 
     private lateinit var binding: ActivityProfilOperatorBinding
-    private lateinit var authManager: AuthManager
+    private lateinit var sessionStore: AuthSessionStore
+    private lateinit var authClient: AuthMediaApiClient
     private var headerController: PosHeaderController? = null
 
+    private var uidAktif: String = ""
+    private var userIdAktif: Long = 0L
     private var usernameLama: String = ""
     private var nikLama: String = ""
     private var emailAkun: String = ""
@@ -61,7 +65,13 @@ class ProfilOperatorActivity : BaseActivity() {
         binding = ActivityProfilOperatorBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        authManager = AuthManager(this)
+        sessionStore = AuthSessionStore(applicationContext)
+        authClient = AuthMediaApiClient(
+            baseUrl = WorkerApiConfig.BASE_URL,
+            appApiKey = WorkerApiAuth.appApiKey,
+            uploadApiKey = WorkerApiAuth.uploadApiKey,
+            sessionStore = sessionStore
+        )
 
         headerController = PosHeaderController(binding.layoutHeaderPos.root).apply {
             bind(
@@ -75,20 +85,22 @@ class ProfilOperatorActivity : BaseActivity() {
 
         setupContentInsets()
 
+        val sesiUser = sessionStore.getUser()
+        uidAktif = sesiUser?.uid.orEmpty().trim()
+        userIdAktif = sesiUser?.id ?: 0L
+
         emailAkun = intent.getStringExtra("EMAIL_AKUN")
             ?.trim()
             ?.takeIf { it.isNotBlank() }
-            ?: authManager.emailAktif()
-            ?: "operator@eparkir.id"
+            ?: sesiUser?.email.orEmpty().ifBlank { "operator@eparkir.id" }
 
-        val uidAwal = authManager.uidAktif().trim()
         val prefs = getSharedPreferences(PREFS_OPERATOR, MODE_PRIVATE)
 
         val namaAwal = intent.getStringExtra("NAMA_OPERATOR")
             ?.trim()
             .orEmpty()
-            .ifBlank { if (uidAwal.isNotBlank()) prefs.getString("nama_$uidAwal", "").orEmpty().trim() else "" }
-            .ifBlank { authManager.fullNameAktif().trim() }
+            .ifBlank { if (uidAktif.isNotBlank()) prefs.getString("nama_$uidAktif", "").orEmpty().trim() else "" }
+            .ifBlank { sesiUser?.fullName.orEmpty().trim() }
         if (namaAwal.isNotBlank()) {
             binding.etProfilNama.setText(namaAwal)
         }
@@ -96,12 +108,12 @@ class ProfilOperatorActivity : BaseActivity() {
         val telpAwal = intent.getStringExtra("NO_TELEPON")
             ?.trim()
             .orEmpty()
-            .ifBlank { authManager.phoneAktif().trim() }
+            .ifBlank { sesiUser?.phone.orEmpty().trim() }
         if (telpAwal.isNotBlank()) {
             binding.etProfilTelepon.setText(telpAwal)
         }
 
-        val usernameAwal = authManager.usernameAktif().trim()
+        val usernameAwal = sesiUser?.username.orEmpty().trim()
         if (usernameAwal.isNotBlank()) {
             binding.etProfilUsername.setText(usernameAwal)
             usernameLama = usernameAwal.lowercase()
@@ -110,7 +122,7 @@ class ProfilOperatorActivity : BaseActivity() {
         nikLama = intent.getStringExtra("NIK_OPERATOR")
             ?.trim()
             .orEmpty()
-            .ifBlank { authManager.nikAktif().trim() }
+            .ifBlank { sesiUser?.nik.orEmpty().trim() }
 
         binding.tvProfilEmailInfo.text = emailAkun
         binding.tvProfilNikInfo.text = if (nikLama.isNotBlank()) "NIK: $nikLama" else "NIK: -"
@@ -118,14 +130,15 @@ class ProfilOperatorActivity : BaseActivity() {
         val fotoIntent = intent.getStringExtra("FOTO_PROFIL_PATH").orEmpty().trim()
         fotoUrlAktif = intent.getStringExtra("FOTO_PROFIL_URL").orEmpty().trim()
 
-        val fotoPref = if (uidAwal.isNotBlank()) prefs.getString("foto_profil_$uidAwal", "").orEmpty().trim() else ""
-        if (fotoUrlAktif.isBlank() && uidAwal.isNotBlank()) {
-            fotoUrlAktif = prefs.getString("foto_profil_url_$uidAwal", "").orEmpty().trim()
+        val fotoPref = if (uidAktif.isNotBlank()) prefs.getString("foto_profil_$uidAktif", "").orEmpty().trim() else ""
+        if (fotoUrlAktif.isBlank()) {
+            fotoUrlAktif = sesiUser?.fotoProfilUrl.orEmpty().trim()
+                .ifBlank { if (uidAktif.isNotBlank()) prefs.getString("foto_profil_url_$uidAktif", "").orEmpty().trim() else "" }
         }
         fotoUrlAwalServer = fotoUrlAktif
 
-        if (nikLama.isBlank() && uidAwal.isNotBlank()) {
-            nikLama = prefs.getString("nik_$uidAwal", "").orEmpty().trim()
+        if (nikLama.isBlank() && uidAktif.isNotBlank()) {
+            nikLama = prefs.getString("nik_$uidAktif", "").orEmpty().trim()
             if (nikLama.isNotBlank()) {
                 binding.tvProfilNikInfo.text = "NIK: $nikLama"
             }
@@ -167,6 +180,7 @@ class ProfilOperatorActivity : BaseActivity() {
         binding.btnSimpanProfil.isEnabled = !sibuk
         binding.btnPilihFotoProfil.isEnabled = !sibuk
         binding.btnHapusFotoProfil.isEnabled = !sibuk
+        binding.progressProfil.visibility = if (sibuk) android.view.View.VISIBLE else android.view.View.GONE
     }
 
     private fun simpanPrefsProfil(
@@ -187,6 +201,28 @@ class ProfilOperatorActivity : BaseActivity() {
         editor.apply()
     }
 
+    private fun sinkronkanSessionStore(
+        nama: String,
+        telepon: String,
+        username: String,
+        nik: String,
+        fotoUrl: String
+    ) {
+        val token = sessionStore.getToken()
+        if (token.isBlank()) return
+        val updatedUser = AuthUser(
+            id = userIdAktif,
+            uid = uidAktif,
+            email = emailAkun,
+            username = username,
+            fullName = nama,
+            phone = telepon,
+            nik = nik,
+            fotoProfilUrl = fotoUrl
+        )
+        sessionStore.saveSession(token, sessionStore.getExpiresAt(), updatedUser)
+    }
+
     private fun setupTombolFoto() {
         binding.btnPilihFotoProfil.setOnClickListener {
             if (isUploadingFoto || isSavingProfil) return@setOnClickListener
@@ -199,12 +235,10 @@ class ProfilOperatorActivity : BaseActivity() {
                 val fileLama = File(fotoPathAktif)
                 if (fileLama.exists()) fileLama.delete()
             }
-            val uid = authManager.uidAktif().trim()
             fotoPathAktif = ""
             fotoUrlAktif = ""
-            if (uid.isNotBlank()) {
-                // Simpan path kosong lokal, tetapi biarkan url awal di prefs sampai Simpan ditekan
-                simpanPrefsProfil(uid, "", fotoUrlAwalServer, nikLama)
+            if (uidAktif.isNotBlank()) {
+                simpanPrefsProfil(uidAktif, "", fotoUrlAwalServer, nikLama)
             }
             tampilkanFotoDefault()
             binding.tvStatusProfil.text = "Status: Foto profil dihapus (klik Simpan untuk memperbarui)"
@@ -212,112 +246,96 @@ class ProfilOperatorActivity : BaseActivity() {
     }
 
     private fun simpanGambarKeInternalDanUpload(uri: Uri) {
-        try {
-            val uid = authManager.uidAktif().trim().ifBlank { "default_operator" }
-            val dirFoto = File(filesDir, "operator_photos").apply {
-                if (!exists()) mkdirs()
-            }
-            val fileTujuan = File(dirFoto, "profil_$uid.jpg")
-
-            val inputStream = contentResolver.openInputStream(uri)
-            if (inputStream == null) {
-                binding.tvStatusProfil.text = "Status: Tidak dapat membaca file gambar yang dipilih"
-                return
-            }
-
-            inputStream.use { input ->
-                FileOutputStream(fileTujuan).use { output ->
-                    input.copyTo(output)
-                }
-            }
-
-            val bitmapTerbaca = decodeScaledBitmap(fileTujuan.absolutePath, 400, 400)
-            if (bitmapTerbaca == null) {
-                fileTujuan.delete()
-                binding.tvStatusProfil.text = "Status: Format gambar tidak didukung atau rusak"
-                return
-            }
-
-            val bytesUpload = ByteArrayOutputStream().use { out ->
-                bitmapTerbaca.compress(Bitmap.CompressFormat.JPEG, 85, out)
-                out.toByteArray()
-            }
-            FileOutputStream(fileTujuan).use { out ->
-                out.write(bytesUpload)
-            }
-
-            fotoPathAktif = fileTujuan.absolutePath
-            val uidAsli = authManager.uidAktif().trim()
-            if (uidAsli.isNotBlank()) {
-                simpanPrefsProfil(uidAsli, fotoPathAktif, fotoUrlAktif, nikLama)
-            }
-
-            binding.ivFotoProfil.clearColorFilter()
-            binding.ivFotoProfil.setImageBitmap(bitmapTerbaca)
+        val uidKey = uidAktif.ifBlank { "default_operator" }
+        lifecycleScope.launch {
             isUploadingFoto = true
             perbaruiStatusTombol()
-            binding.tvStatusProfil.text = "Status: Mengunggah foto profil..."
+            binding.tvStatusProfil.text = "Status: Memproses & mengunggah foto profil..."
 
-            val baseName = "profil_${uid.replace(Regex("[^A-Za-z0-9_-]"), "_")}"
-            Thread {
-                val hasil = FotoStorageClient.uploadBytes(
+            val prep = withContext(Dispatchers.IO) {
+                runCatching {
+                    val dirFoto = File(filesDir, "operator_photos").apply { if (!exists()) mkdirs() }
+                    val fileTujuan = File(dirFoto, "profil_$uidKey.jpg")
+                    contentResolver.openInputStream(uri)?.use { input ->
+                        FileOutputStream(fileTujuan).use { output -> input.copyTo(output) }
+                    } ?: return@runCatching null
+
+                    val bitmapTerbaca = decodeScaledBitmap(fileTujuan.absolutePath, 400, 400) ?: run {
+                        fileTujuan.delete()
+                        return@runCatching null
+                    }
+                    val bytesUpload = ByteArrayOutputStream().use { out ->
+                        bitmapTerbaca.compress(Bitmap.CompressFormat.JPEG, 85, out)
+                        out.toByteArray()
+                    }
+                    FileOutputStream(fileTujuan).use { it.write(bytesUpload) }
+                    Triple(fileTujuan.absolutePath, bitmapTerbaca, bytesUpload)
+                }.getOrNull()
+            }
+
+            if (isFinishing || isDestroyed) return@launch
+            if (prep == null) {
+                isUploadingFoto = false
+                perbaruiStatusTombol()
+                binding.tvStatusProfil.text = "Status: Format gambar tidak didukung atau gagal dibaca"
+                return@launch
+            }
+
+            val (pathLokal, bitmapTerbaca, bytesUpload) = prep
+            fotoPathAktif = pathLokal
+            if (uidAktif.isNotBlank()) simpanPrefsProfil(uidAktif, fotoPathAktif, fotoUrlAktif, nikLama)
+            binding.ivFotoProfil.clearColorFilter()
+            binding.ivFotoProfil.setImageBitmap(bitmapTerbaca)
+
+            val baseName = "profil_${uidKey.replace(Regex("[^A-Za-z0-9_-]"), "_")}"
+            val hasil = withContext(Dispatchers.IO) {
+                FotoStorageClient.uploadBytes(
                     bytes = bytesUpload,
                     type = FotoType.PROFIL,
                     fileName = "$baseName.jpg",
                     mimeType = "image/jpeg",
                     baseName = baseName
                 )
-                runOnUiThread {
-                    isUploadingFoto = false
-                    if (isFinishing || isDestroyed) return@runOnUiThread
-                    perbaruiStatusTombol()
-                    if (hasil.ok && hasil.url.isNotBlank()) {
-                        fotoUrlAktif = hasil.url.trim()
-                        if (uidAsli.isNotBlank()) {
-                            simpanPrefsProfil(uidAsli, fotoPathAktif, fotoUrlAktif, nikLama)
-                        }
-                        binding.tvStatusProfil.text = "Status: Foto profil terunggah. Klik Simpan Perubahan Profil."
-                    } else {
-                        binding.tvStatusProfil.text = "Status: Upload gagal (${hasil.error.ifBlank { "error" }}). Foto lokal tetap tersimpan."
-                    }
-                }
-            }.start()
-        } catch (e: Exception) {
+            }
+
+            if (isFinishing || isDestroyed) return@launch
             isUploadingFoto = false
             perbaruiStatusTombol()
-            binding.tvStatusProfil.text = "Status: Gagal memuat foto (${e.localizedMessage ?: "error"})"
+
+            if (hasil.ok && hasil.url.isNotBlank()) {
+                fotoUrlAktif = hasil.url.trim()
+                if (uidAktif.isNotBlank()) simpanPrefsProfil(uidAktif, fotoPathAktif, fotoUrlAktif, nikLama)
+                binding.tvStatusProfil.text = "Status: Foto profil terunggah. Klik Simpan Perubahan Profil."
+            } else {
+                binding.tvStatusProfil.text = "Status: Upload gagal (${hasil.error.ifBlank { "error" }}). Foto lokal tetap tersimpan."
+            }
         }
     }
 
     private fun muatFotoProfilDariUrl(url: String) {
         val bersih = url.trim()
         if (bersih.isBlank()) return
-        val uid = authManager.uidAktif().trim().ifBlank { "default_operator" }
-        val fileCache = File(File(filesDir, "operator_photos"), "profil_$uid.jpg").apply {
+        val uidKey = uidAktif.ifBlank { "default_operator" }
+        val fileCache = File(File(filesDir, "operator_photos"), "profil_$uidKey.jpg").apply {
             parentFile?.mkdirs()
         }
-        Thread {
-            val ok = FotoStorageClient.downloadKeFile(bersih, fileCache)
-            runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
-                if (ok && fileCache.exists() && fileCache.length() > 0L) {
-                    fotoPathAktif = fileCache.absolutePath
-                    val uidAsli = authManager.uidAktif().trim()
-                    if (uidAsli.isNotBlank()) {
-                        simpanPrefsProfil(uidAsli, fotoPathAktif, bersih, nikLama)
-                    }
-                    tampilkanFotoDariPath(fotoPathAktif)
-                } else {
-                    tampilkanFotoDefault()
-                }
+        lifecycleScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                FotoStorageClient.downloadKeFile(bersih, fileCache)
             }
-        }.start()
+            if (isFinishing || isDestroyed) return@launch
+            if (ok && fileCache.exists() && fileCache.length() > 0L) {
+                fotoPathAktif = fileCache.absolutePath
+                if (uidAktif.isNotBlank()) simpanPrefsProfil(uidAktif, fotoPathAktif, bersih, nikLama)
+                tampilkanFotoDariPath(fotoPathAktif)
+            } else {
+                tampilkanFotoDefault()
+            }
+        }
     }
 
     private fun decodeScaledBitmap(path: String, reqWidth: Int, reqHeight: Int): Bitmap? {
-        val options = BitmapFactory.Options().apply {
-            inJustDecodeBounds = true
-        }
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(path, options)
         if (options.outWidth <= 0 || options.outHeight <= 0) return null
 
@@ -325,11 +343,7 @@ class ProfilOperatorActivity : BaseActivity() {
         while (options.outHeight / inSampleSize > reqHeight || options.outWidth / inSampleSize > reqWidth) {
             inSampleSize *= 2
         }
-
-        val decodeOptions = BitmapFactory.Options().apply {
-            this.inSampleSize = inSampleSize
-        }
-        return BitmapFactory.decodeFile(path, decodeOptions)
+        return BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { this.inSampleSize = inSampleSize })
     }
 
     private fun tampilkanFotoDariPath(path: String) {
@@ -350,110 +364,44 @@ class ProfilOperatorActivity : BaseActivity() {
     }
 
     private fun muatDataOperatorDariD1() {
-        val uid = authManager.uidAktif().trim()
-        val emailParam = emailAkun.trim()
-        if (uid.isBlank() && emailParam.isBlank()) return
-
+        if (uidAktif.isBlank() && emailAkun.isBlank()) return
         binding.tvStatusProfil.text = "Status: Memuat data profil dari D1..."
-        Thread {
-            val hasil = runCatching {
-                val query = buildString {
-                    append(WorkerApiConfig.endpoint(PROFILE_PATH))
-                    val params = mutableListOf<String>()
-                    if (uid.isNotBlank()) params.add("uid=${URLEncoder.encode(uid, "UTF-8")}")
-                    if (emailParam.isNotBlank()) params.add("email=${URLEncoder.encode(emailParam, "UTF-8")}")
-                    if (params.isNotEmpty()) append("?" + params.joinToString("&"))
-                }
-                val conn = (URL(query).openConnection() as HttpURLConnection).apply {
-                    requestMethod = "GET"
-                    connectTimeout = 12_000
-                    readTimeout = 15_000
-                    WorkerApiAuth.applyHeaders(this, includeJsonContentType = false, source = "android_profile_get")
-                    val token = authManager.tokenAktif().trim()
-                    if (token.isNotBlank()) {
-                        setRequestProperty("X-Session-Token", token)
-                    }
-                }
-                val code = conn.responseCode
-                val body = if (code in 200..299) {
-                    conn.inputStream.bufferedReader().use { it.readText() }
-                } else {
-                    conn.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
-                }
-                conn.disconnect()
-                Pair(code, body)
-            }
 
-            runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
-                val (code, body) = hasil.getOrElse {
-                    binding.tvStatusProfil.text = "Status: Gagal memuat profil D1 (${it.localizedMessage ?: "error"})"
-                    return@runOnUiThread
-                }
-                if (code !in 200..299 || body.isBlank()) {
-                    binding.tvStatusProfil.text = "Status: Data profil siap diedit"
-                    return@runOnUiThread
-                }
+        lifecycleScope.launch {
+            val res = authClient.getProfile(uid = uidAktif, email = emailAkun)
+            if (isFinishing || isDestroyed) return@launch
 
-                val root = runCatching { JSONObject(body) }.getOrNull()
-                val userObj = root?.optJSONObject("user")
-                    ?: root?.optJSONObject("data")
-                    ?: root?.optJSONObject("profile")
-                    ?: root
-
-                if (userObj == null) {
-                    binding.tvStatusProfil.text = "Status: Data profil siap diedit"
-                    return@runOnUiThread
-                }
-
-                val namaDb = userObj.optString("full_name")
-                    .ifBlank { userObj.optString("fullName") }
-                    .ifBlank { userObj.optString("nama") }
-                    .trim()
-                val telpDb = userObj.optString("phone")
-                    .ifBlank { userObj.optString("no_telepon") }
-                    .ifBlank { userObj.optString("noTelepon") }
-                    .trim()
-                val nikDb = userObj.optString("nik", "").trim()
-                val usernameDb = userObj.optString("username", "").trim()
-                val emailDb = userObj.optString("email", emailAkun).trim().ifBlank { emailAkun }
-                val fotoUrlDb = userObj.optString("foto_profil_url")
-                    .ifBlank { userObj.optString("fotoProfilUrl") }
-                    .trim()
-
-                emailAkun = emailDb
-                if (nikDb.isNotBlank()) nikLama = nikDb
-                if (usernameDb.isNotBlank()) usernameLama = usernameDb.lowercase()
-
-                if (namaDb.isNotBlank()) binding.etProfilNama.setText(namaDb)
-                if (telpDb.isNotBlank()) binding.etProfilTelepon.setText(telpDb)
-                if (usernameDb.isNotBlank()) binding.etProfilUsername.setText(usernameDb)
-
-                if (namaDb.isNotBlank() || telpDb.isNotBlank() || usernameDb.isNotBlank() || nikDb.isNotBlank()) {
-                    authManager.simpanProfilLokal(
-                        fullName = namaDb.ifBlank { authManager.fullNameAktif() },
-                        phone = telpDb.ifBlank { authManager.phoneAktif() },
-                        username = usernameDb.ifBlank { authManager.usernameAktif() },
-                        nik = nikLama
-                    )
-                }
-
-                binding.tvProfilEmailInfo.text = emailDb
-                binding.tvProfilNikInfo.text = if (nikLama.isNotBlank()) "NIK: $nikLama" else "NIK: -"
-
-                if (fotoUrlDb.isNotBlank()) {
-                    fotoUrlAktif = fotoUrlDb
-                    fotoUrlAwalServer = fotoUrlDb
-                    if (uid.isNotBlank()) {
-                        simpanPrefsProfil(uid, fotoPathAktif, fotoUrlAktif, nikLama, nama = namaDb, email = emailDb)
-                    }
-                    if (fotoPathAktif.isBlank()) {
-                        muatFotoProfilDariUrl(fotoUrlAktif)
-                    }
-                }
+            val user = res.user
+            if (!res.ok || user == null) {
                 binding.tvStatusProfil.text = "Status: Data profil siap diedit"
+                return@launch
             }
-        }.start()
+
+            if (user.uid.isNotBlank()) uidAktif = user.uid
+            if (user.id > 0L) userIdAktif = user.id
+            if (user.email.isNotBlank()) emailAkun = user.email.trim()
+            if (user.nik.isNotBlank()) nikLama = user.nik.trim()
+            if (user.username.isNotBlank()) usernameLama = user.username.trim().lowercase()
+
+            if (user.fullName.isNotBlank()) binding.etProfilNama.setText(user.fullName)
+            if (user.phone.isNotBlank()) binding.etProfilTelepon.setText(user.phone)
+            if (user.username.isNotBlank()) binding.etProfilUsername.setText(user.username)
+
+            binding.tvProfilEmailInfo.text = emailAkun
+            binding.tvProfilNikInfo.text = if (nikLama.isNotBlank()) "NIK: $nikLama" else "NIK: -"
+
+            if (user.fotoProfilUrl.isNotBlank()) {
+                fotoUrlAktif = user.fotoProfilUrl.trim()
+                fotoUrlAwalServer = fotoUrlAktif
+                if (uidAktif.isNotBlank()) {
+                    simpanPrefsProfil(uidAktif, fotoPathAktif, fotoUrlAktif, nikLama, nama = user.fullName, email = emailAkun)
+                }
+                if (fotoPathAktif.isBlank()) {
+                    muatFotoProfilDariUrl(fotoUrlAktif)
+                }
+            }
+            binding.tvStatusProfil.text = "Status: Data profil siap diedit"
+        }
     }
 
     private fun setupTombolSimpan() {
@@ -473,100 +421,63 @@ class ProfilOperatorActivity : BaseActivity() {
                 return@setOnClickListener
             }
 
-            val uid = authManager.uidAktif().trim()
-            val nikFinal = nikLama.ifBlank { authManager.nikAktif().trim() }
-            if (nikFinal.isNotBlank()) {
-                nikLama = nikFinal
-            }
-
             isSavingProfil = true
             perbaruiStatusTombol()
             binding.tvStatusProfil.text = "Status: Menyimpan perubahan profil ke D1..."
 
-            val payload = JSONObject().apply {
-                if (uid.isNotBlank()) put("uid", uid)
-                put("email", emailAkun)
-                put("full_name", namaBaru)
-                put("phone", teleponBaru)
-                put("username", usernameBaru)
-                if (nikFinal.isNotBlank()) put("nik", nikFinal)
-                put("foto_profil_url", fotoUrlAktif)
-            }
+            lifecycleScope.launch {
+                val res = authClient.updateProfile(
+                    uid = uidAktif,
+                    email = emailAkun,
+                    fullName = namaBaru,
+                    phone = teleponBaru,
+                    username = usernameBaru,
+                    nik = nikLama,
+                    fotoProfilUrl = fotoUrlAktif
+                )
+                if (isFinishing || isDestroyed) return@launch
 
-            Thread {
-                val hasil = runCatching {
-                    val conn = (URL(WorkerApiConfig.endpoint(PROFILE_PATH)).openConnection() as HttpURLConnection).apply {
-                        requestMethod = "POST"
-                        connectTimeout = 15_000
-                        readTimeout = 20_000
-                        doOutput = true
-                        WorkerApiAuth.applyHeaders(this, includeJsonContentType = true, source = "android_profile_save")
-                        val token = authManager.tokenAktif().trim()
-                        if (token.isNotBlank()) {
-                            setRequestProperty("X-Session-Token", token)
-                        }
-                    }
-                    conn.outputStream.use { out ->
-                        out.write(payload.toString().toByteArray(Charsets.UTF_8))
-                    }
-                    val code = conn.responseCode
-                    val body = if (code in 200..299) {
-                        conn.inputStream.bufferedReader().use { it.readText() }
-                    } else {
-                        conn.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
-                    }
-                    conn.disconnect()
-                    val json = runCatching { JSONObject(body) }.getOrNull()
-                    val ok = code in 200..299 && (json?.optBoolean("ok", true) ?: true)
-                    val errMsg = json?.optString("error", "").orEmpty().ifBlank { "HTTP $code" }
-                    Triple(ok, errMsg, body)
+                isSavingProfil = false
+                perbaruiStatusTombol()
+
+                if (!res.ok) {
+                    val err = res.error.ifBlank { "Gagal menyimpan" }
+                    binding.tvStatusProfil.text = "Status: Gagal menyimpan ke D1 ($err)"
+                    return@launch
                 }
 
-                runOnUiThread {
-                    isSavingProfil = false
-                    if (isFinishing || isDestroyed) return@runOnUiThread
-                    perbaruiStatusTombol()
-
-                    val (ok, errMsg, _) = hasil.getOrElse {
-                        Triple(false, it.localizedMessage ?: "error", "")
-                    }
-                    if (!ok) {
-                        binding.tvStatusProfil.text = "Status: Gagal menyimpan ke D1 ($errMsg)"
-                        return@runOnUiThread
-                    }
-
-                    fotoUrlAwalServer = fotoUrlAktif
-                    usernameLama = usernameBaru
-                    authManager.simpanProfilLokal(
-                        fullName = namaBaru,
-                        phone = teleponBaru,
-                        username = usernameBaru,
-                        nik = nikFinal
+                fotoUrlAwalServer = fotoUrlAktif
+                usernameLama = usernameBaru
+                sinkronkanSessionStore(
+                    nama = namaBaru,
+                    telepon = teleponBaru,
+                    username = usernameBaru,
+                    nik = nikLama,
+                    fotoUrl = fotoUrlAktif
+                )
+                if (uidAktif.isNotBlank()) {
+                    simpanPrefsProfil(
+                        uid = uidAktif,
+                        path = fotoPathAktif,
+                        url = fotoUrlAktif,
+                        nik = nikLama,
+                        nama = namaBaru,
+                        email = emailAkun
                     )
-                    if (uid.isNotBlank()) {
-                        simpanPrefsProfil(
-                            uid = uid,
-                            path = fotoPathAktif,
-                            url = fotoUrlAktif,
-                            nik = nikFinal,
-                            nama = namaBaru,
-                            email = emailAkun
-                        )
-                    }
-                    binding.tvProfilNikInfo.text = if (nikFinal.isNotBlank()) "NIK: $nikFinal" else "NIK: -"
-                    binding.tvStatusProfil.text = "Status: Profil berhasil diperbarui"
-
-                    val hasilIntent = Intent().apply {
-                        putExtra("NAMA_OPERATOR", namaBaru)
-                        putExtra("NO_TELEPON", teleponBaru)
-                        putExtra("EMAIL_AKUN", emailAkun)
-                        putExtra("NIK_OPERATOR", nikFinal)
-                        putExtra("FOTO_PROFIL_PATH", fotoPathAktif)
-                        putExtra("FOTO_PROFIL_URL", fotoUrlAktif)
-                    }
-                    setResult(Activity.RESULT_OK, hasilIntent)
                 }
-            }.start()
+                binding.tvProfilNikInfo.text = if (nikLama.isNotBlank()) "NIK: $nikLama" else "NIK: -"
+                binding.tvStatusProfil.text = "Status: Profil berhasil diperbarui"
+
+                val hasilIntent = Intent().apply {
+                    putExtra("NAMA_OPERATOR", namaBaru)
+                    putExtra("NO_TELEPON", teleponBaru)
+                    putExtra("EMAIL_AKUN", emailAkun)
+                    putExtra("NIK_OPERATOR", nikLama)
+                    putExtra("FOTO_PROFIL_PATH", fotoPathAktif)
+                    putExtra("FOTO_PROFIL_URL", fotoUrlAktif)
+                }
+                setResult(Activity.RESULT_OK, hasilIntent)
+            }
         }
     }
 }
