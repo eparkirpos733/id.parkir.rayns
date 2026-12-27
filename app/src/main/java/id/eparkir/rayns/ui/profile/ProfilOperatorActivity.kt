@@ -1,4 +1,4 @@
-package id.eparkir.rayns
+package id.eparkir.rayns.ui.profile
 
 import android.app.Activity
 import android.content.Intent
@@ -6,11 +6,15 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
+import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
+import id.eparkir.rayns.BaseActivity
+import id.eparkir.rayns.LoginActivity
+import id.eparkir.rayns.PosHeaderController
 import id.eparkir.rayns.auth.WorkerApiAuth
 import id.eparkir.rayns.auth.WorkerApiConfig
 import id.eparkir.rayns.data.auth.AuthMediaApiClient
@@ -44,7 +48,8 @@ class ProfilOperatorActivity : BaseActivity() {
     private var emailAkun: String = ""
     private var fotoPathAktif: String = ""
     private var fotoUrlAktif: String = ""
-    private var fotoUrlAwalServer: String = ""
+    private var fotoDihapusEksplisit: Boolean = false
+    private var userSudahMengedit: Boolean = false
     private var isUploadingFoto: Boolean = false
     private var isSavingProfil: Boolean = false
 
@@ -72,6 +77,15 @@ class ProfilOperatorActivity : BaseActivity() {
             uploadApiKey = WorkerApiAuth.uploadApiKey,
             sessionStore = sessionStore
         )
+
+        if (!sessionStore.isLoggedIn()) {
+            startActivity(Intent(this, LoginActivity::class.java).apply {
+                putExtra("FORCE_LOGIN", true)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            })
+            finish()
+            return
+        }
 
         headerController = PosHeaderController(binding.layoutHeaderPos.root).apply {
             bind(
@@ -101,17 +115,13 @@ class ProfilOperatorActivity : BaseActivity() {
             .orEmpty()
             .ifBlank { if (uidAktif.isNotBlank()) prefs.getString("nama_$uidAktif", "").orEmpty().trim() else "" }
             .ifBlank { sesiUser?.fullName.orEmpty().trim() }
-        if (namaAwal.isNotBlank()) {
-            binding.etProfilNama.setText(namaAwal)
-        }
+        if (namaAwal.isNotBlank()) binding.etProfilNama.setText(namaAwal)
 
         val telpAwal = intent.getStringExtra("NO_TELEPON")
             ?.trim()
             .orEmpty()
             .ifBlank { sesiUser?.phone.orEmpty().trim() }
-        if (telpAwal.isNotBlank()) {
-            binding.etProfilTelepon.setText(telpAwal)
-        }
+        if (telpAwal.isNotBlank()) binding.etProfilTelepon.setText(telpAwal)
 
         val usernameAwal = sesiUser?.username.orEmpty().trim()
         if (usernameAwal.isNotBlank()) {
@@ -123,26 +133,16 @@ class ProfilOperatorActivity : BaseActivity() {
             ?.trim()
             .orEmpty()
             .ifBlank { sesiUser?.nik.orEmpty().trim() }
+            .ifBlank { if (uidAktif.isNotBlank()) prefs.getString("nik_$uidAktif", "").orEmpty().trim() else "" }
 
         binding.tvProfilEmailInfo.text = emailAkun
         binding.tvProfilNikInfo.text = if (nikLama.isNotBlank()) "NIK: $nikLama" else "NIK: -"
 
         val fotoIntent = intent.getStringExtra("FOTO_PROFIL_PATH").orEmpty().trim()
-        fotoUrlAktif = intent.getStringExtra("FOTO_PROFIL_URL").orEmpty().trim()
-
         val fotoPref = if (uidAktif.isNotBlank()) prefs.getString("foto_profil_$uidAktif", "").orEmpty().trim() else ""
-        if (fotoUrlAktif.isBlank()) {
-            fotoUrlAktif = sesiUser?.fotoProfilUrl.orEmpty().trim()
-                .ifBlank { if (uidAktif.isNotBlank()) prefs.getString("foto_profil_url_$uidAktif", "").orEmpty().trim() else "" }
-        }
-        fotoUrlAwalServer = fotoUrlAktif
-
-        if (nikLama.isBlank() && uidAktif.isNotBlank()) {
-            nikLama = prefs.getString("nik_$uidAktif", "").orEmpty().trim()
-            if (nikLama.isNotBlank()) {
-                binding.tvProfilNikInfo.text = "NIK: $nikLama"
-            }
-        }
+        fotoUrlAktif = intent.getStringExtra("FOTO_PROFIL_URL").orEmpty().trim()
+            .ifBlank { sesiUser?.fotoProfilUrl.orEmpty().trim() }
+            .ifBlank { if (uidAktif.isNotBlank()) prefs.getString("foto_profil_url_$uidAktif", "").orEmpty().trim() else "" }
 
         fotoPathAktif = when {
             fotoIntent.isNotBlank() && File(fotoIntent).exists() -> fotoIntent
@@ -180,16 +180,16 @@ class ProfilOperatorActivity : BaseActivity() {
         binding.btnSimpanProfil.isEnabled = !sibuk
         binding.btnPilihFotoProfil.isEnabled = !sibuk
         binding.btnHapusFotoProfil.isEnabled = !sibuk
-        binding.progressProfil.visibility = if (sibuk) android.view.View.VISIBLE else android.view.View.GONE
+        binding.progressProfil.visibility = if (sibuk) View.VISIBLE else View.GONE
     }
 
     private fun simpanPrefsProfil(
         uid: String,
         path: String,
-        url: String = fotoUrlAktif,
-        nik: String = nikLama,
-        nama: String = binding.etProfilNama.text?.toString()?.trim().orEmpty(),
-        email: String = emailAkun
+        url: String,
+        nik: String,
+        nama: String,
+        email: String
     ) {
         if (uid.isBlank()) return
         val editor = getSharedPreferences(PREFS_OPERATOR, MODE_PRIVATE).edit()
@@ -210,14 +210,16 @@ class ProfilOperatorActivity : BaseActivity() {
     ) {
         val token = sessionStore.getToken()
         if (token.isBlank()) return
+        val current = sessionStore.getUser()
         val updatedUser = AuthUser(
-            id = userIdAktif,
-            uid = uidAktif,
+            id = if (userIdAktif > 0L) userIdAktif else (current?.id ?: 0L),
+            uid = uidAktif.ifBlank { current?.uid.orEmpty() },
             email = emailAkun,
             username = username,
             fullName = nama,
             phone = telepon,
             nik = nik,
+            role = current?.role.orEmpty().ifBlank { "operator" },
             fotoProfilUrl = fotoUrl
         )
         sessionStore.saveSession(token, sessionStore.getExpiresAt(), updatedUser)
@@ -237,11 +239,10 @@ class ProfilOperatorActivity : BaseActivity() {
             }
             fotoPathAktif = ""
             fotoUrlAktif = ""
-            if (uidAktif.isNotBlank()) {
-                simpanPrefsProfil(uidAktif, "", fotoUrlAwalServer, nikLama)
-            }
+            fotoDihapusEksplisit = true
+            userSudahMengedit = true
             tampilkanFotoDefault()
-            binding.tvStatusProfil.text = "Status: Foto profil dihapus (klik Simpan untuk memperbarui)"
+            binding.tvStatusProfil.text = "Status: Foto profil ditandai hapus (klik Simpan untuk memperbarui)"
         }
     }
 
@@ -249,6 +250,8 @@ class ProfilOperatorActivity : BaseActivity() {
         val uidKey = uidAktif.ifBlank { "default_operator" }
         lifecycleScope.launch {
             isUploadingFoto = true
+            userSudahMengedit = true
+            fotoDihapusEksplisit = false
             perbaruiStatusTombol()
             binding.tvStatusProfil.text = "Status: Memproses & mengunggah foto profil..."
 
@@ -283,7 +286,6 @@ class ProfilOperatorActivity : BaseActivity() {
 
             val (pathLokal, bitmapTerbaca, bytesUpload) = prep
             fotoPathAktif = pathLokal
-            if (uidAktif.isNotBlank()) simpanPrefsProfil(uidAktif, fotoPathAktif, fotoUrlAktif, nikLama)
             binding.ivFotoProfil.clearColorFilter()
             binding.ivFotoProfil.setImageBitmap(bitmapTerbaca)
 
@@ -304,7 +306,6 @@ class ProfilOperatorActivity : BaseActivity() {
 
             if (hasil.ok && hasil.url.isNotBlank()) {
                 fotoUrlAktif = hasil.url.trim()
-                if (uidAktif.isNotBlank()) simpanPrefsProfil(uidAktif, fotoPathAktif, fotoUrlAktif, nikLama)
                 binding.tvStatusProfil.text = "Status: Foto profil terunggah. Klik Simpan Perubahan Profil."
             } else {
                 binding.tvStatusProfil.text = "Status: Upload gagal (${hasil.error.ifBlank { "error" }}). Foto lokal tetap tersimpan."
@@ -323,10 +324,9 @@ class ProfilOperatorActivity : BaseActivity() {
             val ok = withContext(Dispatchers.IO) {
                 FotoStorageClient.downloadKeFile(bersih, fileCache)
             }
-            if (isFinishing || isDestroyed) return@launch
+            if (isFinishing || isDestroyed || fotoDihapusEksplisit) return@launch
             if (ok && fileCache.exists() && fileCache.length() > 0L) {
                 fotoPathAktif = fileCache.absolutePath
-                if (uidAktif.isNotBlank()) simpanPrefsProfil(uidAktif, fotoPathAktif, bersih, nikLama)
                 tampilkanFotoDariPath(fotoPathAktif)
             } else {
                 tampilkanFotoDefault()
@@ -383,22 +383,24 @@ class ProfilOperatorActivity : BaseActivity() {
             if (user.nik.isNotBlank()) nikLama = user.nik.trim()
             if (user.username.isNotBlank()) usernameLama = user.username.trim().lowercase()
 
-            if (user.fullName.isNotBlank()) binding.etProfilNama.setText(user.fullName)
-            if (user.phone.isNotBlank()) binding.etProfilTelepon.setText(user.phone)
-            if (user.username.isNotBlank()) binding.etProfilUsername.setText(user.username)
+            if (!userSudahMengedit) {
+                if (user.fullName.isNotBlank() && binding.etProfilNama.text.isNullOrBlank()) {
+                    binding.etProfilNama.setText(user.fullName)
+                }
+                if (user.phone.isNotBlank() && binding.etProfilTelepon.text.isNullOrBlank()) {
+                    binding.etProfilTelepon.setText(user.phone)
+                }
+                if (user.username.isNotBlank() && binding.etProfilUsername.text.isNullOrBlank()) {
+                    binding.etProfilUsername.setText(user.username)
+                }
+            }
 
             binding.tvProfilEmailInfo.text = emailAkun
             binding.tvProfilNikInfo.text = if (nikLama.isNotBlank()) "NIK: $nikLama" else "NIK: -"
 
-            if (user.fotoProfilUrl.isNotBlank()) {
+            if (!fotoDihapusEksplisit && user.fotoProfilUrl.isNotBlank() && fotoUrlAktif.isBlank()) {
                 fotoUrlAktif = user.fotoProfilUrl.trim()
-                fotoUrlAwalServer = fotoUrlAktif
-                if (uidAktif.isNotBlank()) {
-                    simpanPrefsProfil(uidAktif, fotoPathAktif, fotoUrlAktif, nikLama, nama = user.fullName, email = emailAkun)
-                }
-                if (fotoPathAktif.isBlank()) {
-                    muatFotoProfilDariUrl(fotoUrlAktif)
-                }
+                if (fotoPathAktif.isBlank()) muatFotoProfilDariUrl(fotoUrlAktif)
             }
             binding.tvStatusProfil.text = "Status: Data profil siap diedit"
         }
@@ -416,10 +418,16 @@ class ProfilOperatorActivity : BaseActivity() {
             val teleponBaru = binding.etProfilTelepon.text?.toString()?.trim().orEmpty()
             val usernameBaru = binding.etProfilUsername.text?.toString()?.trim()?.lowercase().orEmpty()
 
+            binding.tilProfilNama.error = if (namaBaru.isEmpty()) "Wajib diisi" else null
+            binding.tilProfilTelepon.error = if (teleponBaru.isEmpty()) "Wajib diisi" else null
+            binding.tilProfilUsername.error = if (usernameBaru.isEmpty()) "Wajib diisi" else null
+
             if (namaBaru.isEmpty() || teleponBaru.isEmpty() || usernameBaru.isEmpty()) {
                 binding.tvStatusProfil.text = "Status: Nama, No. Telepon, dan Username wajib diisi"
                 return@setOnClickListener
             }
+
+            val urlFinal = if (fotoDihapusEksplisit) "" else fotoUrlAktif
 
             isSavingProfil = true
             perbaruiStatusTombol()
@@ -433,7 +441,7 @@ class ProfilOperatorActivity : BaseActivity() {
                     phone = teleponBaru,
                     username = usernameBaru,
                     nik = nikLama,
-                    fotoProfilUrl = fotoUrlAktif
+                    fotoProfilUrl = urlFinal
                 )
                 if (isFinishing || isDestroyed) return@launch
 
@@ -441,13 +449,15 @@ class ProfilOperatorActivity : BaseActivity() {
                 perbaruiStatusTombol()
 
                 if (!res.ok) {
-                    val err = res.error.ifBlank { "Gagal menyimpan" }
-                    binding.tvStatusProfil.text = "Status: Gagal menyimpan ke D1 ($err)"
+                    binding.tvStatusProfil.text = "Status: Gagal menyimpan ke D1 (${res.error.ifBlank { "error" }})"
                     return@launch
                 }
 
-                fotoUrlAwalServer = fotoUrlAktif
+                fotoUrlAktif = urlFinal
+                fotoDihapusEksplisit = false
+                userSudahMengedit = false
                 usernameLama = usernameBaru
+
                 sinkronkanSessionStore(
                     nama = namaBaru,
                     telepon = teleponBaru,
@@ -468,15 +478,17 @@ class ProfilOperatorActivity : BaseActivity() {
                 binding.tvProfilNikInfo.text = if (nikLama.isNotBlank()) "NIK: $nikLama" else "NIK: -"
                 binding.tvStatusProfil.text = "Status: Profil berhasil diperbarui"
 
-                val hasilIntent = Intent().apply {
-                    putExtra("NAMA_OPERATOR", namaBaru)
-                    putExtra("NO_TELEPON", teleponBaru)
-                    putExtra("EMAIL_AKUN", emailAkun)
-                    putExtra("NIK_OPERATOR", nikLama)
-                    putExtra("FOTO_PROFIL_PATH", fotoPathAktif)
-                    putExtra("FOTO_PROFIL_URL", fotoUrlAktif)
-                }
-                setResult(Activity.RESULT_OK, hasilIntent)
+                setResult(
+                    Activity.RESULT_OK,
+                    Intent().apply {
+                        putExtra("NAMA_OPERATOR", namaBaru)
+                        putExtra("NO_TELEPON", teleponBaru)
+                        putExtra("EMAIL_AKUN", emailAkun)
+                        putExtra("NIK_OPERATOR", nikLama)
+                        putExtra("FOTO_PROFIL_PATH", fotoPathAktif)
+                        putExtra("FOTO_PROFIL_URL", fotoUrlAktif)
+                    }
+                )
             }
         }
     }
