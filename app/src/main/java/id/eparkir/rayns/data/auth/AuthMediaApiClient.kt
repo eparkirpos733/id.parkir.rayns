@@ -1,26 +1,29 @@
 package id.eparkir.rayns.data.auth
 
 import android.os.Build
+import id.eparkir.rayns.auth.WorkerApiAuth
+import id.eparkir.rayns.auth.WorkerApiConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.BufferedReader
-import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import java.io.File
 import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 import java.util.UUID
 
 class AuthMediaApiClient(
-    private val baseUrl: String,
-    private val appApiKey: String = "",
+    private val baseUrl: String = WorkerApiConfig.BASE_URL,
+    private val appApiKey: String = WorkerApiAuth.appApiKey,
+    private val uploadApiKey: String = WorkerApiAuth.uploadApiKey,
     private val sessionStore: AuthSessionStore? = null
 ) {
 
     private val cleanBaseUrl: String
-        get() = baseUrl.trim().trimEnd('/')
+        get() = WorkerApiConfig.resolveBaseUrl(baseUrl)
 
     suspend fun register(
         email: String,
@@ -42,7 +45,7 @@ class AuthMediaApiClient(
             put("device_model", Build.MODEL.orEmpty())
             if (deviceHash.isNotBlank()) put("device_hash", deviceHash.trim())
         }
-        val (code, raw) = postJson("/auth/register", payload.toString(), includeSession = false)
+        val (code, raw) = postJson(WorkerApiConfig.AUTH_REGISTER_PATH, payload.toString(), includeSession = false)
         parseAuthResponse(code, raw, saveToStore = false)
     }
 
@@ -61,7 +64,7 @@ class AuthMediaApiClient(
             put("device_hash", deviceHash.trim())
             put("device_label", resolvedLabel)
         }
-        val (code, raw) = postJson("/auth/login", payload.toString(), includeSession = false)
+        val (code, raw) = postJson(WorkerApiConfig.AUTH_LOGIN_PATH, payload.toString(), includeSession = false)
         parseAuthResponse(code, raw, saveToStore = true)
     }
 
@@ -69,7 +72,7 @@ class AuthMediaApiClient(
         val payload = JSONObject().apply {
             put("identifier", identifier.trim().lowercase())
         }
-        val (code, raw) = postJson("/auth/forgot-password", payload.toString(), includeSession = false)
+        val (code, raw) = postJson(WorkerApiConfig.AUTH_FORGOT_PASSWORD_PATH, payload.toString(), includeSession = false)
         parseMessageResponse(code, raw)
     }
 
@@ -83,18 +86,18 @@ class AuthMediaApiClient(
             put("reset_token", resetToken.trim())
             put("new_password", newPassword)
         }
-        val (code, raw) = postJson("/auth/reset-password", payload.toString(), includeSession = false)
+        val (code, raw) = postJson(WorkerApiConfig.AUTH_RESET_PASSWORD_PATH, payload.toString(), includeSession = false)
         val res = parseMessageResponse(code, raw)
         if (res.ok) sessionStore?.clear()
         res
     }
 
     suspend fun logout(): AuthResult = withContext(Dispatchers.IO) {
-        val token = sessionStore?.getToken().orEmpty()
+        val token = activeSessionToken()
         val payload = JSONObject().apply {
             if (token.isNotBlank()) put("token", token)
         }
-        val (code, raw) = postJson("/auth/logout", payload.toString(), includeSession = true)
+        val (code, raw) = postJson(WorkerApiConfig.AUTH_LOGOUT_PATH, payload.toString(), includeSession = true)
         sessionStore?.clear()
         parseMessageResponse(code, raw)
     }
@@ -104,7 +107,7 @@ class AuthMediaApiClient(
             if (uid.isNotBlank()) add("uid=${encode(uid.trim())}")
             if (email.isNotBlank()) add("email=${encode(email.trim().lowercase())}")
         }.joinToString("&")
-        val path = if (query.isBlank()) "/api/profile" else "/api/profile?$query"
+        val path = if (query.isBlank()) WorkerApiConfig.PROFILE_PATH else "${WorkerApiConfig.PROFILE_PATH}?$query"
         val (code, raw) = getJson(path)
         parseAuthResponse(code, raw, saveToStore = false)
     }
@@ -127,7 +130,7 @@ class AuthMediaApiClient(
             put("nik", nik.trim())
             if (fotoProfilUrl.isNotBlank()) put("foto_profil_url", fotoProfilUrl.trim())
         }
-        val (code, raw) = postJson("/api/profile", payload.toString(), includeSession = true)
+        val (code, raw) = postJson(WorkerApiConfig.PROFILE_PATH, payload.toString(), includeSession = true)
         val res = parseAuthResponse(code, raw, saveToStore = false)
         if (res.ok && fotoProfilUrl.isNotBlank()) {
             sessionStore?.updateFotoProfil(fotoProfilUrl.trim())
@@ -143,15 +146,18 @@ class AuthMediaApiClient(
         folder: String = "",
         useUniqueFileName: Boolean = false
     ): UploadFotoResult = withContext(Dispatchers.IO) {
+        if (!file.exists() || file.length() <= 0L) {
+            return@withContext UploadFotoResult(ok = false, error = "File foto tidak ditemukan atau kosong")
+        }
         val boundary = "----EParkirBoundary${UUID.randomUUID()}"
-        val url = URL("$cleanBaseUrl/api/upload-foto")
+        val url = URL("$cleanBaseUrl${WorkerApiConfig.UPLOAD_PATH}")
         val conn = (url.openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             doOutput = true
             connectTimeout = 20_000
             readTimeout = 30_000
             setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
-            applyCommonHeaders(this, includeSession = true)
+            applyUploadHeaders(this, source = "android_${scope.ifBlank { "media" }}")
         }
 
         try {
@@ -209,22 +215,47 @@ class AuthMediaApiClient(
 
     suspend fun deleteFoto(fileId: String): Boolean = withContext(Dispatchers.IO) {
         val payload = JSONObject().apply { put("fileId", fileId.trim()) }
-        val (code, raw) = postJson("/api/delete-foto", payload.toString(), includeSession = true)
+        val (code, raw) = postJson(WorkerApiConfig.DELETE_PHOTO_PATH, payload.toString(), includeSession = true)
         val json = runCatching { JSONObject(raw) }.getOrNull()
         code in 200..299 && (json?.optBoolean("ok", false) == true)
     }
 
+    private fun activeSessionToken(): String {
+        val store = sessionStore ?: return ""
+        if (store.isTokenExpired()) return ""
+        return store.getToken().trim()
+    }
+
     private fun applyCommonHeaders(conn: HttpURLConnection, includeSession: Boolean) {
-        if (appApiKey.isNotBlank()) {
-            conn.setRequestProperty("X-App-Key", appApiKey.trim())
+        val resolvedAppKey = appApiKey.trim().ifBlank { WorkerApiAuth.appApiKey }
+        if (resolvedAppKey.isNotBlank()) {
+            conn.setRequestProperty(WorkerApiAuth.HEADER_APP_KEY, resolvedAppKey)
         }
         if (includeSession) {
-            val token = sessionStore?.getToken().orEmpty()
+            val token = activeSessionToken()
             if (token.isNotBlank()) {
-                conn.setRequestProperty("X-Session-Token", token)
+                conn.setRequestProperty(WorkerApiAuth.HEADER_SESSION_TOKEN, token)
             }
         }
+        conn.setRequestProperty("Accept", "application/json")
         conn.setRequestProperty("X-Source", "eparkir-android-kotlin")
+    }
+
+    private fun applyUploadHeaders(conn: HttpURLConnection, source: String) {
+        val resolvedAppKey = appApiKey.trim().ifBlank { WorkerApiAuth.appApiKey }
+        val resolvedUploadKey = uploadApiKey.trim().ifBlank { WorkerApiAuth.uploadApiKey }
+        if (resolvedUploadKey.isNotBlank()) {
+            conn.setRequestProperty(WorkerApiAuth.HEADER_UPLOAD_KEY, resolvedUploadKey)
+        }
+        if (resolvedAppKey.isNotBlank()) {
+            conn.setRequestProperty(WorkerApiAuth.HEADER_APP_KEY, resolvedAppKey)
+        }
+        val token = activeSessionToken()
+        if (token.isNotBlank()) {
+            conn.setRequestProperty(WorkerApiAuth.HEADER_SESSION_TOKEN, token)
+        }
+        conn.setRequestProperty("Accept", "application/json")
+        conn.setRequestProperty("X-Source", source)
     }
 
     private fun getJson(path: String): Pair<Int, String> {
@@ -262,15 +293,7 @@ class AuthMediaApiClient(
     private fun readResponseBody(conn: HttpURLConnection): String {
         val stream = if (conn.responseCode in 200..299) conn.inputStream else conn.errorStream
         if (stream == null) return ""
-        BufferedReader(InputStreamReader(stream, Charsets.UTF_8)).use { reader ->
-            val out = ByteArrayOutputStream()
-            val buf = CharArray(4096)
-            var n: Int
-            while (reader.read(buf).also { n = it } != -1) {
-                out.write(String(buf, 0, n).toByteArray(Charsets.UTF_8))
-            }
-            return out.toString(Charsets.UTF_8.name())
-        }
+        return BufferedReader(InputStreamReader(stream, Charsets.UTF_8)).use { it.readText() }
     }
 
     private fun parseAuthResponse(code: Int, raw: String, saveToStore: Boolean): AuthResult {
@@ -320,5 +343,5 @@ class AuthMediaApiClient(
     }
 
     private fun encode(value: String): String =
-        java.net.URLEncoder.encode(value, Charsets.UTF_8.name())
+        URLEncoder.encode(value, Charsets.UTF_8.name())
 }
