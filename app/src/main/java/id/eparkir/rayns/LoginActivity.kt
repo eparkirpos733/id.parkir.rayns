@@ -2,26 +2,42 @@ package id.eparkir.rayns
 
 import android.content.Intent
 import android.os.Bundle
+import android.provider.Settings
+import android.view.View
 import android.widget.Toast
-import id.eparkir.rayns.auth.AuthManager
+import androidx.lifecycle.lifecycleScope
+import id.eparkir.rayns.auth.WorkerApiAuth
+import id.eparkir.rayns.auth.WorkerApiConfig
+import id.eparkir.rayns.data.auth.AuthMediaApiClient
+import id.eparkir.rayns.data.auth.AuthSessionStore
+import id.eparkir.rayns.data.auth.GoogleAuthHelper
 import id.eparkir.rayns.databinding.ActivityLoginBinding
+import kotlinx.coroutines.launch
+import java.security.MessageDigest
 
 class LoginActivity : BaseActivity() {
 
     private lateinit var binding: ActivityLoginBinding
-    private lateinit var authManager: AuthManager
+    private lateinit var sessionStore: AuthSessionStore
+    private lateinit var authClient: AuthMediaApiClient
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        authManager = AuthManager(this)
+        sessionStore = AuthSessionStore(applicationContext)
+        authClient = AuthMediaApiClient(
+            baseUrl = WorkerApiConfig.BASE_URL,
+            appApiKey = WorkerApiAuth.appApiKey,
+            uploadApiKey = WorkerApiAuth.uploadApiKey,
+            sessionStore = sessionStore
+        )
 
         val paksaLogin = intent.getBooleanExtra("FORCE_LOGIN", false)
-        val emailSesi = authManager.emailAktif()?.takeIf { it.isNotBlank() }
+        val sesiAktif = sessionStore.getUser()
+        val tokenAktif = sessionStore.getToken()
 
-        // Auto-masuk ke dashboard jika sesi operator D1/lokal masih aktif dan tidak dipaksa login ulang
-        if (!paksaLogin && authManager.sudahLoginOperator()) {
-            bukaMainActivity(emailSesi.orEmpty())
+        if (!paksaLogin && sesiAktif != null && tokenAktif.isNotBlank() && !sessionStore.isTokenExpired()) {
+            bukaMainActivity(sesiAktif.email)
             return
         }
 
@@ -29,7 +45,7 @@ class LoginActivity : BaseActivity() {
         setContentView(binding.root)
 
         val emailKiriman = intent.getStringExtra("EMAIL_AKUN")?.takeIf { it.isNotBlank() }
-        val emailAwal = emailKiriman ?: emailSesi
+        val emailAwal = emailKiriman ?: sesiAktif?.email?.takeIf { it.isNotBlank() }
 
         emailAwal?.let { email: String ->
             binding.etLoginIdentitas.setText(email)
@@ -54,27 +70,63 @@ class LoginActivity : BaseActivity() {
                 return@setOnClickListener
             }
 
-            setButtonsEnabled(false)
+            setLoading(true)
             binding.tvLoginStatus.text = "Memverifikasi kredensial operator..."
 
-            authManager.loginIdentitas(
-                identitas = identitas,
-                password = password,
-                onSukses = { _: String, emailAkun: String ->
-                    if (isFinishing || isDestroyed) return@loginIdentitas
+            lifecycleScope.launch {
+                val result = authClient.login(
+                    identifier = identitas,
+                    password = password,
+                    deviceHash = getDeviceHash()
+                )
+                if (isFinishing || isDestroyed) return@launch
+
+                setLoading(false)
+                if (result.ok && result.user != null) {
+                    val emailAkun = result.user.email.ifBlank { identitas }
                     binding.etLoginPassword.text?.clear()
                     binding.tvLoginStatus.text = "Login berhasil: $emailAkun"
-                    Toast.makeText(this, "Selamat datang, $emailAkun", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@LoginActivity, "Selamat datang, $emailAkun", Toast.LENGTH_SHORT).show()
                     bukaMainActivity(emailAkun)
-                },
-                onGagal = { pesan: String ->
-                    if (isFinishing || isDestroyed) return@loginIdentitas
-                    setButtonsEnabled(true)
-                    val pesanError = pesan.ifBlank { "Username/NIK/Email atau Password salah." }
+                } else {
+                    val pesanError = result.error.ifBlank { "Username/NIK/Email atau Password salah." }
                     binding.tilLoginPassword.error = pesanError
                     binding.tvLoginStatus.text = "Login gagal: $pesanError"
                 }
-            )
+            }
+        }
+
+        binding.btnLoginGoogle.setOnClickListener {
+            setLoading(true)
+            binding.tvLoginStatus.text = "Memilih akun Google di perangkat..."
+
+            lifecycleScope.launch {
+                when (val googleRes = GoogleAuthHelper.signIn(this@LoginActivity)) {
+                    is GoogleAuthHelper.Result.Error -> {
+                        if (isFinishing || isDestroyed) return@launch
+                        setLoading(false)
+                        binding.tvLoginStatus.text = googleRes.message
+                    }
+                    is GoogleAuthHelper.Result.Success -> {
+                        binding.tvLoginStatus.text = "Memverifikasi akun Google ke server..."
+                        val apiRes = authClient.loginWithGoogle(
+                            idToken = googleRes.idToken,
+                            deviceHash = getDeviceHash()
+                        )
+                        if (isFinishing || isDestroyed) return@launch
+
+                        setLoading(false)
+                        if (apiRes.ok && apiRes.user != null) {
+                            val emailAkun = apiRes.user.email.ifBlank { googleRes.email }
+                            Toast.makeText(this@LoginActivity, "Masuk dengan Google: $emailAkun", Toast.LENGTH_SHORT).show()
+                            bukaMainActivity(emailAkun)
+                        } else {
+                            val pesanError = apiRes.error.ifBlank { "Login Google gagal." }
+                            binding.tvLoginStatus.text = "Login Google gagal: $pesanError"
+                        }
+                    }
+                }
+            }
         }
 
         binding.btnBukaDaftar.setOnClickListener {
@@ -105,9 +157,18 @@ class LoginActivity : BaseActivity() {
         finish()
     }
 
-    private fun setButtonsEnabled(enabled: Boolean) {
-        binding.btnSubmitLogin.isEnabled = enabled
-        binding.btnBukaDaftar.isEnabled = enabled
-        binding.btnBukaLupaPassword.isEnabled = enabled
+    private fun setLoading(loading: Boolean) {
+        binding.btnSubmitLogin.isEnabled = !loading
+        binding.btnLoginGoogle.isEnabled = !loading
+        binding.btnBukaDaftar.isEnabled = !loading
+        binding.btnBukaLupaPassword.isEnabled = !loading
+        binding.progressLogin.visibility = if (loading) View.VISIBLE else View.GONE
+    }
+
+    private fun getDeviceHash(): String {
+        val raw = Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID).orEmpty()
+        if (raw.isBlank()) return ""
+        val digest = MessageDigest.getInstance("SHA-256").digest(raw.toByteArray(Charsets.UTF_8))
+        return digest.joinToString("") { "%02x".format(it) }
     }
 }
