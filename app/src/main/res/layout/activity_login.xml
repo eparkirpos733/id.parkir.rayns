@@ -10,60 +10,48 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_horizontal"
+        android:gravity="center"
         android:orientation="vertical"
-        android:padding="22dp">
+        android:paddingHorizontal="22dp"
+        android:paddingVertical="24dp">
 
         <ImageView
             android:id="@+id/ivLogoLogin"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="48dp"
             android:adjustViewBounds="true"
             android:contentDescription="Logo E-Parkir POS"
             android:scaleType="fitCenter"
             android:src="@drawable/logo_eparkir_auth" />
 
-        <com.google.android.material.chip.Chip
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:clickable="false"
-            android:text="E-PARKIR POS • GATE OPERATOR"
-            android:textColor="#7DD3FC"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            app:chipBackgroundColor="#0B192C"
-            app:chipStrokeColor="#1E3A5F"
-            app:chipStrokeWidth="1dp" />
-
         <TextView
             android:id="@+id/tvLoginTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="16dp"
             android:gravity="center"
             android:text="Login Operator"
             android:textColor="#F8FAFC"
-            android:textSize="30sp"
+            android:textSize="24sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/tvLoginStatus"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="4dp"
             android:gravity="center"
             android:lineSpacingExtra="2dp"
-            android:text="Masuk menggunakan Username, NIK, Email, atau Google"
+            android:text="Masuk menggunakan Username, NIK, atau Email"
             android:textColor="#94A3B8"
-            android:textSize="13sp" />
+            android:textSize="12.5sp" />
 
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
             app:cardBackgroundColor="#0F172A"
-            app:cardCornerRadius="20dp"
+            app:cardCornerRadius="18dp"
             app:cardElevation="0dp"
             app:strokeColor="#1E293B"
             app:strokeWidth="1dp">
@@ -85,29 +73,20 @@
                     app:trackColor="#1E293B"
                     app:trackCornerRadius="4dp" />
 
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="KREDENSIAL SHIFT"
-                    android:textColor="#38BDF8"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
-
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/tilLoginIdentitas"
                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
                     android:hint="Username / NIK / Email"
                     android:textColorHint="#94A3B8"
                     app:boxBackgroundColor="#080E1A"
-                    app:boxCornerRadiusBottomEnd="14dp"
-                    app:boxCornerRadiusBottomStart="14dp"
-                    app:boxCornerRadiusTopEnd="14dp"
-                    app:boxCornerRadiusTopStart="14dp"
+                    app:boxCornerRadiusBottomEnd="12dp"
+                    app:boxCornerRadiusBottomStart="12dp"
+                    app:boxCornerRadiusTopEnd="12dp"
+                    app:boxCornerRadiusTopStart="12dp"
                     app:boxStrokeColor="#0284C7"
-                    app:errorEnabled="true"
+                    app:errorEnabled="false"
                     app:startIconDrawable="@android:drawable/ic_menu_my_calendar"
                     app:startIconTint="#38BDF8">
 
@@ -117,7 +96,8 @@
                         android:layout_height="wrap_content"
                         android:autofillHints="username"
                         android:inputType="text"
-                        android:textColor="#F8FAFC" />
+                        android:textColor="#F8FAFC"
+                        android:textSize="14sp" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.textfield.TextInputLayout
@@ -125,18 +105,18 @@
                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="12dp"
                     android:hint="Password"
                     android:textColorHint="#94A3B8"
                     app:boxBackgroundColor="#080E1A"
-                    app:boxCornerRadiusBottomEnd="14dp"
-                    app:boxCornerRadiusBottomStart="14dp"
-                    app:boxCornerRadiusTopEnd="14dp"
-                    app:boxCornerRadiusTopStart="14dp"
+                    app:boxCornerRadiusBottomEnd="12dp"
+                    app:boxCornerRadiusBottomStart="12dp"
+                    app:boxCornerRadiusTopEnd="12dp"
+                    app:boxCornerRadiusTopStart="12dp"
                     app:boxStrokeColor="#0284C7"
                     app:endIconMode="password_toggle"
                     app:endIconTint="#94A3B8"
-                    app:errorEnabled="true"
+                    app:errorEnabled="false"
                     app:startIconDrawable="@android:drawable/ic_lock_lock"
                     app:startIconTint="#38BDF8">
 
@@ -146,35 +126,43 @@
                         android:layout_height="wrap_content"
                         android:autofillHints="password"
                         android:inputType="textPassword"
-                        android:textColor="#F8FAFC" />
+                        android:textColor="#F8FAFC"
+                        android:textSize="14sp" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnBukaLupaPassword"
                     style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_height="34dp"
                     android:layout_gravity="end"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="4dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minHeight="0dp"
+                    android:paddingHorizontal="2dp"
                     android:text="Lupa Password?"
-                    android:textColor="#38BDF8" />
+                    android:textColor="#38BDF8"
+                    android:textSize="12sp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnSubmitLogin"
                     android:layout_width="match_parent"
-                    android:layout_height="54dp"
-                    android:layout_marginTop="6dp"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="10dp"
                     android:backgroundTint="#0284C7"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
                     android:text="Masuk ke E-Parkir"
                     android:textColor="#FFFFFF"
-                    android:textSize="15sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
-                    app:cornerRadius="14dp" />
+                    app:cornerRadius="12dp" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
+                    android:layout_marginVertical="14dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
@@ -187,10 +175,10 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:paddingHorizontal="12dp"
+                        android:paddingHorizontal="10dp"
                         android:text="ATAU"
                         android:textColor="#64748B"
-                        android:textSize="11sp"
+                        android:textSize="10sp"
                         android:textStyle="bold" />
 
                     <com.google.android.material.divider.MaterialDivider
@@ -204,29 +192,51 @@
                     android:id="@+id/btnLoginGoogle"
                     style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_marginTop="12dp"
-                    android:text="Masuk / Daftar dengan Google"
-                    android:textColor="#F8FAFC"
-                    app:cornerRadius="14dp"
-                    app:icon="@android:drawable/ic_dialog_email"
+                    android:layout_height="46dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:text="Lanjutkan dengan Google"
+                    android:textColor="#E2E8F0"
+                    android:textSize="13sp"
+                    app:cornerRadius="12dp"
+                    app:icon="@drawable/ic_google_g"
                     app:iconGravity="textStart"
-                    app:iconTint="#38BDF8"
+                    app:iconPadding="10dp"
+                    app:iconTint="@null"
                     app:strokeColor="#334155" />
 
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnBukaDaftar"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:layout_marginTop="16dp"
-            android:text="Daftar Akun Baru"
-            android:textColor="#38BDF8"
-            app:cornerRadius="14dp"
-            app:strokeColor="#0284C7" />
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Belum punya akun?"
+                android:textColor="#94A3B8"
+                android:textSize="13sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnBukaDaftar"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:paddingHorizontal="6dp"
+                android:text="Daftar Akun Baru"
+                android:textColor="#38BDF8"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
 
     </LinearLayout>
 </ScrollView>
