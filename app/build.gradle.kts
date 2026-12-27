@@ -15,11 +15,7 @@ android {
         versionCode = System.getenv("EPARKIR_VERSION_CODE")?.toIntOrNull() ?: 1
         versionName = System.getenv("EPARKIR_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "1.0.0"
 
-        val appApiKey = System.getenv("EPARKIR_APP_API_KEY").orEmpty().trim()
-        val uploadApiKey = System.getenv("EPARKIR_UPLOAD_API_KEY").orEmpty().trim()
         val googleWebClientId = System.getenv("EPARKIR_GOOGLE_WEB_CLIENT_ID").orEmpty().trim()
-        buildConfigField("String", "EPARKIR_APP_API_KEY", "\"$appApiKey\"")
-        buildConfigField("String", "EPARKIR_UPLOAD_API_KEY", "\"$uploadApiKey\"")
         buildConfigField("String", "EPARKIR_GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
 
         ndk {
@@ -84,7 +80,6 @@ android {
 }
 
 dependencies {
-    // Core Android & UI
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("com.google.android.material:material:1.12.0")
@@ -93,29 +88,23 @@ dependencies {
     implementation("androidx.activity:activity-ktx:1.9.1")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.4")
 
-    // Coroutines untuk AuthMediaApiClient & ViewModel
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
 
-    // Sign in with Google (AndroidX Credential Manager)
     implementation("androidx.credentials:credentials:1.3.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
 
-    // Keamanan Penyimpanan Lokal
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
 
-    // CameraX (Foto kendaraan, preview kamera, & analisis langsung)
     val cameraxVersion = "1.3.4"
     implementation("androidx.camera:camera-core:$cameraxVersion")
     implementation("androidx.camera:camera-camera2:$cameraxVersion")
     implementation("androidx.camera:camera-lifecycle:$cameraxVersion")
     implementation("androidx.camera:camera-view:$cameraxVersion")
 
-    // Barcode Generator / Encoder (ZXing)
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     implementation("com.google.zxing:core:3.5.3")
 
-    // ML Kit Barcode Scanning & Text Recognition (OCR Plat Nomor)
     implementation("com.google.mlkit:barcode-scanning:17.2.0")
     implementation("com.google.mlkit:text-recognition:16.0.0")
 }
