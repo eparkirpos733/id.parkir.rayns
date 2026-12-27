@@ -38,8 +38,9 @@
         </provider>
 
         <activity
-            android:name=".LoginActivity"
-            android:exported="true">
+            android:name="ui.auth.LoginActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -47,59 +48,23 @@
         </activity>
 
         <activity
-            android:name=".MainActivity"
+            android:name="ui.auth.RegisterActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name="ui.auth.ResetPasswordActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.dashboard.MainActivity"
             android:exported="false" />
 
         <activity
-            android:name=".ProfilOperatorActivity"
-            android:exported="false" />
-        <activity
-            android:name=".laporan.LaporanPeriodeActivity"
-            android:exported="false" />
-        
-        <activity
-            android:name=".masuk.MasukParkirActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".masuk.DetailKendaraanMasukActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".keluar.KeluarParkirActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".keluar.DetailKendaraanKeluarActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".pembayaran.DaftarPembayaranActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".pembayaran.PengaturanPembayaranActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".template.DaftarTemplateStrukActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".template.PengaturanTemplateStrukActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".RegisterActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".ResetPasswordActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".tarif.MasterTarifActivity"
-            android:exported="false" />
+            android:name=".ui.profile.ProfilOperatorActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".perangkat.PerangkatPosPrinterActivity"
