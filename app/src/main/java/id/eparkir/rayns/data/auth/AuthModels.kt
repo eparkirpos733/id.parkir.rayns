@@ -8,6 +8,7 @@ data class AuthUser(
     val fullName: String = "",
     val phone: String = "",
     val nik: String = "",
+    val role: String = "operator",
     val fotoProfilUrl: String = ""
 )
 
