@@ -11,7 +11,9 @@ enum class TemplateStrukKeluar(
     val prefixTiketDefault: String = "TKT-",
     val modeTiketDefault: String = "ALFANUMERIK",
     val ringkas: Boolean = false,
-    val tampilkanDenda: Boolean = false
+    val tampilkanDenda: Boolean = false,
+    val sektorDefault: SektorOperasional = SektorOperasional.MALL_HIBURAN,
+    val pajakDefaultAktif: Boolean = false
 ) {
     STANDAR_POS(
         kode = "STANDAR_POS",
@@ -21,7 +23,8 @@ enum class TemplateStrukKeluar(
         footerDefault = "Terima kasih atas kunjungan Anda",
         kodeGateDefault = "GATE-01",
         labelTiketDefault = "Tiket",
-        prefixTiketDefault = "POS-"
+        prefixTiketDefault = "POS-",
+        sektorDefault = SektorOperasional.RUKO_KOMERSIAL
     ),
 
     // --- 4 TEMPLATE MALL ---
@@ -33,7 +36,9 @@ enum class TemplateStrukKeluar(
         footerDefault = "TERIMA KASIH\nBiaya Parkir sudah termasuk PBJT Parkir",
         kodeGateDefault = "GATE-MALL-1",
         labelTiketDefault = "ID Tiket",
-        prefixTiketDefault = "ML1-"
+        prefixTiketDefault = "ML1-",
+        sektorDefault = SektorOperasional.MALL_HIBURAN,
+        pajakDefaultAktif = true
     ),
     MALL_MODE_2(
         kode = "MALL_MODE_2",
@@ -43,7 +48,9 @@ enum class TemplateStrukKeluar(
         footerDefault = "Selamat Jalan\nTerima Kasih atas Kunjungan anda",
         kodeGateDefault = "GATE-MALL-2",
         labelTiketDefault = "No. Nota",
-        prefixTiketDefault = "NT-"
+        prefixTiketDefault = "NT-",
+        sektorDefault = SektorOperasional.MALL_HIBURAN,
+        pajakDefaultAktif = true
     ),
     MALL_MODE_3(
         kode = "MALL_MODE_3",
@@ -53,7 +60,9 @@ enum class TemplateStrukKeluar(
         footerDefault = "BIAYA PARKIR DI ATAS SUDAH TERMASUK PAJAK PARKIR",
         kodeGateDefault = "GATE-MALL-3",
         labelTiketDefault = "ID Tiket",
-        prefixTiketDefault = "ML3-"
+        prefixTiketDefault = "ML3-",
+        sektorDefault = SektorOperasional.MALL_HIBURAN,
+        pajakDefaultAktif = true
     ),
     MALL_MODE_4(
         kode = "MALL_MODE_4",
@@ -63,7 +72,8 @@ enum class TemplateStrukKeluar(
         footerDefault = "Terima kasih atas kunjungan Anda",
         kodeGateDefault = "POS-MALL-4",
         labelTiketDefault = "Ticket No",
-        prefixTiketDefault = "TKT-"
+        prefixTiketDefault = "TKT-",
+        sektorDefault = SektorOperasional.MALL_HIBURAN
     ),
 
     // --- 5 TEMPLATE RUKO ---
@@ -75,7 +85,9 @@ enum class TemplateStrukKeluar(
         footerDefault = "TARIF SUDAH TERMASUK PAJAK PARKIR\nTERIMA KASIH",
         kodeGateDefault = "GATE-RUKO-1",
         labelTiketDefault = "ID Tiket",
-        prefixTiketDefault = "RK1-"
+        prefixTiketDefault = "RK1-",
+        sektorDefault = SektorOperasional.RUKO_KOMERSIAL,
+        pajakDefaultAktif = true
     ),
     RUKO_MODE_2(
         kode = "RUKO_MODE_2",
@@ -85,7 +97,8 @@ enum class TemplateStrukKeluar(
         footerDefault = "Terimakasih atas kunjungan Anda",
         kodeGateDefault = "GATE-RUKO-2",
         labelTiketDefault = "Tiket",
-        prefixTiketDefault = "RK2-"
+        prefixTiketDefault = "RK2-",
+        sektorDefault = SektorOperasional.RUKO_KOMERSIAL
     ),
     RUKO_MODE_3(
         kode = "RUKO_MODE_3",
@@ -95,7 +108,8 @@ enum class TemplateStrukKeluar(
         footerDefault = "TERIMA KASIH",
         kodeGateDefault = "GATE-RUKO-3",
         labelTiketDefault = "ID Tiket",
-        prefixTiketDefault = "RK3-"
+        prefixTiketDefault = "RK3-",
+        sektorDefault = SektorOperasional.RUKO_KOMERSIAL
     ),
     RUKO_MODE_4(
         kode = "RUKO_MODE_4",
@@ -105,7 +119,8 @@ enum class TemplateStrukKeluar(
         footerDefault = "TERIMA KASIH ATAS KUNJUNGAN ANDA",
         kodeGateDefault = "GERBANG-RUKO",
         labelTiketDefault = "Nota",
-        prefixTiketDefault = "NR-"
+        prefixTiketDefault = "NR-",
+        sektorDefault = SektorOperasional.RUKO_KOMERSIAL
     ),
     RUKO_MODE_5(
         kode = "RUKO_MODE_5",
@@ -115,7 +130,8 @@ enum class TemplateStrukKeluar(
         footerDefault = "Terima Kasih atas Kunjungan Anda",
         kodeGateDefault = "GATE-RUKO-5",
         labelTiketDefault = "ID Tiket",
-        prefixTiketDefault = "RK5-"
+        prefixTiketDefault = "RK5-",
+        sektorDefault = SektorOperasional.RUKO_KOMERSIAL
     ),
 
     // --- 4 TEMPLATE GEDUNG PERKANTORAN ---
@@ -127,7 +143,8 @@ enum class TemplateStrukKeluar(
         footerDefault = "Terima Kasih Atas Kunjungan Anda\nSimpan Struk Sebagai Bukti Sah",
         kodeGateDefault = "GATE-GDG-1",
         labelTiketDefault = "No. Transaksi",
-        prefixTiketDefault = "TRX-"
+        prefixTiketDefault = "TRX-",
+        sektorDefault = SektorOperasional.GEDUNG_KANTOR
     ),
     GEDUNG_MODE_2(
         kode = "GEDUNG_MODE_2",
@@ -137,7 +154,9 @@ enum class TemplateStrukKeluar(
         footerDefault = "Sudah Termasuk Pajak Parkir Daerah\nKarcis/Struk ini bukan bukti asuransi\nKehilangan barang tanggung jawab pemilik kendaraan",
         kodeGateDefault = "POS-OUT-01",
         labelTiketDefault = "No. Resi",
-        prefixTiketDefault = "RS-"
+        prefixTiketDefault = "RS-",
+        sektorDefault = SektorOperasional.GEDUNG_KANTOR,
+        pajakDefaultAktif = true
     ),
     GEDUNG_MODE_3(
         kode = "GEDUNG_MODE_3",
@@ -147,7 +166,8 @@ enum class TemplateStrukKeluar(
         footerDefault = "Terima kasih atas kunjungan Anda",
         kodeGateDefault = "GATE-GDG-3",
         labelTiketDefault = "ID Tiket",
-        prefixTiketDefault = "GDG-"
+        prefixTiketDefault = "GDG-",
+        sektorDefault = SektorOperasional.GEDUNG_KANTOR
     ),
     GEDUNG_MODE_4(
         kode = "GEDUNG_MODE_4",
@@ -157,7 +177,8 @@ enum class TemplateStrukKeluar(
         footerDefault = "Terima Kasih Atas Kunjungan Anda",
         kodeGateDefault = "GATE-GDG-4",
         labelTiketDefault = "No. Transaksi",
-        prefixTiketDefault = "TRX-"
+        prefixTiketDefault = "TRX-",
+        sektorDefault = SektorOperasional.GEDUNG_KANTOR
     ),
 
     // --- TEMPLATE BAWAAN LAINNYA ---
@@ -169,7 +190,8 @@ enum class TemplateStrukKeluar(
         footerDefault = "Harap simpan bukti transaksi ini",
         kodeGateDefault = "GATE-KCP",
         labelTiketDefault = "Tiket",
-        prefixTiketDefault = "KCP-"
+        prefixTiketDefault = "KCP-",
+        sektorDefault = SektorOperasional.BANK_KCP
     ),
     UNIVERSITAS(
         kode = "UNIVERSITAS",
@@ -179,7 +201,8 @@ enum class TemplateStrukKeluar(
         footerDefault = "Utamakan keselamatan berkendara",
         kodeGateDefault = "GATE-KAMPUS",
         labelTiketDefault = "ID Tiket",
-        prefixTiketDefault = "KMP-"
+        prefixTiketDefault = "KMP-",
+        sektorDefault = SektorOperasional.UNIVERSITAS
     ),
     RUMAH_MAKAN(
         kode = "RUMAH_MAKAN",
@@ -190,7 +213,8 @@ enum class TemplateStrukKeluar(
         kodeGateDefault = "GATE-RM",
         labelTiketDefault = "Tiket",
         prefixTiketDefault = "RM-",
-        ringkas = true
+        ringkas = true,
+        sektorDefault = SektorOperasional.MINIMARKET_RETAIL
     ),
     TOKO_MAINAN(
         kode = "TOKO_MAINAN",
@@ -201,7 +225,8 @@ enum class TemplateStrukKeluar(
         kodeGateDefault = "GATE-TOKO",
         labelTiketDefault = "Tiket",
         prefixTiketDefault = "TKM-",
-        ringkas = true
+        ringkas = true,
+        sektorDefault = SektorOperasional.MINIMARKET_RETAIL
     ),
     MALL_KOMERSIAL(
         kode = "MALL_KOMERSIAL",
@@ -212,7 +237,9 @@ enum class TemplateStrukKeluar(
         kodeGateDefault = "GATE-MALL",
         labelTiketDefault = "No. Tiket",
         prefixTiketDefault = "ML-",
-        ringkas = true
+        ringkas = true,
+        sektorDefault = SektorOperasional.MALL_HIBURAN,
+        pajakDefaultAktif = true
     ),
     GEDUNG_PERKANTORAN(
         kode = "GEDUNG_PERKANTORAN",
@@ -222,7 +249,8 @@ enum class TemplateStrukKeluar(
         footerDefault = "Terima kasih • Selamat jalan",
         kodeGateDefault = "GATE-OFFICE",
         labelTiketDefault = "ID Tiket",
-        prefixTiketDefault = "OFC-"
+        prefixTiketDefault = "OFC-",
+        sektorDefault = SektorOperasional.GEDUNG_KANTOR
     ),
     PASAR_RAKYAT(
         kode = "PASAR_RAKYAT",
@@ -233,7 +261,9 @@ enum class TemplateStrukKeluar(
         kodeGateDefault = "GATE-PASAR",
         labelTiketDefault = "Tiket",
         prefixTiketDefault = "PSR-",
-        modeTiketDefault = "ANGKA"
+        modeTiketDefault = "ANGKA",
+        sektorDefault = SektorOperasional.PASAR_MODERN,
+        pajakDefaultAktif = true
     ),
     RINGKAS_KASIR(
         kode = "RINGKAS_KASIR",
@@ -245,7 +275,8 @@ enum class TemplateStrukKeluar(
         labelTiketDefault = "Tiket",
         prefixTiketDefault = "KSR-",
         modeTiketDefault = "ANGKA",
-        ringkas = true
+        ringkas = true,
+        sektorDefault = SektorOperasional.RUKO_KOMERSIAL
     ),
     RUMAH_SAKIT_KLINIK(
         kode = "RUMAH_SAKIT_KLINIK",
@@ -255,7 +286,8 @@ enum class TemplateStrukKeluar(
         footerDefault = "Semoga lekas sembuh • Hati-hati di jalan",
         kodeGateDefault = "GATE-RS",
         labelTiketDefault = "ID Tiket",
-        prefixTiketDefault = "RSK-"
+        prefixTiketDefault = "RSK-",
+        sektorDefault = SektorOperasional.RUMAH_SAKIT
     ),
     KAMPUS_SEKOLAH(
         kode = "KAMPUS_SEKOLAH",
@@ -265,7 +297,8 @@ enum class TemplateStrukKeluar(
         footerDefault = "Tertib berlalu lintas di area sekolah",
         kodeGateDefault = "GATE-SKL",
         labelTiketDefault = "ID Tiket",
-        prefixTiketDefault = "SKL-"
+        prefixTiketDefault = "SKL-",
+        sektorDefault = SektorOperasional.UNIVERSITAS
     ),
     KOREKSI_DENDA_TIKET(
         kode = "KOREKSI_DENDA_TIKET",
@@ -276,7 +309,8 @@ enum class TemplateStrukKeluar(
         kodeGateDefault = "GATE-KOREKSI",
         labelTiketDefault = "Tiket",
         prefixTiketDefault = "KRS-",
-        tampilkanDenda = true
+        tampilkanDenda = true,
+        sektorDefault = SektorOperasional.MALL_HIBURAN
     );
 
     companion object {
