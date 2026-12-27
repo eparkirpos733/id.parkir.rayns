@@ -9,9 +9,7 @@ class AuthSessionStore(context: Context) {
     private val appContext = context.applicationContext
 
     private val prefs by lazy {
-        val masterKey = MasterKey.Builder(appContext)
-            .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
-            .build()
+        val masterKey = MasterKey(appContext)
         EncryptedSharedPreferences.create(
             appContext,
             "eparkir_auth_session",
