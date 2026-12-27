@@ -15,6 +15,11 @@ android {
         versionCode = System.getenv("EPARKIR_VERSION_CODE")?.toIntOrNull() ?: 1
         versionName = System.getenv("EPARKIR_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "1.0.0"
 
+        val appApiKey = System.getenv("EPARKIR_APP_API_KEY").orEmpty().trim()
+        val uploadApiKey = System.getenv("EPARKIR_UPLOAD_API_KEY").orEmpty().trim()
+        buildConfigField("String", "EPARKIR_APP_API_KEY", "\"$appApiKey\"")
+        buildConfigField("String", "EPARKIR_UPLOAD_API_KEY", "\"$uploadApiKey\"")
+
         ndk {
             abiFilters += listOf("armeabi-v7a", "arm64-v8a")
         }
