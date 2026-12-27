@@ -176,7 +176,7 @@ object StrukKeluarFormatter {
         )
         else -> DataStrukKeluar(
             nomorNota = "ML-20261227-0418",
-            nomorTiketAsal = "TK-1N-082491",
+            nomorTiketAsal = "TK-IN-082491",
             nomorSeriStruk = "SER-00912",
             platNomor = "B 1234 XYZ",
             golonganKendaraan = "Roda 4 (Mobil)",
@@ -201,6 +201,46 @@ object StrukKeluarFormatter {
             saldoAwal = 150000L,
             saldoTerpakai = 10000L,
             sisaSaldo = 140000L
+        )
+    }
+
+    fun buatSampleData(
+        sektor: SektorOperasional,
+        globalOverrides: Map<String, String>
+    ): DataStrukKeluar {
+        val base = buatSampleData(sektor)
+        if (globalOverrides.isEmpty()) return base
+
+        fun parseLongOrNull(key: String): Long? =
+            globalOverrides[key]?.filter { it.isDigit() }?.toLongOrNull()
+
+        return base.copy(
+            nomorNota = globalOverrides["no_nota"]?.ifBlank { null } ?: base.nomorNota,
+            nomorTiketAsal = globalOverrides["ref_tiket_asal"]?.ifBlank { null } ?: base.nomorTiketAsal,
+            nomorSeriStruk = globalOverrides["seri_struk"]?.ifBlank { null } ?: base.nomorSeriStruk,
+            platNomor = globalOverrides["plat_nomor"]?.ifBlank { null } ?: base.platNomor,
+            golonganKendaraan = globalOverrides["golongan_kendaraan"]?.ifBlank { null } ?: base.golonganKendaraan,
+            idMember = globalOverrides["member_id"]?.ifBlank { null } ?: base.idMember,
+            operator = globalOverrides["operator"]?.ifBlank { null } ?: base.operator,
+            shift = globalOverrides["shift"]?.ifBlank { null } ?: base.shift,
+            tarifDasar = parseLongOrNull("tarif_dasar") ?: base.tarifDasar,
+            tarifProgresif = parseLongOrNull("tarif_progresif") ?: base.tarifProgresif,
+            diskon = parseLongOrNull("diskon") ?: base.diskon,
+            pajakNominal = parseLongOrNull("pajak_pbjt") ?: base.pajakNominal,
+            denda = parseLongOrNull("denda") ?: base.denda,
+            totalBayar = parseLongOrNull("total_biaya") ?: base.totalBayar,
+            qrisRef = globalOverrides["qris"]?.ifBlank { null } ?: base.qrisRef,
+            saldoAwal = parseLongOrNull("saldo_awal") ?: base.saldoAwal,
+            saldoTerpakai = parseLongOrNull("saldo_terpakai") ?: base.saldoTerpakai,
+            sisaSaldo = parseLongOrNull("sisa_saldo") ?: base.sisaSaldo,
+            retailNoStrukBelanja = globalOverrides["retail_no_struk"]?.ifBlank { null } ?: base.retailNoStrukBelanja,
+            retailVoucherPoin = globalOverrides["retail_voucher_poin"]?.ifBlank { null } ?: base.retailVoucherPoin,
+            rsStatusDarurat = globalOverrides["rs_ambulans_igd"]?.ifBlank { null } ?: base.rsStatusDarurat,
+            rsRawatInapInfo = globalOverrides["rs_rawat_inap"]?.ifBlank { null } ?: base.rsRawatInapInfo,
+            kampusIdCivitas = globalOverrides["kampus_nim_nip"]?.ifBlank { null } ?: base.kampusIdCivitas,
+            kampusStatusCivitas = globalOverrides["kampus_status"]?.ifBlank { null } ?: base.kampusStatusCivitas,
+            wisataZonaLantai = globalOverrides["wisata_zona"]?.ifBlank { null } ?: base.wisataZonaLantai,
+            wisataEventPass = globalOverrides["wisata_event"]?.ifBlank { null } ?: base.wisataEventPass
         )
     }
 
