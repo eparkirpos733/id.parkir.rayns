@@ -3,10 +3,10 @@ package id.eparkir.rayns.template
 import org.json.JSONArray
 import org.json.JSONObject
 
-enum class PerataanTeksStruk(val kode: String) {
-    LEFT("LEFT"),
-    CENTER("CENTER"),
-    RIGHT("RIGHT");
+enum class PerataanTeksStruk(val kode: String, val label: String = kode) {
+    LEFT("LEFT", "Kiri"),
+    CENTER("CENTER", "Tengah"),
+    RIGHT("RIGHT", "Kanan");
 
     companion object {
         fun fromKode(raw: String?): PerataanTeksStruk =
@@ -14,10 +14,7 @@ enum class PerataanTeksStruk(val kode: String) {
     }
 }
 
-enum class ModeKonfigurasiTemplate {
-    SEDERHANA,
-    LENGKAP
-}
+enum class ModeKonfigurasiTemplate { SEDERHANA, LENGKAP }
 
 enum class SektorOperasional(val kode: String, val label: String) {
     MALL_HIBURAN("MALL_HIBURAN", "Mall & Hiburan"),
@@ -91,64 +88,34 @@ enum class BlokStrukType(val kode: String, val badge: String, val defaultLabel: 
     }
 }
 
-data class SwitchLabelConfig(
-    val enabled: Boolean,
-    val label: String,
-    val defaultLabel: String
-) {
+data class SwitchLabelConfig(val enabled: Boolean, val label: String, val defaultLabel: String) {
     fun effectiveLabel(): String = label.trim().ifEmpty { defaultLabel }
-
     fun resetLabel(): SwitchLabelConfig = copy(label = defaultLabel)
-
-    fun toJson(): JSONObject = JSONObject()
-        .put("enabled", enabled)
-        .put("label", label)
-        .put("defaultLabel", defaultLabel)
+    fun toJson(): JSONObject = JSONObject().put("enabled", enabled).put("label", label).put("defaultLabel", defaultLabel)
 
     companion object {
         fun fromJson(obj: JSONObject?, fallbackEnabled: Boolean, fallbackLabel: String): SwitchLabelConfig {
             if (obj == null) return SwitchLabelConfig(fallbackEnabled, fallbackLabel, fallbackLabel)
             val def = obj.optString("defaultLabel", fallbackLabel).ifBlank { fallbackLabel }
             val lbl = obj.optString("label", def)
-            return SwitchLabelConfig(
-                enabled = obj.optBoolean("enabled", fallbackEnabled),
-                label = lbl,
-                defaultLabel = def
-            )
+            return SwitchLabelConfig(obj.optBoolean("enabled", fallbackEnabled), lbl, def)
         }
     }
 }
 
-data class BlokStrukItem(
-    val type: BlokStrukType,
-    val switchConfig: SwitchLabelConfig
-) {
-    fun toJson(): JSONObject = JSONObject()
-        .put("type", type.kode)
-        .put("switch", switchConfig.toJson())
+data class BlokStrukItem(val type: BlokStrukType, val switchConfig: SwitchLabelConfig) {
+    fun toJson(): JSONObject = JSONObject().put("type", type.kode).put("switch", switchConfig.toJson())
 
     companion object {
-        fun fromJson(obj: JSONObject): BlokStrukItem {
-            val type = BlokStrukType.fromKode(obj.optString("type"))
-            val sw = SwitchLabelConfig.fromJson(
-                obj = obj.optJSONObject("switch"),
-                fallbackEnabled = true,
-                fallbackLabel = type.defaultLabel
-            )
-            return BlokStrukItem(type = type, switchConfig = sw)
-        }
+        fun fromJson(obj: JSONObject): BlokStrukItem = BlokStrukItem(
+            type = BlokStrukType.fromKode(obj.optString("type")),
+            switchConfig = SwitchLabelConfig.fromJson(obj.optJSONObject("switch"), true, BlokStrukType.fromKode(obj.optString("type")).defaultLabel)
+        )
     }
 }
 
-data class OverrideAturanTemplate(
-    val gateKode: String = "ALL",
-    val golonganKendaraan: String = "ALL",
-    val shiftKode: String = "ALL"
-) {
-    fun toJson(): JSONObject = JSONObject()
-        .put("gateKode", gateKode)
-        .put("golonganKendaraan", golonganKendaraan)
-        .put("shiftKode", shiftKode)
+data class OverrideAturanTemplate(val gateKode: String = "ALL", val golonganKendaraan: String = "ALL", val shiftKode: String = "ALL") {
+    fun toJson(): JSONObject = JSONObject().put("gateKode", gateKode).put("golonganKendaraan", golonganKendaraan).put("shiftKode", shiftKode)
 
     companion object {
         fun fromJson(obj: JSONObject?): OverrideAturanTemplate = OverrideAturanTemplate(
@@ -174,28 +141,18 @@ data class IdentitasLegalitasConfig(
     val tagStatusCetak: String = "DEFAULT",
     val samarkanIdentitas: Boolean = false,
     val rataJudul: PerataanTeksStruk = PerataanTeksStruk.CENTER,
+    val rataSubHeader: PerataanTeksStruk = PerataanTeksStruk.CENTER,
     val rataLokasi: PerataanTeksStruk = PerataanTeksStruk.CENTER,
     val rataSubJudul: PerataanTeksStruk = PerataanTeksStruk.CENTER,
     val rataAlamat: PerataanTeksStruk = PerataanTeksStruk.CENTER
 ) {
     fun toJson(): JSONObject = JSONObject()
-        .put("badanHukum", badanHukum.toJson())
-        .put("npwpd", npwpd.toJson())
-        .put("skPerda", skPerda.toJson())
-        .put("judulHeader", judulHeader.toJson())
-        .put("subHeader", subHeader.toJson())
-        .put("namaLokasi", namaLokasi.toJson())
-        .put("subJudulDokumen", subJudulDokumen.toJson())
-        .put("alamat", alamat.toJson())
-        .put("callCenter", callCenter.toJson())
-        .put("asuransi", asuransi.toJson())
-        .put("catatanLegal", catatanLegal.toJson())
-        .put("tagStatusCetak", tagStatusCetak)
-        .put("samarkanIdentitas", samarkanIdentitas)
-        .put("rataJudul", rataJudul.kode)
-        .put("rataLokasi", rataLokasi.kode)
-        .put("rataSubJudul", rataSubJudul.kode)
-        .put("rataAlamat", rataAlamat.kode)
+        .put("badanHukum", badanHukum.toJson()).put("npwpd", npwpd.toJson()).put("skPerda", skPerda.toJson())
+        .put("judulHeader", judulHeader.toJson()).put("subHeader", subHeader.toJson()).put("namaLokasi", namaLokasi.toJson())
+        .put("subJudulDokumen", subJudulDokumen.toJson()).put("alamat", alamat.toJson()).put("callCenter", callCenter.toJson())
+        .put("asuransi", asuransi.toJson()).put("catatanLegal", catatanLegal.toJson()).put("tagStatusCetak", tagStatusCetak)
+        .put("samarkanIdentitas", samarkanIdentitas).put("rataJudul", rataJudul.kode).put("rataSubHeader", rataSubHeader.kode)
+        .put("rataLokasi", rataLokasi.kode).put("rataSubJudul", rataSubJudul.kode).put("rataAlamat", rataAlamat.kode)
 
     companion object {
         fun fromJson(obj: JSONObject?): IdentitasLegalitasConfig {
@@ -216,6 +173,7 @@ data class IdentitasLegalitasConfig(
                 tagStatusCetak = obj.optString("tagStatusCetak", d.tagStatusCetak),
                 samarkanIdentitas = obj.optBoolean("samarkanIdentitas", d.samarkanIdentitas),
                 rataJudul = PerataanTeksStruk.fromKode(obj.optString("rataJudul")),
+                rataSubHeader = PerataanTeksStruk.fromKode(obj.optString("rataSubHeader")),
                 rataLokasi = PerataanTeksStruk.fromKode(obj.optString("rataLokasi")),
                 rataSubJudul = PerataanTeksStruk.fromKode(obj.optString("rataSubJudul")),
                 rataAlamat = PerataanTeksStruk.fromKode(obj.optString("rataAlamat"))
@@ -243,24 +201,15 @@ data class MediaVisualConfig(
     val gayaCap: String = "BOX_DOTTED",
     val capHanyaNonTunai: SwitchLabelConfig = SwitchLabelConfig(true, "Hanya Non-Tunai / Lunas", "Hanya Non-Tunai / Lunas")
 ) {
+    val logoPath: String get() = logoCachePath
+
     fun toJson(): JSONObject = JSONObject()
-        .put("bilingualIdEn", bilingualIdEn.toJson())
-        .put("logoUtama", logoUtama.toJson())
-        .put("logoUrl", logoUrl)
-        .put("logoCachePath", logoCachePath)
-        .put("logoWidthMm", logoWidthMm)
-        .put("logoAlign", logoAlign.kode)
-        .put("logoDither", logoDither.toJson())
-        .put("spasiSetelahLogo", spasiSetelahLogo.toJson())
-        .put("logoPemda", logoPemda.toJson())
-        .put("qrCode", qrCode.toJson())
-        .put("qrPosisi", qrPosisi)
-        .put("qrUkuranMm", qrUkuranMm)
-        .put("teksBawahQr", teksBawahQr.toJson())
-        .put("barcode1d", barcode1d.toJson())
-        .put("capStatus", capStatus.toJson())
-        .put("gayaCap", gayaCap)
-        .put("capHanyaNonTunai", capHanyaNonTunai.toJson())
+        .put("bilingualIdEn", bilingualIdEn.toJson()).put("logoUtama", logoUtama.toJson()).put("logoUrl", logoUrl)
+        .put("logoCachePath", logoCachePath).put("logoWidthMm", logoWidthMm).put("logoAlign", logoAlign.kode)
+        .put("logoDither", logoDither.toJson()).put("spasiSetelahLogo", spasiSetelahLogo.toJson()).put("logoPemda", logoPemda.toJson())
+        .put("qrCode", qrCode.toJson()).put("qrPosisi", qrPosisi).put("qrUkuranMm", qrUkuranMm)
+        .put("teksBawahQr", teksBawahQr.toJson()).put("barcode1d", barcode1d.toJson()).put("capStatus", capStatus.toJson())
+        .put("gayaCap", gayaCap).put("capHanyaNonTunai", capHanyaNonTunai.toJson())
 
     companion object {
         fun fromJson(obj: JSONObject?): MediaVisualConfig {
@@ -270,7 +219,7 @@ data class MediaVisualConfig(
                 bilingualIdEn = SwitchLabelConfig.fromJson(obj.optJSONObject("bilingualIdEn"), d.bilingualIdEn.enabled, d.bilingualIdEn.defaultLabel),
                 logoUtama = SwitchLabelConfig.fromJson(obj.optJSONObject("logoUtama"), d.logoUtama.enabled, d.logoUtama.defaultLabel),
                 logoUrl = obj.optString("logoUrl", d.logoUrl),
-                logoCachePath = obj.optString("logoCachePath", d.logoCachePath),
+                logoCachePath = obj.optString("logoCachePath", obj.optString("logoPath", d.logoCachePath)),
                 logoWidthMm = obj.optInt("logoWidthMm", d.logoWidthMm),
                 logoAlign = PerataanTeksStruk.fromKode(obj.optString("logoAlign")),
                 logoDither = SwitchLabelConfig.fromJson(obj.optJSONObject("logoDither"), d.logoDither.enabled, d.logoDither.defaultLabel),
@@ -320,36 +269,26 @@ data class FormatHardwareConfig(
     val cashDrawer: SwitchLabelConfig = SwitchLabelConfig(false, "Buka Laci Kasir", "Buka Laci Kasir"),
     val arsipKasirRingkas: SwitchLabelConfig = SwitchLabelConfig(false, "Salinan Arsip Kasir", "Salinan Arsip Kasir")
 ) {
+    val ukuranFontHeader: Int get() = fontHeaderSp
+    val ukuranFontBody: Int get() = fontBodySp
+    val tebalHeader: SwitchLabelConfig get() = SwitchLabelConfig(boldHeader, "Tebal Header", "Tebal Header")
+    val tebalBody: SwitchLabelConfig get() = SwitchLabelConfig(boldBody, "Tebal Body", "Tebal Body")
+
     fun toJson(): JSONObject = JSONObject()
-        .put("lebarKertasMm", lebarKertasMm)
-        .put("autoWrap", autoWrap.toJson())
-        .put("fontHeaderSp", fontHeaderSp)
-        .put("boldHeader", boldHeader)
-        .put("fontLokasiSp", fontLokasiSp)
-        .put("boldLokasi", boldLokasi)
-        .put("fontBodySp", fontBodySp)
-        .put("boldBody", boldBody)
-        .put("fontTotalSp", fontTotalSp)
-        .put("boldTotal", boldTotal)
-        .put("fontFooterSp", fontFooterSp)
-        .put("boldFooter", boldFooter)
-        .put("karakterGaris", karakterGaris)
-        .put("tampilkanGaris", tampilkanGaris.toJson())
-        .put("garisSetelahLogo", garisSetelahLogo.toJson())
-        .put("garisSetelahLokasi", garisSetelahLokasi.toJson())
-        .put("garisSetelahDurasi", garisSetelahDurasi.toJson())
-        .put("garisSebelumTotal", garisSebelumTotal.toJson())
-        .put("garisSetelahTotal", garisSetelahTotal.toJson())
-        .put("garisPenutup", garisPenutup.toJson())
-        .put("lineSpacing", lineSpacing)
-        .put("spasiAtasFooter", spasiAtasFooter)
-        .put("feedLines", feedLines)
-        .put("autoCut", autoCut.toJson())
-        .put("modeAutoCut", modeAutoCut.kode)
-        .put("jumlahCopy", jumlahCopy)
-        .put("jedaAntarCopyMs", jedaAntarCopyMs)
-        .put("cashDrawer", cashDrawer.toJson())
-        .put("arsipKasirRingkas", arsipKasirRingkas.toJson())
+        .put("lebarKertasMm", lebarKertasMm).put("autoWrap", autoWrap.toJson())
+        .put("fontHeaderSp", fontHeaderSp).put("boldHeader", boldHeader)
+        .put("fontLokasiSp", fontLokasiSp).put("boldLokasi", boldLokasi)
+        .put("fontBodySp", fontBodySp).put("boldBody", boldBody)
+        .put("fontTotalSp", fontTotalSp).put("boldTotal", boldTotal)
+        .put("fontFooterSp", fontFooterSp).put("boldFooter", boldFooter)
+        .put("karakterGaris", karakterGaris).put("tampilkanGaris", tampilkanGaris.toJson())
+        .put("garisSetelahLogo", garisSetelahLogo.toJson()).put("garisSetelahLokasi", garisSetelahLokasi.toJson())
+        .put("garisSetelahDurasi", garisSetelahDurasi.toJson()).put("garisSebelumTotal", garisSebelumTotal.toJson())
+        .put("garisSetelahTotal", garisSetelahTotal.toJson()).put("garisPenutup", garisPenutup.toJson())
+        .put("lineSpacing", lineSpacing).put("spasiAtasFooter", spasiAtasFooter).put("feedLines", feedLines)
+        .put("autoCut", autoCut.toJson()).put("modeAutoCut", modeAutoCut.kode)
+        .put("jumlahCopy", jumlahCopy).put("jedaAntarCopyMs", jedaAntarCopyMs)
+        .put("cashDrawer", cashDrawer.toJson()).put("arsipKasirRingkas", arsipKasirRingkas.toJson())
 
     companion object {
         fun fromJson(obj: JSONObject?): FormatHardwareConfig {
@@ -358,11 +297,11 @@ data class FormatHardwareConfig(
             return FormatHardwareConfig(
                 lebarKertasMm = if (obj.optInt("lebarKertasMm", d.lebarKertasMm) == 80) 80 else 58,
                 autoWrap = SwitchLabelConfig.fromJson(obj.optJSONObject("autoWrap"), d.autoWrap.enabled, d.autoWrap.defaultLabel),
-                fontHeaderSp = obj.optInt("fontHeaderSp", d.fontHeaderSp),
+                fontHeaderSp = obj.optInt("fontHeaderSp", obj.optInt("ukuranFontHeader", d.fontHeaderSp)),
                 boldHeader = obj.optBoolean("boldHeader", d.boldHeader),
                 fontLokasiSp = obj.optInt("fontLokasiSp", d.fontLokasiSp),
                 boldLokasi = obj.optBoolean("boldLokasi", d.boldLokasi),
-                fontBodySp = obj.optInt("fontBodySp", d.fontBodySp),
+                fontBodySp = obj.optInt("fontBodySp", obj.optInt("ukuranFontBody", d.fontBodySp)),
                 boldBody = obj.optBoolean("boldBody", d.boldBody),
                 fontTotalSp = obj.optInt("fontTotalSp", d.fontTotalSp),
                 boldTotal = obj.optBoolean("boldTotal", d.boldTotal),
@@ -410,51 +349,29 @@ data class ModulSektorConfig(
     val formatHariLengkap: SwitchLabelConfig = SwitchLabelConfig(false, "Format Hari Lengkap", "Format Hari Lengkap"),
     val durasi: SwitchLabelConfig = SwitchLabelConfig(true, "Durasi Parkir", "Durasi Parkir"),
     val menginap: SwitchLabelConfig = SwitchLabelConfig(false, "Menginap", "Menginap"),
-    // Retail / Minimarket
     val retailNoStrukBelanja: SwitchLabelConfig = SwitchLabelConfig(false, "No. Struk Belanja", "No. Struk Belanja"),
     val retailDiskonMinBelanja: SwitchLabelConfig = SwitchLabelConfig(false, "Potongan Belanja", "Potongan Belanja"),
     val retailVoucherPoin: SwitchLabelConfig = SwitchLabelConfig(false, "Voucher / Poin", "Voucher / Poin"),
-    // RS / Klinik
     val rsAmbulansGratis: SwitchLabelConfig = SwitchLabelConfig(false, "Ambulans / IGD", "Ambulans / IGD"),
     val rsRawatInap: SwitchLabelConfig = SwitchLabelConfig(false, "Pasien Rawat Inap", "Pasien Rawat Inap"),
     val rsBebasKlakson: SwitchLabelConfig = SwitchLabelConfig(false, "Area Tenang RS", "Area Tenang RS"),
-    // Kampus
     val kampusKtmNip: SwitchLabelConfig = SwitchLabelConfig(false, "NIM / NIP Civitas", "NIM / NIP Civitas"),
     val kampusKategori: SwitchLabelConfig = SwitchLabelConfig(false, "Status Civitas", "Status Civitas"),
-    // Wisata & Zona
     val wisataZonaLantai: SwitchLabelConfig = SwitchLabelConfig(false, "Zona / Lantai", "Zona / Lantai"),
     val wisataEventPass: SwitchLabelConfig = SwitchLabelConfig(false, "Tiket Wisata / Event", "Tiket Wisata / Event")
 ) {
     fun toJson(): JSONObject = JSONObject()
-        .put("sektorAktif", sektorAktif.kode)
-        .put("tiket", tiket.toJson())
-        .put("prefixTiket", prefixTiket)
-        .put("modeTiket", modeTiket)
-        .put("refTiketAsal", refTiketAsal.toJson())
-        .put("seriStruk", seriStruk.toJson())
-        .put("platNomor", platNomor.toJson())
-        .put("golonganKendaraan", golonganKendaraan.toJson())
-        .put("memberId", memberId.toJson())
-        .put("gateInOut", gateInOut.toJson())
-        .put("gateMasukDefault", gateMasukDefault)
-        .put("gateKeluarDefault", gateKeluarDefault)
-        .put("operator", operator.toJson())
-        .put("shift", shift.toJson())
-        .put("waktuMasukKeluar", waktuMasukKeluar.toJson())
-        .put("formatJamSajaKeluar", formatJamSajaKeluar.toJson())
-        .put("formatHariLengkap", formatHariLengkap.toJson())
-        .put("durasi", durasi.toJson())
-        .put("menginap", menginap.toJson())
-        .put("retailNoStrukBelanja", retailNoStrukBelanja.toJson())
-        .put("retailDiskonMinBelanja", retailDiskonMinBelanja.toJson())
-        .put("retailVoucherPoin", retailVoucherPoin.toJson())
-        .put("rsAmbulansGratis", rsAmbulansGratis.toJson())
-        .put("rsRawatInap", rsRawatInap.toJson())
-        .put("rsBebasKlakson", rsBebasKlakson.toJson())
-        .put("kampusKtmNip", kampusKtmNip.toJson())
-        .put("kampusKategori", kampusKategori.toJson())
-        .put("wisataZonaLantai", wisataZonaLantai.toJson())
-        .put("wisataEventPass", wisataEventPass.toJson())
+        .put("sektorAktif", sektorAktif.kode).put("tiket", tiket.toJson()).put("prefixTiket", prefixTiket).put("modeTiket", modeTiket)
+        .put("refTiketAsal", refTiketAsal.toJson()).put("seriStruk", seriStruk.toJson()).put("platNomor", platNomor.toJson())
+        .put("golonganKendaraan", golonganKendaraan.toJson()).put("memberId", memberId.toJson()).put("gateInOut", gateInOut.toJson())
+        .put("gateMasukDefault", gateMasukDefault).put("gateKeluarDefault", gateKeluarDefault).put("operator", operator.toJson())
+        .put("shift", shift.toJson()).put("waktuMasukKeluar", waktuMasukKeluar.toJson()).put("formatJamSajaKeluar", formatJamSajaKeluar.toJson())
+        .put("formatHariLengkap", formatHariLengkap.toJson()).put("durasi", durasi.toJson()).put("menginap", menginap.toJson())
+        .put("retailNoStrukBelanja", retailNoStrukBelanja.toJson()).put("retailDiskonMinBelanja", retailDiskonMinBelanja.toJson())
+        .put("retailVoucherPoin", retailVoucherPoin.toJson()).put("rsAmbulansGratis", rsAmbulansGratis.toJson())
+        .put("rsRawatInap", rsRawatInap.toJson()).put("rsBebasKlakson", rsBebasKlakson.toJson())
+        .put("kampusKtmNip", kampusKtmNip.toJson()).put("kampusKategori", kampusKategori.toJson())
+        .put("wisataZonaLantai", wisataZonaLantai.toJson()).put("wisataEventPass", wisataEventPass.toJson())
 
     companion object {
         fun fromJson(obj: JSONObject?): ModulSektorConfig {
@@ -517,33 +434,21 @@ data class TarifPembayaranConfig(
     val saldoAwal: SwitchLabelConfig = SwitchLabelConfig(true, "Saldo Awal", "Saldo Awal"),
     val saldoTerpakai: SwitchLabelConfig = SwitchLabelConfig(true, "Terpakai", "Terpakai"),
     val sisaSaldo: SwitchLabelConfig = SwitchLabelConfig(true, "Sisa Saldo", "Sisa Saldo"),
+    val rataDisclaimer: PerataanTeksStruk = PerataanTeksStruk.CENTER,
     val disclaimer: SwitchLabelConfig = SwitchLabelConfig(true, "Simpan struk sebagai bukti keluar", "Simpan struk sebagai bukti keluar"),
+    val rataFooter: PerataanTeksStruk = PerataanTeksStruk.CENTER,
     val footer: SwitchLabelConfig = SwitchLabelConfig(true, "Terima kasih atas kunjungan Anda", "Terima kasih atas kunjungan Anda")
 ) {
     fun toJson(): JSONObject = JSONObject()
-        .put("biayaParkir", biayaParkir.toJson())
-        .put("tarifDasar", tarifDasar.toJson())
-        .put("tarifProgresif", tarifProgresif.toJson())
-        .put("gracePeriodMenit", gracePeriodMenit)
-        .put("diskon", diskon.toJson())
-        .put("pajakPbjt", pajakPbjt.toJson())
-        .put("formatPajak", formatPajak.kode)
-        .put("tarifIncludePajak", tarifIncludePajak.toJson())
-        .put("dendaHanyaJikaLebihDariNol", dendaHanyaJikaLebihDariNol.toJson())
-        .put("alasanKoreksi", alasanKoreksi.toJson())
-        .put("selisihBayar", selisihBayar.toJson())
-        .put("statusTransaksi", statusTransaksi.toJson())
-        .put("totalBiaya", totalBiaya.toJson())
-        .put("posisiBlokBayar", posisiBlokBayar.kode)
-        .put("tunai", tunai.toJson())
-        .put("qris", qris.toJson())
-        .put("uangElektronik", uangElektronik.toJson())
-        .put("maskingNomorKartu", maskingNomorKartu.toJson())
-        .put("saldoAwal", saldoAwal.toJson())
-        .put("saldoTerpakai", saldoTerpakai.toJson())
-        .put("sisaSaldo", sisaSaldo.toJson())
-        .put("disclaimer", disclaimer.toJson())
-        .put("footer", footer.toJson())
+        .put("biayaParkir", biayaParkir.toJson()).put("tarifDasar", tarifDasar.toJson()).put("tarifProgresif", tarifProgresif.toJson())
+        .put("gracePeriodMenit", gracePeriodMenit).put("diskon", diskon.toJson()).put("pajakPbjt", pajakPbjt.toJson())
+        .put("formatPajak", formatPajak.kode).put("tarifIncludePajak", tarifIncludePajak.toJson()).put("dendaHanyaJikaLebihDariNol", dendaHanyaJikaLebihDariNol.toJson())
+        .put("alasanKoreksi", alasanKoreksi.toJson()).put("selisihBayar", selisihBayar.toJson()).put("statusTransaksi", statusTransaksi.toJson())
+        .put("totalBiaya", totalBiaya.toJson()).put("posisiBlokBayar", posisiBlokBayar.kode).put("tunai", tunai.toJson())
+        .put("qris", qris.toJson()).put("uangElektronik", uangElektronik.toJson()).put("maskingNomorKartu", maskingNomorKartu.toJson())
+        .put("saldoAwal", saldoAwal.toJson()).put("saldoTerpakai", saldoTerpakai.toJson()).put("sisaSaldo", sisaSaldo.toJson())
+        .put("rataDisclaimer", rataDisclaimer.kode).put("disclaimer", disclaimer.toJson())
+        .put("rataFooter", rataFooter.kode).put("footer", footer.toJson())
 
     companion object {
         fun fromJson(obj: JSONObject?): TarifPembayaranConfig {
@@ -571,7 +476,9 @@ data class TarifPembayaranConfig(
                 saldoAwal = SwitchLabelConfig.fromJson(obj.optJSONObject("saldoAwal"), d.saldoAwal.enabled, d.saldoAwal.defaultLabel),
                 saldoTerpakai = SwitchLabelConfig.fromJson(obj.optJSONObject("saldoTerpakai"), d.saldoTerpakai.enabled, d.saldoTerpakai.defaultLabel),
                 sisaSaldo = SwitchLabelConfig.fromJson(obj.optJSONObject("sisaSaldo"), d.sisaSaldo.enabled, d.sisaSaldo.defaultLabel),
+                rataDisclaimer = PerataanTeksStruk.fromKode(obj.optString("rataDisclaimer")),
                 disclaimer = SwitchLabelConfig.fromJson(obj.optJSONObject("disclaimer"), d.disclaimer.enabled, d.disclaimer.defaultLabel),
+                rataFooter = PerataanTeksStruk.fromKode(obj.optString("rataFooter")),
                 footer = SwitchLabelConfig.fromJson(obj.optJSONObject("footer"), d.footer.enabled, d.footer.defaultLabel)
             )
         }
@@ -596,35 +503,20 @@ data class TemplateStrukDocument(
         val arr = JSONArray()
         urutanBlok.forEach { arr.put(it.toJson()) }
         return JSONObject()
-            .put("id", id)
-            .put("namaProfil", namaProfil)
-            .put("presetKode", presetKode)
-            .put("modeKonfigurasi", modeKonfigurasi.name)
-            .put("overrideAturan", overrideAturan.toJson())
-            .put("identitas", identitas.toJson())
-            .put("media", media.toJson())
-            .put("formatHardware", formatHardware.toJson())
-            .put("urutanBlok", arr)
-            .put("modulSektor", modulSektor.toJson())
-            .put("tarifPembayaran", tarifPembayaran.toJson())
-            .put("updatedAtEpochMs", updatedAtEpochMs)
-            .toString()
+            .put("id", id).put("namaProfil", namaProfil).put("presetKode", presetKode)
+            .put("modeKonfigurasi", modeKonfigurasi.name).put("overrideAturan", overrideAturan.toJson())
+            .put("identitas", identitas.toJson()).put("media", media.toJson()).put("formatHardware", formatHardware.toJson())
+            .put("urutanBlok", arr).put("modulSektor", modulSektor.toJson()).put("tarifPembayaran", tarifPembayaran.toJson())
+            .put("updatedAtEpochMs", updatedAtEpochMs).toString()
     }
 
     companion object {
         fun defaultUrutanBlok(): List<BlokStrukItem> = BlokStrukType.entries.map { type ->
-            BlokStrukItem(
-                type = type,
-                switchConfig = SwitchLabelConfig(
-                    enabled = type != BlokStrukType.SEKTOR && type != BlokStrukType.LEGAL,
-                    label = type.defaultLabel,
-                    defaultLabel = type.defaultLabel
-                )
-            )
+            BlokStrukItem(type, SwitchLabelConfig(type != BlokStrukType.SEKTOR && type != BlokStrukType.LEGAL, type.defaultLabel, type.defaultLabel))
         }
 
-        fun fromPreset(preset: TemplateStrukKeluar, id: String = preset.kode.lowercase()): TemplateStrukDocument {
-            val base = TemplateStrukDocument(
+        fun fromPreset(preset: TemplateStrukKeluar, id: String = preset.kode.lowercase()): TemplateStrukDocument =
+            TemplateStrukDocument(
                 id = id,
                 namaProfil = preset.labelTampilan,
                 presetKode = preset.kode,
@@ -636,18 +528,18 @@ data class TemplateStrukDocument(
                     garisSetelahDurasi = SwitchLabelConfig(!preset.ringkas, "Garis Setelah Durasi", "Garis Setelah Durasi")
                 ),
                 modulSektor = ModulSektorConfig(
+                    sektorAktif = preset.sektorDefault,
                     tiket = SwitchLabelConfig(true, preset.labelTiketDefault, preset.labelTiketDefault),
                     prefixTiket = preset.prefixTiketDefault,
                     modeTiket = preset.modeTiketDefault,
                     gateMasukDefault = preset.kodeGateDefault
                 ),
                 tarifPembayaran = TarifPembayaranConfig(
+                    pajakPbjt = SwitchLabelConfig(preset.pajakDefaultAktif, "PBJT Parkir 10%", "PBJT Parkir 10%"),
                     dendaHanyaJikaLebihDariNol = SwitchLabelConfig(preset.tampilkanDenda, "Denda Tiket Hilang", "Denda Tiket Hilang"),
                     footer = SwitchLabelConfig(true, preset.footerDefault, preset.footerDefault)
                 )
             )
-            return base
-        }
 
         fun fromJsonString(raw: String?, fallbackPreset: TemplateStrukKeluar = TemplateStrukKeluar.STANDAR_POS): TemplateStrukDocument {
             if (raw.isNullOrBlank()) return fromPreset(fallbackPreset)
@@ -658,18 +550,14 @@ data class TemplateStrukDocument(
                 val blocks = if (arr != null && arr.length() > 0) {
                     buildList {
                         for (i in 0 until arr.length()) {
-                            val itemObj = arr.optJSONObject(i) ?: continue
-                            add(BlokStrukItem.fromJson(itemObj))
+                            obj.optJSONObject(i)?.let { add(BlokStrukItem.fromJson(it)) }
                         }
                     }
-                } else {
-                    defaultUrutanBlok()
-                }
+                } else defaultUrutanBlok()
                 val modeCfg = if (obj.optString("modeKonfigurasi") == ModeKonfigurasiTemplate.SEDERHANA.name) {
                     ModeKonfigurasiTemplate.SEDERHANA
-                } else {
-                    ModeKonfigurasiTemplate.LENGKAP
-                }
+                } else ModeKonfigurasiTemplate.LENGKAP
+
                 TemplateStrukDocument(
                     id = obj.optString("id", preset.kode.lowercase()),
                     namaProfil = obj.optString("namaProfil", preset.labelTampilan),
