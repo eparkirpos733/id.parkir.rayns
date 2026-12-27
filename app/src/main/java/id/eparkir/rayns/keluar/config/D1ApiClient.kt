@@ -14,7 +14,8 @@ import java.net.URLEncoder
 import java.util.concurrent.Executors
 
 class D1ApiClient(
-    private val baseUrl: String = WorkerApiConfig.BASE_URL
+    private val baseUrl: String = WorkerApiConfig.BASE_URL,
+    private val bearerTokenProvider: (() -> String?)? = null
 ) {
     private val executor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -49,7 +50,7 @@ class D1ApiClient(
             "device_manufacture" to deviceManufacture.trim(),
             "device_model" to deviceModel.trim()
         )
-        postJson("/auth/register", body, onComplete)
+        postJson(WorkerApiConfig.AUTH_REGISTER_PATH, body, onComplete)
     }
 
     fun login(
@@ -65,7 +66,7 @@ class D1ApiClient(
             "device_hash" to deviceHash.trim(),
             "device_label" to deviceLabel.trim()
         )
-        postJson("/auth/login", body, onComplete)
+        postJson(WorkerApiConfig.AUTH_LOGIN_PATH, body, onComplete)
     }
 
     fun resetPassword(
@@ -79,7 +80,7 @@ class D1ApiClient(
             "new_password" to newPassword
         )
         if (resetToken.isNotBlank()) body["reset_token"] = resetToken.trim()
-        postJson("/auth/reset-password", body, onComplete)
+        postJson(WorkerApiConfig.AUTH_RESET_PASSWORD_PATH, body, onComplete)
     }
 
     fun logout(
@@ -88,7 +89,7 @@ class D1ApiClient(
     ) {
         val body = mutableMapOf<String, Any?>()
         if (token.isNotBlank()) body["token"] = token.trim()
-        postJson("/auth/logout", body, onComplete)
+        postJson(WorkerApiConfig.AUTH_LOGOUT_PATH, body, onComplete)
     }
 
     // ========================
@@ -144,19 +145,11 @@ class D1ApiClient(
         getJson("/entries/active$query", onComplete)
     }
 
-    fun upsertEntry(
-        payload: Map<String, Any?>,
-        onComplete: ((Boolean, String) -> Unit)? = null
-    ) {
+    fun upsertEntry(payload: Map<String, Any?>, onComplete: ((Boolean, String) -> Unit)? = null) =
         postJson("/entries/upsert", payload, onComplete)
-    }
 
-    fun updateEntry(
-        payload: Map<String, Any?>,
-        onComplete: ((Boolean, String) -> Unit)? = null
-    ) {
+    fun updateEntry(payload: Map<String, Any?>, onComplete: ((Boolean, String) -> Unit)? = null) =
         postJson("/entries/update", payload, onComplete)
-    }
 
     fun markEntryPrinted(
         id: String,
@@ -217,9 +210,7 @@ class D1ApiClient(
     fun upsertTransaksiKeluar(
         payload: Map<String, Any?>,
         onComplete: ((Boolean, String) -> Unit)? = null
-    ) {
-        postJson("/payments/transactions/upsert", payload, onComplete)
-    }
+    ) = postJson("/payments/transactions/upsert", payload, onComplete)
 
     fun hapusTransaksiKeluar(
         id: String,
@@ -257,54 +248,8 @@ class D1ApiClient(
         mainHandler.post { onComplete(ok, payload) }
     }
 
-    private fun targetBaseUrl(): String = WorkerApiConfig.resolveBaseUrl(baseUrl)
-
-    private fun getJson(
-        pathWithQuery: String,
-        onComplete: ((Boolean, String) -> Unit)?
-    ) {
-        if (executor.isShutdown) {
-            dispatchResult(onComplete, false, "Executor sudah ditutup")
-            return
-        }
-        executor.execute {
-            val targetBase = targetBaseUrl()
-            var conn: HttpURLConnection? = null
-            try {
-                val cleanPath = if (pathWithQuery.startsWith("/")) pathWithQuery else "/$pathWithQuery"
-                val url = URL(targetBase + cleanPath)
-                conn = (url.openConnection() as HttpURLConnection).apply {
-                    requestMethod = "GET"
-                    connectTimeout = 10_000
-                    readTimeout = 10_000
-                    WorkerApiAuth.applyHeaders(
-                        this,
-                        includeJsonContentType = false,
-                        source = "android-eparkir"
-                    )
-                }
-
-                val code = conn.responseCode
-                val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-                val respText = stream?.use { s ->
-                    BufferedReader(InputStreamReader(s, Charsets.UTF_8)).readText()
-                }.orEmpty()
-
-                if (code in 200..299) {
-                    dispatchResult(onComplete, true, respText)
-                } else {
-                    dispatchResult(onComplete, false, "HTTP $code ($targetBase): $respText")
-                }
-            } catch (e: Exception) {
-                dispatchResult(
-                    onComplete,
-                    false,
-                    "$targetBase: ${e.localizedMessage ?: e.message ?: "koneksi gagal"}"
-                )
-            } finally {
-                conn?.disconnect()
-            }
-        }
+    private fun getJson(pathWithQuery: String, onComplete: ((Boolean, String) -> Unit)?) {
+        executeRequest("GET", pathWithQuery, null, onComplete)
     }
 
     private fun postJson(
@@ -312,35 +257,44 @@ class D1ApiClient(
         payload: Map<String, Any?>,
         onComplete: ((Boolean, String) -> Unit)?
     ) {
+        val jsonBody = JSONObject().apply {
+            payload.forEach { (k, v) -> put(k, v ?: JSONObject.NULL) }
+        }.toString()
+        executeRequest("POST", path, jsonBody, onComplete)
+    }
+
+    private fun executeRequest(
+        method: String,
+        pathWithQuery: String,
+        jsonBody: String?,
+        onComplete: ((Boolean, String) -> Unit)?
+    ) {
         if (executor.isShutdown) {
             dispatchResult(onComplete, false, "Executor sudah ditutup")
             return
         }
         executor.execute {
-            val targetBase = targetBaseUrl()
-            val jsonBody = JSONObject().apply {
-                payload.forEach { (k, v) -> put(k, v ?: JSONObject.NULL) }
-            }.toString()
-
+            val targetUrl = WorkerApiConfig.endpoint(pathWithQuery, baseUrl)
             var conn: HttpURLConnection? = null
             try {
-                val cleanPath = if (path.startsWith("/")) path else "/$path"
-                val url = URL(targetBase + cleanPath)
-                conn = (url.openConnection() as HttpURLConnection).apply {
-                    requestMethod = "POST"
+                conn = (URL(targetUrl).openConnection() as HttpURLConnection).apply {
+                    requestMethod = method
                     connectTimeout = 10_000
                     readTimeout = 10_000
-                    doOutput = true
+                    if (jsonBody != null) doOutput = true
                     WorkerApiAuth.applyHeaders(
                         this,
-                        includeJsonContentType = true,
-                        source = "android-eparkir"
+                        includeJsonContentType = jsonBody != null,
+                        source = "android-eparkir",
+                        bearerToken = bearerTokenProvider?.invoke()
                     )
                 }
 
-                OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { writer ->
-                    writer.write(jsonBody)
-                    writer.flush()
+                if (jsonBody != null) {
+                    OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { writer ->
+                        writer.write(jsonBody)
+                        writer.flush()
+                    }
                 }
 
                 val code = conn.responseCode
@@ -352,13 +306,13 @@ class D1ApiClient(
                 if (code in 200..299) {
                     dispatchResult(onComplete, true, respText)
                 } else {
-                    dispatchResult(onComplete, false, "HTTP $code ($targetBase): $respText")
+                    dispatchResult(onComplete, false, "HTTP $code ($baseUrl): $respText")
                 }
             } catch (e: Exception) {
                 dispatchResult(
                     onComplete,
                     false,
-                    "$targetBase: ${e.localizedMessage ?: e.message ?: "koneksi gagal"}"
+                    "$baseUrl: ${e.localizedMessage ?: e.message ?: "koneksi gagal"}"
                 )
             } finally {
                 conn?.disconnect()
