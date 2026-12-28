@@ -1,5 +1,6 @@
 package id.eparkir.rayns.navigation
 
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.Typeface
@@ -9,6 +10,7 @@ import android.widget.TextView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
+import androidx.core.widget.TextViewCompat
 import androidx.drawerlayout.widget.DrawerLayout
 import id.eparkir.rayns.R
 
@@ -102,21 +104,30 @@ class DrawerPosController(
     }
 
     fun setActiveMenu(activeKey: String) {
+        val activeTint = ColorStateList.valueOf(Color.parseColor("#FFFFFF"))
+        val idleTint = ColorStateList.valueOf(Color.parseColor("#7DD3FC"))
+        val destructiveTint = ColorStateList.valueOf(Color.parseColor("#FCA5A5"))
+
         DrawerMenuRegistry.items.forEach { item ->
             val tv = drawerRoot.findViewById<TextView>(item.viewId) ?: return@forEach
             val isActive = item.key == activeKey
             tv.isSelected = isActive
             if (isActive) {
                 tv.setBackgroundResource(R.drawable.bg_drawer_item_active)
-                tv.setTextColor(Color.parseColor("#F8FAFC"))
-                tv.setTypeface(tv.typeface, Typeface.BOLD)
+                tv.setTextColor(Color.parseColor("#FFFFFF"))
+                tv.setTypeface(Typeface.create(tv.typeface, Typeface.BOLD), Typeface.BOLD)
+                TextViewCompat.setCompoundDrawableTintList(tv, activeTint)
             } else {
                 tv.setBackgroundResource(R.drawable.bg_drawer_item_selector)
                 tv.setTextColor(
                     if (item.isDestructive) Color.parseColor("#FCA5A5")
-                    else Color.parseColor("#E2E8F0")
+                    else Color.parseColor("#F1F5F9")
                 )
-                tv.setTypeface(tv.typeface, Typeface.NORMAL)
+                tv.setTypeface(Typeface.create(tv.typeface, Typeface.NORMAL), Typeface.NORMAL)
+                TextViewCompat.setCompoundDrawableTintList(
+                    tv,
+                    if (item.isDestructive) destructiveTint else idleTint
+                )
             }
         }
     }
