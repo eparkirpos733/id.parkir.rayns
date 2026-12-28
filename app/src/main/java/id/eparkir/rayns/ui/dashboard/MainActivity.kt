@@ -25,6 +25,7 @@ import id.eparkir.rayns.databinding.ActivityMainBinding
 import id.eparkir.rayns.navigation.DrawerPosController
 import id.eparkir.rayns.storage.FotoStorageClient
 import id.eparkir.rayns.ui.auth.LoginActivity
+import id.eparkir.rayns.ui.printer.PrinterConfigActivity
 import id.eparkir.rayns.ui.profile.ProfilOperatorActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -141,6 +142,24 @@ class MainActivity : BaseActivity() {
                             putExtra("FOTO_PROFIL_URL", fotoProfilUrlAktif)
                         }
                     )
+                    "nav_printer", "nav_pengaturan_printer" -> {
+                        val currentUser = sessionStore.getUser()
+                        startActivity(
+                            Intent(this, PrinterConfigActivity::class.java).apply {
+                                putExtra(PrinterConfigActivity.EXTRA_UID, currentUser?.uid.orEmpty())
+                                putExtra(
+                                    PrinterConfigActivity.EXTRA_EMAIL,
+                                    emailOperatorAktif.ifBlank { currentUser?.email.orEmpty() }
+                                )
+                                putExtra(PrinterConfigActivity.EXTRA_USERNAME, currentUser?.username.orEmpty())
+                                putExtra(
+                                    PrinterConfigActivity.EXTRA_FULL_NAME,
+                                    namaOperatorAktif.ifBlank { currentUser?.fullName.orEmpty() }
+                                )
+                                putExtra(PrinterConfigActivity.EXTRA_WORKER_BASE_URL, WorkerApiConfig.BASE_URL)
+                            }
+                        )
+                    }
                     "nav_logout" -> {
                         lifecycleScope.launch {
                             runCatching { authClient.logout() }
@@ -150,7 +169,7 @@ class MainActivity : BaseActivity() {
                     }
                     else -> AlertDialog.Builder(this)
                         .setTitle("Modul Ditangguhkan")
-                        .setMessage("Fokus saat ini: Login, Register, Reset Password, dan Profil Operator.")
+                        .setMessage("Fokus saat ini: Login, Register, Reset Password, Profil Operator, dan Printer v2.")
                         .setPositiveButton("Tutup", null)
                         .show()
                 }
