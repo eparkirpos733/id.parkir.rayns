@@ -2,7 +2,6 @@ package id.eparkir.rayns.ui.profile
 
 import android.Manifest
 import android.app.Activity
-import android.app.Dialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -13,11 +12,8 @@ import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
-import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.view.Window
-import android.view.WindowManager
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
@@ -25,6 +21,8 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import id.eparkir.rayns.BaseActivity
 import id.eparkir.rayns.PosHeaderController
 import id.eparkir.rayns.R
@@ -36,7 +34,6 @@ import id.eparkir.rayns.databinding.ActivityProfilOperatorBinding
 import id.eparkir.rayns.storage.FotoStorageClient
 import id.eparkir.rayns.storage.FotoType
 import id.eparkir.rayns.ui.auth.LoginActivity
-import id.eparkir.rayns.ui.common.EparkirToast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -80,7 +77,6 @@ class ProfilOperatorActivity : BaseActivity() {
             simpanGambarKeInternalDanUpload(uri)
         } else {
             binding.tvStatusProfil.text = "Status: Pemilihan foto dibatalkan"
-            EparkirToast.show(this, "Pemilihan foto dibatalkan")
         }
     }
 
@@ -96,7 +92,6 @@ class ProfilOperatorActivity : BaseActivity() {
         } else {
             fileTmp?.delete()
             binding.tvStatusProfil.text = "Status: Pengambilan foto kamera dibatalkan"
-            EparkirToast.show(this, "Pengambilan foto dibatalkan")
         }
     }
 
@@ -107,7 +102,6 @@ class ProfilOperatorActivity : BaseActivity() {
             bukaKameraProfil()
         } else {
             binding.tvStatusProfil.text = "Status: Izin kamera ditolak"
-            EparkirToast.show(this, "Izin kamera ditolak")
         }
     }
 
@@ -220,16 +214,6 @@ class ProfilOperatorActivity : BaseActivity() {
         muatDataOperatorDariD1()
     }
 
-    override fun onPause() {
-        EparkirToast.dismiss(this)
-        super.onPause()
-    }
-
-    override fun onDestroy() {
-        EparkirToast.dismiss(this)
-        super.onDestroy()
-    }
-
     private fun setupEditWatchers() {
         val watcher = object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
@@ -335,50 +319,49 @@ class ProfilOperatorActivity : BaseActivity() {
             userSudahMengedit = true
             tampilkanFotoDefault()
             binding.tvStatusProfil.text = "Status: Foto profil ditandai hapus (klik Simpan untuk memperbarui)"
-            EparkirToast.show(this, "Foto ditandai hapus, klik Simpan")
         }
     }
 
     private fun tampilkanDialogPilihFoto() {
-        EparkirToast.dismiss(this)
-        val density = resources.displayMetrics.density
-        val marginPx = (24f * density).toInt()
-        val widthPx = (resources.displayMetrics.widthPixels - (marginPx * 2)).coerceAtLeast(240)
-
-        val cardView = layoutInflater.inflate(R.layout.dialog_pilih_foto_profil, null).apply {
-            setBackgroundResource(R.drawable.bg_dialog_eparkir_wave)
-        }
-
-        val dialog = Dialog(this, R.style.Theme_EParkir_Dialog_Foto).apply {
-            requestWindowFeature(Window.FEATURE_NO_TITLE)
-            setContentView(cardView)
+        val view = layoutInflater.inflate(R.layout.dialog_pilih_foto_profil, null)
+        val dialog = BottomSheetDialog(this).apply {
+            setContentView(view)
             setCancelable(true)
             setCanceledOnTouchOutside(true)
+            setOnShowListener {
+                val bottomSheet = findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+                    ?: return@setOnShowListener
+
+                bottomSheet.setBackgroundResource(R.drawable.bg_bottom_sheet_eparkir_wave)
+                (bottomSheet.parent as? View)?.setBackgroundColor(Color.TRANSPARENT)
+
+                bottomSheet.post {
+                    val params = bottomSheet.layoutParams
+                    params.height = ViewGroup.LayoutParams.WRAP_CONTENT
+                    bottomSheet.layoutParams = params
+
+                    val behavior = BottomSheetBehavior.from(bottomSheet).apply {
+                        isFitToContents = true
+                        skipCollapsed = true
+                        state = BottomSheetBehavior.STATE_EXPANDED
+                    }
+                    behavior.maxHeight = view.height.coerceAtLeast((220 * resources.displayMetrics.density).toInt())
+                }
+            }
         }
 
-        cardView.findViewById<View>(R.id.btnOpsiKamera)?.setOnClickListener {
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+
+        view.findViewById<View>(R.id.btnOpsiKamera)?.setOnClickListener {
             dialog.dismiss()
             cekIzinDanBukaKamera()
         }
-        cardView.findViewById<View>(R.id.btnOpsiGaleri)?.setOnClickListener {
+        view.findViewById<View>(R.id.btnOpsiGaleri)?.setOnClickListener {
             dialog.dismiss()
             pilihGambarLauncher.launch("image/*")
         }
 
         dialog.show()
-
-        dialog.window?.let { window ->
-            window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            window.setLayout(widthPx, ViewGroup.LayoutParams.WRAP_CONTENT)
-            window.setGravity(Gravity.CENTER)
-            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            window.attributes = window.attributes?.apply {
-                width = widthPx
-                height = ViewGroup.LayoutParams.WRAP_CONTENT
-                gravity = Gravity.CENTER
-                dimAmount = 0.55f
-            }
-        }
     }
 
     private fun cekIzinDanBukaKamera() {
@@ -400,7 +383,6 @@ class ProfilOperatorActivity : BaseActivity() {
 
         if (uri == null) {
             binding.tvStatusProfil.text = "Status: Gagal menyiapkan file kamera"
-            EparkirToast.show(this, "Gagal menyiapkan file kamera")
             return
         }
         pendingCameraUri = uri
@@ -446,7 +428,6 @@ class ProfilOperatorActivity : BaseActivity() {
                 isUploadingFoto = false
                 perbaruiStatusTombol()
                 binding.tvStatusProfil.text = "Status: Format gambar tidak didukung atau gagal dibaca"
-                EparkirToast.show(this@ProfilOperatorActivity, "Format gambar tidak didukung")
                 return@launch
             }
 
@@ -479,11 +460,9 @@ class ProfilOperatorActivity : BaseActivity() {
                 fotoUrlAktif = hasil.url.trim()
                 fotoFileIdAktif = fileIdBaru
                 binding.tvStatusProfil.text = "Status: Foto profil terunggah. Klik Simpan Perubahan Profil."
-                EparkirToast.show(this@ProfilOperatorActivity, "Foto terunggah, klik Simpan")
             } else {
                 val errMsg = hasil.error.ifBlank { "error" }
                 binding.tvStatusProfil.text = "Status: Upload gagal ($errMsg). Foto lokal tetap tersimpan."
-                EparkirToast.show(this@ProfilOperatorActivity, "Upload gagal: $errMsg")
             }
         }
     }
@@ -593,7 +572,6 @@ class ProfilOperatorActivity : BaseActivity() {
         binding.btnSimpanProfil.setOnClickListener {
             if (isUploadingFoto) {
                 binding.tvStatusProfil.text = "Status: Tunggu upload foto profil selesai dulu"
-                EparkirToast.show(this, "Tunggu upload foto selesai")
                 return@setOnClickListener
             }
             if (isSavingProfil) return@setOnClickListener
@@ -610,7 +588,6 @@ class ProfilOperatorActivity : BaseActivity() {
 
             if (namaBaru.isEmpty() || teleponBaru.isEmpty() || usernameBaru.isEmpty() || binding.tilProfilNik.error != null) {
                 binding.tvStatusProfil.text = "Status: Periksa kembali isian profil"
-                EparkirToast.show(this, "Periksa kembali isian profil")
                 return@setOnClickListener
             }
 
@@ -642,7 +619,6 @@ class ProfilOperatorActivity : BaseActivity() {
                 if (!res.ok) {
                     val errMsg = res.error.ifBlank { "error" }
                     binding.tvStatusProfil.text = "Status: Gagal menyimpan ke D1 ($errMsg)"
-                    EparkirToast.show(this@ProfilOperatorActivity, "Gagal menyimpan: $errMsg")
                     return@launch
                 }
 
@@ -682,7 +658,6 @@ class ProfilOperatorActivity : BaseActivity() {
                     )
                 }
                 binding.tvStatusProfil.text = "Status: Profil berhasil diperbarui"
-                EparkirToast.show(this@ProfilOperatorActivity, "Profil berhasil diperbarui")
 
                 setResult(
                     Activity.RESULT_OK,
