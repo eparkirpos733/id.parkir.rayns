@@ -179,7 +179,7 @@
                         android:minHeight="54dp"
                         android:paddingHorizontal="6dp"
                         android:paddingVertical="8dp"
-                        android:text="Parkir\nMasuk"
+                        android:text="Masuk"
                         android:textColor="#E2E8F0"
                         android:textSize="12sp"
                         app:backgroundTint="#80071A38"
