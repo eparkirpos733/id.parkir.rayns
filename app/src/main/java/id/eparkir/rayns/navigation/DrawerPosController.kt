@@ -72,7 +72,8 @@ class DrawerPosController(
     }
 
     fun setOperatorInfo(nama: String, email: String, shiftLabel: String? = null) {
-        val displayNama = nama.ifBlank { "Operator Pos" }
+        val ctx = drawerRoot.context
+        val displayNama = nama.ifBlank { ctx.getString(R.string.drawer_default_operator_name) }
         val displayEmail = email.ifBlank { "-" }
         drawerRoot.findViewById<TextView>(R.id.tv_drawer_nama)?.text = displayNama
         drawerRoot.findViewById<TextView>(R.id.tv_drawer_email)?.text = displayEmail
@@ -87,19 +88,25 @@ class DrawerPosController(
         val header = drawerRoot.findViewById<View>(group.headerId) ?: return
         val container = drawerRoot.findViewById<View>(group.containerId) ?: return
         val arrow = drawerRoot.findViewById<TextView>(group.arrowId)
+        val ctx = drawerRoot.context
 
         header.setOnClickListener {
             val isVisible = container.visibility == View.VISIBLE
             container.visibility = if (isVisible) View.GONE else View.VISIBLE
-            arrow?.text = if (isVisible) "▸" else "▾"
-            header.contentDescription = if (isVisible) "Buka grup" else "Tutup grup"
+            arrow?.text = ctx.getString(
+                if (isVisible) R.string.drawer_arrow_collapsed else R.string.drawer_arrow_expanded
+            )
+            header.contentDescription = ctx.getString(
+                if (isVisible) R.string.drawer_group_open else R.string.drawer_group_close
+            )
         }
     }
 
     private fun expandGroupIfContains(menuKey: String) {
+        val ctx = drawerRoot.context
         DrawerMenuRegistry.groups.firstOrNull { menuKey in it.memberKeys }?.let { group ->
             drawerRoot.findViewById<View>(group.containerId)?.visibility = View.VISIBLE
-            drawerRoot.findViewById<TextView>(group.arrowId)?.text = "▾"
+            drawerRoot.findViewById<TextView>(group.arrowId)?.text = ctx.getString(R.string.drawer_arrow_expanded)
         }
     }
 
