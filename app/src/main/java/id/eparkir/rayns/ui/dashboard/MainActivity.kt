@@ -118,9 +118,9 @@ class MainActivity : BaseActivity() {
     private fun setupHeaderAndDrawer() {
         headerController = PosHeaderController(binding.layoutHeaderPos.root).apply {
             bind(
-                title = "E-Parkir POS",
-                subtitle = "Mode Fokus Auth & Profil",
-                badgeText = "READY",
+                title = getString(R.string.header_pos_title),
+                subtitle = getString(R.string.header_pos_subtitle_auth_focus),
+                badgeText = getString(R.string.header_badge_ready),
                 isBackNavigation = false,
                 onNavClick = {
                     muatProfilDariD1()
@@ -133,7 +133,7 @@ class MainActivity : BaseActivity() {
             drawerRoot = binding.layoutDrawerPos.root,
             onMenuSelected = { menuKey ->
                 when (menuKey) {
-                    "nav_dashboard" -> binding.tvStatusTransaksi.text = "Status: Mode fokus Auth & Profil aktif"
+                    "nav_dashboard" -> binding.tvStatusTransaksi.text = getString(R.string.main_status_auth_focus_active)
                     "nav_logout" -> {
                         lifecycleScope.launch {
                             runCatching { authClient.logout() }
@@ -163,9 +163,9 @@ class MainActivity : BaseActivity() {
                             }
                         } else {
                             AlertDialog.Builder(this)
-                                .setTitle("Modul Ditangguhkan")
-                                .setMessage("Fokus saat ini: Login, Register, Reset Password, Profil Operator, dan Printer v2.")
-                                .setPositiveButton("Tutup", null)
+                                .setTitle(getString(R.string.main_dialog_suspended_title))
+                                .setMessage(getString(R.string.main_dialog_suspended_message))
+                                .setPositiveButton(getString(R.string.main_dialog_close), null)
                                 .show()
                         }
                     }
@@ -181,16 +181,17 @@ class MainActivity : BaseActivity() {
     }
 
     private fun setupFilterPlaceholders() {
+        val disabledMsg = getString(R.string.main_status_parking_disabled)
         binding.btnFilterSemua.setOnClickListener {
-            binding.tvStatusTransaksi.text = "Status: Modul parkir dinonaktifkan sementara"
+            binding.tvStatusTransaksi.text = disabledMsg
         }
         binding.btnFilterMasuk.setOnClickListener {
-            binding.tvStatusTransaksi.text = "Status: Modul parkir dinonaktifkan sementara"
+            binding.tvStatusTransaksi.text = disabledMsg
         }
         binding.btnFilterKeluar.setOnClickListener {
-            binding.tvStatusTransaksi.text = "Status: Modul parkir dinonaktifkan sementara"
+            binding.tvStatusTransaksi.text = disabledMsg
         }
-        binding.tvStatusTransaksi.text = "Status: Fokus Auth & Profil aktif"
+        binding.tvStatusTransaksi.text = getString(R.string.main_status_auth_focus_short)
     }
 
     private fun muatIdentitasAwal() {
@@ -238,10 +239,11 @@ class MainActivity : BaseActivity() {
         fotoProfilUrlAktif = fotoUrl.trim()
 
         binding.tvAkunInfo.text = when {
-            namaOperatorAktif.isNotBlank() && emailOperatorAktif.isNotBlank() -> "$namaOperatorAktif • $emailOperatorAktif"
+            namaOperatorAktif.isNotBlank() && emailOperatorAktif.isNotBlank() ->
+                getString(R.string.main_operator_name_email, namaOperatorAktif, emailOperatorAktif)
             namaOperatorAktif.isNotBlank() -> namaOperatorAktif
             emailOperatorAktif.isNotBlank() -> emailOperatorAktif
-            else -> "Operator: -"
+            else -> getString(R.string.main_operator_empty)
         }
 
         val drawerRoot = binding.layoutDrawerPos.root
