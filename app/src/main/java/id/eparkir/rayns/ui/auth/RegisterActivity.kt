@@ -6,6 +6,7 @@ import android.provider.Settings
 import android.view.View
 import androidx.lifecycle.lifecycleScope
 import id.eparkir.rayns.BaseActivity
+import id.eparkir.rayns.R
 import id.eparkir.rayns.auth.GoogleAuthHelper
 import id.eparkir.rayns.auth.WorkerApiConfig
 import id.eparkir.rayns.data.auth.AuthMediaApiClient
@@ -46,24 +47,24 @@ class RegisterActivity : BaseActivity() {
             clearErrors()
             var valid = true
             if (nama.isEmpty()) {
-                binding.tilRegisterNama.error = "Nama lengkap wajib diisi"
+                binding.tilRegisterNama.error = getString(R.string.register_name_required)
                 valid = false
             }
             if (email.isEmpty() || !email.contains("@")) {
-                binding.tilRegisterEmail.error = "Email tidak valid"
+                binding.tilRegisterEmail.error = getString(R.string.register_email_invalid)
                 valid = false
             }
             if (password.length < 6) {
-                binding.tilRegisterPassword.error = "Minimal 6 karakter"
+                binding.tilRegisterPassword.error = getString(R.string.register_password_min_length)
                 valid = false
             }
             if (!valid) {
-                binding.tvRegisterStatus.text = "Periksa kembali data yang wajib diisi."
+                binding.tvRegisterStatus.text = getString(R.string.register_check_required_fields)
                 return@setOnClickListener
             }
 
             setLoading(true)
-            binding.tvRegisterStatus.text = "Mendaftarkan akun operator..."
+            binding.tvRegisterStatus.text = getString(R.string.register_submitting)
 
             lifecycleScope.launch {
                 val result = authClient.register(
@@ -88,15 +89,15 @@ class RegisterActivity : BaseActivity() {
                     startActivity(intent)
                     finish()
                 } else {
-                    val pesan = result.error.ifBlank { "Gagal mendaftarkan akun." }
-                    binding.tvRegisterStatus.text = "Daftar gagal: $pesan"
+                    val pesan = result.error.ifBlank { getString(R.string.register_default_error) }
+                    binding.tvRegisterStatus.text = getString(R.string.register_failed_prefix, pesan)
                 }
             }
         }
 
         binding.btnRegisterGoogle.setOnClickListener {
             setLoading(true)
-            binding.tvRegisterStatus.text = "Memilih akun Google untuk mendaftar..."
+            binding.tvRegisterStatus.text = getString(R.string.register_google_picking)
 
             lifecycleScope.launch {
                 when (val googleRes = GoogleAuthHelper.signIn(this@RegisterActivity)) {
@@ -106,7 +107,7 @@ class RegisterActivity : BaseActivity() {
                         binding.tvRegisterStatus.text = googleRes.message
                     }
                     is GoogleAuthHelper.Result.Success -> {
-                        binding.tvRegisterStatus.text = "Mendaftarkan / menghubungkan akun Google..."
+                        binding.tvRegisterStatus.text = getString(R.string.register_google_submitting)
                         val point: GeoPoint? = withContext(Dispatchers.IO) {
                             LocationHelper.getLastKnownPoint(applicationContext)
                         }
@@ -129,8 +130,8 @@ class RegisterActivity : BaseActivity() {
                             startActivity(intent)
                             finish()
                         } else {
-                            val pesan = apiRes.error.ifBlank { "Daftar dengan Google gagal." }
-                            binding.tvRegisterStatus.text = "Daftar Google gagal: $pesan"
+                            val pesan = apiRes.error.ifBlank { getString(R.string.register_google_default_error) }
+                            binding.tvRegisterStatus.text = getString(R.string.register_google_failed_prefix, pesan)
                         }
                     }
                 }
