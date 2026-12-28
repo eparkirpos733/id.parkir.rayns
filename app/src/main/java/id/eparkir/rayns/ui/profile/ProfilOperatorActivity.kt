@@ -2,6 +2,7 @@ package id.eparkir.rayns.ui.profile
 
 import android.Manifest
 import android.app.Activity
+import android.app.Dialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -12,9 +13,9 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
 import android.view.ViewGroup
+import android.view.Window
 import android.view.WindowManager
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
@@ -326,10 +327,12 @@ class ProfilOperatorActivity : BaseActivity() {
     }
 
     private fun tampilkanDialogPilihFoto() {
-        val view = layoutInflater.inflate(R.layout.dialog_pilih_foto_profil, null)
-        val dialog = AlertDialog.Builder(this)
-            .setView(view)
-            .create()
+        val dialog = Dialog(this).apply {
+            requestWindowFeature(Window.FEATURE_NO_TITLE)
+            setContentView(R.layout.dialog_pilih_foto_profil)
+            setCancelable(true)
+            setCanceledOnTouchOutside(true)
+        }
 
         dialog.show()
         dialog.window?.apply {
@@ -337,15 +340,16 @@ class ProfilOperatorActivity : BaseActivity() {
             val marginPx = (24 * resources.displayMetrics.density).toInt()
             val widthPx = (resources.displayMetrics.widthPixels - (marginPx * 2)).coerceAtLeast(240)
             setLayout(widthPx, ViewGroup.LayoutParams.WRAP_CONTENT)
+            clearFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
             addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             setDimAmount(0.55f)
         }
 
-        view.findViewById<View>(R.id.btnOpsiKamera).setOnClickListener {
+        dialog.findViewById<View>(R.id.btnOpsiKamera)?.setOnClickListener {
             dialog.dismiss()
             cekIzinDanBukaKamera()
         }
-        view.findViewById<View>(R.id.btnOpsiGaleri).setOnClickListener {
+        dialog.findViewById<View>(R.id.btnOpsiGaleri)?.setOnClickListener {
             dialog.dismiss()
             pilihGambarLauncher.launch("image/*")
         }
