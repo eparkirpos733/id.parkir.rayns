@@ -3,12 +3,26 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0B1120">
+    android:background="@android:color/transparent">
+
+    <ImageView
+        android:id="@+id/ivBgProfil"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="centerCrop"
+        android:src="@drawable/bg_dashboard_eparkir" />
+
+    <View
+        android:id="@+id/vBgProfilScrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_dashboard_scrim" />
 
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#0F172A"
+        android:background="@android:color/transparent"
         android:fitsSystemWindows="true"
         app:elevation="0dp">
 
@@ -21,6 +35,7 @@
         android:id="@+id/scrollProfil"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:background="@android:color/transparent"
         android:clipToPadding="false"
         android:fillViewport="true"
         app:layout_behavior="@string/appbar_scrolling_view_behavior">
@@ -28,21 +43,23 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:background="@android:color/transparent"
             android:orientation="vertical"
             android:padding="20dp">
 
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardBackgroundColor="#111827"
-                app:cardCornerRadius="16dp"
+                app:cardBackgroundColor="@android:color/transparent"
+                app:cardCornerRadius="20dp"
                 app:cardElevation="0dp"
-                app:strokeColor="#1E293B"
-                app:strokeWidth="1dp">
+                app:strokeColor="#8038BDF8"
+                app:strokeWidth="1.2dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:background="@drawable/bg_operator_card_glow"
                     android:gravity="center_horizontal"
                     android:orientation="vertical"
                     android:padding="20dp">
@@ -50,10 +67,10 @@
                     <com.google.android.material.card.MaterialCardView
                         android:layout_width="108dp"
                         android:layout_height="108dp"
-                        app:cardBackgroundColor="#0F172A"
+                        app:cardBackgroundColor="#80071B3D"
                         app:cardCornerRadius="54dp"
                         app:cardElevation="0dp"
-                        app:strokeColor="#0284C7"
+                        app:strokeColor="#9938BDF8"
                         app:strokeWidth="2dp">
 
                         <ImageView
@@ -71,7 +88,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
                         android:text="operator@eparkir.id"
-                        android:textColor="#94A3B8"
+                        android:textColor="#E2E8F0"
                         android:textSize="13sp" />
 
                     <TextView
@@ -80,7 +97,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:text="NIK: -"
-                        android:textColor="#64748B"
+                        android:textColor="#93C5FD"
                         android:textSize="12sp" />
 
                     <LinearLayout
@@ -97,9 +114,10 @@
                             android:layout_height="44dp"
                             android:layout_weight="1"
                             android:text="Ganti Foto"
-                            android:textColor="#38BDF8"
-                            app:cornerRadius="10dp"
-                            app:strokeColor="#0284C7" />
+                            android:textColor="#7DD3FC"
+                            app:backgroundTint="#66071A38"
+                            app:cornerRadius="12dp"
+                            app:strokeColor="#8038BDF8" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnHapusFotoProfil"
@@ -108,7 +126,7 @@
                             android:layout_height="44dp"
                             android:layout_marginStart="8dp"
                             android:text="Hapus"
-                            android:textColor="#94A3B8" />
+                            android:textColor="#CBD5E1" />
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -117,15 +135,16 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                app:cardBackgroundColor="#111827"
-                app:cardCornerRadius="16dp"
+                app:cardBackgroundColor="@android:color/transparent"
+                app:cardCornerRadius="20dp"
                 app:cardElevation="0dp"
-                app:strokeColor="#1E293B"
-                app:strokeWidth="1dp">
+                app:strokeColor="#8038BDF8"
+                app:strokeWidth="1.2dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:background="@drawable/bg_operator_card_glow"
                     android:orientation="vertical"
                     android:padding="18dp">
 
@@ -135,13 +154,13 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="Nama Lengkap"
-                        android:textColorHint="#94A3B8"
-                        app:boxBackgroundColor="#0F172A"
+                        android:textColorHint="#93C5FD"
+                        app:boxBackgroundColor="#80071B3D"
                         app:boxCornerRadiusBottomEnd="12dp"
                         app:boxCornerRadiusBottomStart="12dp"
                         app:boxCornerRadiusTopEnd="12dp"
                         app:boxCornerRadiusTopStart="12dp"
-                        app:boxStrokeColor="#0284C7"
+                        app:boxStrokeColor="#8038BDF8"
                         app:errorEnabled="true">
 
                         <com.google.android.material.textfield.TextInputEditText
@@ -159,13 +178,13 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
                         android:hint="Nomor Telepon / HP"
-                        android:textColorHint="#94A3B8"
-                        app:boxBackgroundColor="#0F172A"
+                        android:textColorHint="#93C5FD"
+                        app:boxBackgroundColor="#80071B3D"
                         app:boxCornerRadiusBottomEnd="12dp"
                         app:boxCornerRadiusBottomStart="12dp"
                         app:boxCornerRadiusTopEnd="12dp"
                         app:boxCornerRadiusTopStart="12dp"
-                        app:boxStrokeColor="#0284C7"
+                        app:boxStrokeColor="#8038BDF8"
                         app:errorEnabled="true">
 
                         <com.google.android.material.textfield.TextInputEditText
@@ -183,13 +202,13 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
                         android:hint="Username"
-                        android:textColorHint="#94A3B8"
-                        app:boxBackgroundColor="#0F172A"
+                        android:textColorHint="#93C5FD"
+                        app:boxBackgroundColor="#80071B3D"
                         app:boxCornerRadiusBottomEnd="12dp"
                         app:boxCornerRadiusBottomStart="12dp"
                         app:boxCornerRadiusTopEnd="12dp"
                         app:boxCornerRadiusTopStart="12dp"
-                        app:boxStrokeColor="#0284C7"
+                        app:boxStrokeColor="#8038BDF8"
                         app:errorEnabled="true">
 
                         <com.google.android.material.textfield.TextInputEditText
@@ -220,7 +239,7 @@
                         android:textColor="#FFFFFF"
                         android:textSize="14sp"
                         android:textStyle="bold"
-                        app:cornerRadius="12dp" />
+                        app:cornerRadius="14dp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -229,8 +248,11 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
+                android:drawableStart="@drawable/bg_status_dot_cyan"
+                android:drawablePadding="10dp"
+                android:gravity="center_vertical"
                 android:text="Status: Siap mengedit profil"
-                android:textColor="#94A3B8"
+                android:textColor="#E2E8F0"
                 android:textSize="13sp" />
         </LinearLayout>
     </ScrollView>
