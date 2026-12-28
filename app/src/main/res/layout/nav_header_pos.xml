@@ -3,15 +3,16 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="@android:color/transparent"
     android:orientation="vertical">
 
     <com.google.android.material.card.MaterialCardView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        app:cardBackgroundColor="#0C4A6E"
-        app:cardCornerRadius="8dp"
+        app:cardBackgroundColor="#A60C4A6E"
+        app:cardCornerRadius="10dp"
         app:cardElevation="0dp"
-        app:strokeColor="#0284C7"
+        app:strokeColor="#8038BDF8"
         app:strokeWidth="1dp">
 
         <TextView
@@ -36,10 +37,10 @@
         <com.google.android.material.card.MaterialCardView
             android:layout_width="56dp"
             android:layout_height="56dp"
-            app:cardBackgroundColor="#1E293B"
+            app:cardBackgroundColor="#0284C7"
             app:cardCornerRadius="28dp"
             app:cardElevation="0dp"
-            app:strokeColor="#0284C7"
+            app:strokeColor="#997DD3FC"
             app:strokeWidth="1.5dp">
 
             <ImageView
@@ -49,7 +50,7 @@
                 android:contentDescription="Foto Profil Operator"
                 android:scaleType="centerCrop"
                 android:src="@android:drawable/ic_menu_camera"
-                app:tint="#38BDF8" />
+                app:tint="#F8FAFC" />
         </com.google.android.material.card.MaterialCardView>
 
         <LinearLayout
@@ -65,6 +66,10 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
+                android:shadowColor="#CC000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="4"
                 android:text="Operator Pos"
                 android:textColor="#F8FAFC"
                 android:textSize="16sp"
@@ -77,8 +82,12 @@
                 android:layout_marginTop="2dp"
                 android:ellipsize="end"
                 android:maxLines="1"
+                android:shadowColor="#CC000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="4"
                 android:text="operator@eparkir.id"
-                android:textColor="#94A3B8"
+                android:textColor="#CBD5E1"
                 android:textSize="12sp" />
         </LinearLayout>
     </LinearLayout>
@@ -88,5 +97,5 @@
         android:layout_height="1dp"
         android:layout_marginTop="16dp"
         android:layout_marginBottom="10dp"
-        app:dividerColor="#1E293B" />
+        app:dividerColor="#4D38BDF8" />
 </LinearLayout>
