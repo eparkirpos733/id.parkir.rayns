@@ -17,8 +17,12 @@ import id.eparkir.rayns.auth.WorkerApiConfig
 import id.eparkir.rayns.data.auth.AuthMediaApiClient
 import id.eparkir.rayns.data.auth.AuthSessionStore
 import id.eparkir.rayns.databinding.ActivityLoginBinding
+import id.eparkir.rayns.location.GeoPoint
+import id.eparkir.rayns.location.LocationHelper
 import id.eparkir.rayns.ui.dashboard.MainActivity
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.security.MessageDigest
 
 class LoginActivity : BaseActivity() {
@@ -90,10 +94,16 @@ class LoginActivity : BaseActivity() {
             binding.tvLoginStatus.text = "Memverifikasi kredensial operator..."
 
             lifecycleScope.launch {
+                val point: GeoPoint? = withContext(Dispatchers.IO) {
+                    LocationHelper.getLastKnownPoint(applicationContext)
+                }
                 val result = authClient.login(
                     identifier = identitas,
                     password = password,
-                    deviceHash = getDeviceHash()
+                    deviceHash = getDeviceHash(),
+                    lat = point?.lat,
+                    lng = point?.lng,
+                    accuracyM = point?.accuracyM
                 )
                 if (isFinishing || isDestroyed) return@launch
 
@@ -125,9 +135,15 @@ class LoginActivity : BaseActivity() {
                     }
                     is GoogleAuthHelper.Result.Success -> {
                         binding.tvLoginStatus.text = "Memverifikasi akun Google ke server..."
+                        val point: GeoPoint? = withContext(Dispatchers.IO) {
+                            LocationHelper.getLastKnownPoint(applicationContext)
+                        }
                         val apiRes = authClient.loginWithGoogle(
                             idToken = googleRes.idToken,
-                            deviceHash = getDeviceHash()
+                            deviceHash = getDeviceHash(),
+                            lat = point?.lat,
+                            lng = point?.lng,
+                            accuracyM = point?.accuracyM
                         )
                         if (isFinishing || isDestroyed) return@launch
 
