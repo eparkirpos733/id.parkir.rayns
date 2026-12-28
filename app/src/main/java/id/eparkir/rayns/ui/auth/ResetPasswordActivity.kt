@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.View
 import androidx.lifecycle.lifecycleScope
 import id.eparkir.rayns.BaseActivity
+import id.eparkir.rayns.R
 import id.eparkir.rayns.auth.WorkerApiConfig
 import id.eparkir.rayns.data.auth.AuthMediaApiClient
 import id.eparkir.rayns.data.auth.AuthSessionStore
@@ -32,13 +33,13 @@ class ResetPasswordActivity : BaseActivity() {
             binding.tilResetEmail.error = null
 
             if (identitas.isEmpty()) {
-                binding.tilResetEmail.error = "Wajib diisi"
-                binding.tvResetStatus.text = "Masukkan email, username, atau NIK terdaftar."
+                binding.tilResetEmail.error = getString(R.string.auth_field_required)
+                binding.tvResetStatus.text = getString(R.string.reset_input_hint_error)
                 return@setOnClickListener
             }
 
             setLoading(true)
-            binding.tvResetStatus.text = "Mengirim tautan reset password..."
+            binding.tvResetStatus.text = getString(R.string.reset_sending)
 
             lifecycleScope.launch {
                 val result = authClient.forgotPassword(identitas)
@@ -47,12 +48,12 @@ class ResetPasswordActivity : BaseActivity() {
                 setLoading(false)
                 if (result.ok) {
                     binding.tvResetStatus.text = result.message.ifBlank {
-                        "Tautan reset password dikirim ke $identitas"
+                        getString(R.string.reset_sent_default, identitas)
                     }
                 } else {
-                    val pesan = result.error.ifBlank { "Gagal mengirim tautan reset." }
+                    val pesan = result.error.ifBlank { getString(R.string.reset_default_error) }
                     binding.tilResetEmail.error = pesan
-                    binding.tvResetStatus.text = "Gagal mengirim: $pesan"
+                    binding.tvResetStatus.text = getString(R.string.reset_failed_prefix, pesan)
                 }
             }
         }
