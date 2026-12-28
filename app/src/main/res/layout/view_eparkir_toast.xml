@@ -6,12 +6,12 @@
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:paddingHorizontal="14dp"
-    android:paddingVertical="9dp">
+    android:paddingVertical="10dp">
 
     <View
-        android:layout_width="7dp"
-        android:layout_height="7dp"
-        android:layout_marginEnd="9dp"
+        android:layout_width="8dp"
+        android:layout_height="8dp"
+        android:layout_marginEnd="10dp"
         android:background="@drawable/bg_status_dot_cyan" />
 
     <TextView
@@ -20,7 +20,6 @@
         android:layout_height="wrap_content"
         android:ellipsize="end"
         android:maxLines="2"
-        android:maxWidth="280dp"
         android:textColor="#F8FAFC"
         android:textSize="12.5sp"
         android:textStyle="bold" />
