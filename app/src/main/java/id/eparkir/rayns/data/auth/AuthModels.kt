@@ -10,6 +10,7 @@ data class AuthUser(
     val nik: String = "",
     val role: String = "operator",
     val fotoProfilUrl: String = "",
+    val fotoProfilFileId: String = "",
     val lastLat: Double? = null,
     val lastLng: Double? = null,
     val lastAccuracyM: Float? = null
