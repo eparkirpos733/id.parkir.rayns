@@ -25,6 +25,13 @@ object EparkirToast {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var dismissRunnable: Runnable? = null
 
+    fun dismiss(activity: Activity?) {
+        dismissRunnable?.let { mainHandler.removeCallbacks(it) }
+        dismissRunnable = null
+        val root = activity?.findViewById<ViewGroup>(android.R.id.content) ?: return
+        root.findViewWithTag<View>(TAG_TOAST_PILL)?.let { root.removeView(it) }
+    }
+
     fun show(context: Context, message: String, duration: Int = Toast.LENGTH_SHORT) {
         val text = message.trim()
         if (text.isEmpty()) return
@@ -67,9 +74,12 @@ object EparkirToast {
 
         val density = activity.resources.displayMetrics.density
         val radiusPx = 16f * density
+        val maxHeightPx = (64f * density).toInt()
+        val maxWidthPx = (root.width - (40f * density).toInt()).coerceAtLeast((200f * density).toInt())
 
         val pill = LayoutInflater.from(activity).inflate(R.layout.view_eparkir_toast, root, false).apply {
             tag = TAG_TOAST_PILL
+            minimumHeight = 0
             background = ContextCompat.getDrawable(activity, R.drawable.bg_eparkir_toast_wave)?.mutate()
             elevation = 12f * density
             clipToOutline = true
@@ -96,6 +106,13 @@ object EparkirToast {
             rightMargin = (20f * density).toInt()
         }
 
+        pill.measure(
+            View.MeasureSpec.makeMeasureSpec(maxWidthPx, View.MeasureSpec.AT_MOST),
+            View.MeasureSpec.makeMeasureSpec(maxHeightPx, View.MeasureSpec.AT_MOST)
+        )
+        lp.width = pill.measuredWidth.coerceAtLeast(1)
+        lp.height = pill.measuredHeight.coerceIn(1, maxHeightPx)
+
         root.addView(pill, lp)
         pill.alpha = 0f
         pill.animate().alpha(1f).setDuration(140L).start()
@@ -107,7 +124,9 @@ object EparkirToast {
                     .alpha(0f)
                     .setDuration(160L)
                     .withEndAction {
-                        root.findViewWithTag<View>(TAG_TOAST_PILL)?.let { root.removeView(it) }
+                        if (pill.tag == TAG_TOAST_PILL) {
+                            root.removeView(pill)
+                        }
                     }
                     .start()
             }
