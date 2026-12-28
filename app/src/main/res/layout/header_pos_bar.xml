@@ -30,7 +30,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Navigasi"
+                android:contentDescription="@string/header_nav_desc"
                 android:padding="9dp"
                 android:scaleType="centerInside"
                 android:src="@android:drawable/ic_menu_sort_by_size"
@@ -51,7 +51,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="E-Parkir POS"
+                android:text="@string/header_pos_title"
                 android:textColor="#F8FAFC"
                 android:textSize="17sp"
                 android:textStyle="bold" />
@@ -63,7 +63,7 @@
                 android:layout_marginTop="2dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Shift Operasional Aktif"
+                android:text="@string/header_pos_subtitle_shift_aktif"
                 android:textColor="#CBD5E1"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -79,7 +79,7 @@
             android:maxLines="1"
             android:paddingHorizontal="12dp"
             android:paddingVertical="6dp"
-            android:text="READY"
+            android:text="@string/header_badge_ready"
             android:textColor="#7DD3FC"
             android:textSize="10sp"
             android:textStyle="bold" />
