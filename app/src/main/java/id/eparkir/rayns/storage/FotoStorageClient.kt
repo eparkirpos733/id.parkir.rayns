@@ -252,6 +252,50 @@ object FotoStorageClient {
         }
     }
 
+    fun deleteFile(
+        fileId: String,
+        bearerToken: String? = null,
+        sessionToken: String? = null,
+        baseUrlOverride: String? = null
+    ): Boolean {
+        val cleanId = fileId.trim()
+        if (cleanId.isBlank()) return false
+        val targetUrl = WorkerApiConfig.endpoint("/api/delete-foto", baseUrlOverride).trim()
+        if (targetUrl.isBlank()) return false
+
+        var conn: HttpURLConnection? = null
+        return try {
+            val payload = JSONObject().put("fileId", cleanId).toString().toByteArray(Charsets.UTF_8)
+            conn = (URL(targetUrl).openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = 10_000
+                readTimeout = 15_000
+                doOutput = true
+                useCaches = false
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                WorkerApiAuth.applyUploadHeaders(
+                    this,
+                    source = "android_delete_foto",
+                    bearerToken = bearerToken,
+                    sessionToken = sessionToken
+                )
+            }
+            conn.outputStream.use { it.write(payload) }
+            val code = conn.responseCode
+            val body = if (code in 200..299) {
+                conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            } else {
+                ""
+            }
+            val json = runCatching { JSONObject(body) }.getOrNull()
+            code in 200..299 && (json?.optBoolean("ok", false) == true)
+        } catch (_: Exception) {
+            false
+        } finally {
+            conn?.disconnect()
+        }
+    }
+
     fun downloadKeFile(url: String, targetFile: File): Boolean {
         if (!url.startsWith("http://", true) && !url.startsWith("https://", true)) return false
         var conn: HttpURLConnection? = null
