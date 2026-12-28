@@ -54,11 +54,11 @@
                 android:gravity="center_vertical"
                 android:paddingHorizontal="12dp"
                 android:text="Dashboard POS"
-                android:textColor="#F8FAFC"
+                android:textColor="#FFFFFF"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 app:drawableStartCompat="@android:drawable/ic_menu_compass"
-                app:drawableTint="#38BDF8" />
+                app:drawableTint="#FFFFFF" />
 
             <TextView
                 android:id="@+id/item_nav_gate_masuk"
@@ -123,9 +123,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:layout_marginTop="4dp"
-                android:background="@drawable/bg_drawer_item_selector"
+                android:background="@android:color/transparent"
                 android:clickable="true"
                 android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingHorizontal="10dp">
@@ -216,9 +217,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:layout_marginTop="4dp"
-                android:background="@drawable/bg_drawer_item_selector"
+                android:background="@android:color/transparent"
                 android:clickable="true"
                 android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingHorizontal="10dp">
@@ -309,9 +311,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:layout_marginTop="4dp"
-                android:background="@drawable/bg_drawer_item_selector"
+                android:background="@android:color/transparent"
                 android:clickable="true"
                 android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingHorizontal="10dp">
