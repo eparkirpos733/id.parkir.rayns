@@ -1,10 +1,15 @@
 package id.eparkir.rayns.ui.auth
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import id.eparkir.rayns.BaseActivity
 import id.eparkir.rayns.auth.GoogleAuthHelper
@@ -21,6 +26,16 @@ class LoginActivity : BaseActivity() {
     private lateinit var binding: ActivityLoginBinding
     private lateinit var sessionStore: AuthSessionStore
     private lateinit var authClient: AuthMediaApiClient
+
+    private val permissionPrefs by lazy {
+        getSharedPreferences("eparkir_permissions_prefs", MODE_PRIVATE)
+    }
+
+    private val loginPermissionsLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { _ ->
+        permissionPrefs.edit().putBoolean("asked_on_login", true).apply()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -42,6 +57,8 @@ class LoginActivity : BaseActivity() {
 
         binding = ActivityLoginBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        mintaIzinSaatLoginJikaPerlu()
 
         val emailKiriman = intent.getStringExtra("EMAIL_AKUN")?.takeIf { it.isNotBlank() }
         val emailAwal = emailKiriman ?: sesiAktif?.email?.takeIf { it.isNotBlank() }
@@ -134,6 +151,29 @@ class LoginActivity : BaseActivity() {
 
         binding.btnBukaLupaPassword.setOnClickListener {
             startActivity(Intent(this, ResetPasswordActivity::class.java))
+        }
+    }
+
+    private fun mintaIzinSaatLoginJikaPerlu() {
+        val permissions = buildList {
+            add(Manifest.permission.CAMERA)
+            add(Manifest.permission.ACCESS_FINE_LOCATION)
+            add(Manifest.permission.ACCESS_COARSE_LOCATION)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                add(Manifest.permission.BLUETOOTH_CONNECT)
+                add(Manifest.permission.BLUETOOTH_SCAN)
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                add(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+
+        val belumDiizinkan = permissions.filter {
+            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+        }
+
+        if (belumDiizinkan.isNotEmpty() && !permissionPrefs.getBoolean("asked_on_login", false)) {
+            loginPermissionsLauncher.launch(belumDiizinkan.toTypedArray())
         }
     }
 
