@@ -6,10 +6,10 @@
             <corners android:radius="18dp" />
         </shape>
     </item>
-    <item android:gravity="fill">
+    <item>
         <bitmap
-            android:alpha="0.32"
-            android:gravity="fill"
+            android:alpha="0.28"
+            android:gravity="center"
             android:src="@drawable/bg_eparkir_wave" />
     </item>
     <item>
