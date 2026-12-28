@@ -51,7 +51,10 @@ class AuthMediaApiClient(
         identifier: String,
         password: String,
         deviceHash: String = "",
-        deviceLabel: String = ""
+        deviceLabel: String = "",
+        lat: Double? = null,
+        lng: Double? = null,
+        accuracyM: Float? = null
     ): AuthResult = withContext(Dispatchers.IO) {
         val resolvedLabel = deviceLabel.ifBlank {
             "${Build.MANUFACTURER.orEmpty()} ${Build.MODEL.orEmpty()}".trim().ifBlank { "Perangkat Android" }
@@ -61,6 +64,7 @@ class AuthMediaApiClient(
             put("password", password)
             put("device_hash", deviceHash.trim())
             put("device_label", resolvedLabel)
+            putLocationFields(lat, lng, accuracyM)
         }
         val (code, raw) = postJson(WorkerApiConfig.AUTH_LOGIN_PATH, payload.toString(), includeSession = false)
         parseAuthResponse(code, raw, saveToStore = true)
@@ -69,7 +73,10 @@ class AuthMediaApiClient(
     suspend fun loginWithGoogle(
         idToken: String,
         deviceHash: String = "",
-        deviceLabel: String = ""
+        deviceLabel: String = "",
+        lat: Double? = null,
+        lng: Double? = null,
+        accuracyM: Float? = null
     ): AuthResult = withContext(Dispatchers.IO) {
         if (idToken.isBlank()) {
             return@withContext AuthResult(ok = false, error = "Google ID token kosong")
@@ -83,9 +90,20 @@ class AuthMediaApiClient(
             put("device_label", resolvedLabel)
             put("device_manufacture", Build.MANUFACTURER.orEmpty())
             put("device_model", Build.MODEL.orEmpty())
+            putLocationFields(lat, lng, accuracyM)
         }
         val (code, raw) = postJson(WorkerApiConfig.AUTH_GOOGLE_PATH, payload.toString(), includeSession = false)
         parseAuthResponse(code, raw, saveToStore = true)
+    }
+
+    private fun JSONObject.putLocationFields(lat: Double?, lng: Double?, accuracyM: Float?) {
+        if (lat != null && lng != null && lat.isFinite() && lng.isFinite()) {
+            put("lat", lat)
+            put("lng", lng)
+            if (accuracyM != null && accuracyM.isFinite() && accuracyM >= 0f) {
+                put("accuracy_m", accuracyM.toDouble())
+            }
+        }
     }
 
     suspend fun forgotPassword(identifier: String): AuthResult = withContext(Dispatchers.IO) {
@@ -318,6 +336,13 @@ class AuthMediaApiClient(
         val expiresAt = json?.optLong("expires_at", 0L) ?: 0L
         val u = json?.optJSONObject("user")
         val user = u?.let {
+            val lastLat = if (it.has("last_lat") && !it.isNull("last_lat")) it.optDouble("last_lat") else null
+            val lastLng = if (it.has("last_lng") && !it.isNull("last_lng")) it.optDouble("last_lng") else null
+            val lastAcc = if (it.has("last_accuracy_m") && !it.isNull("last_accuracy_m")) {
+                it.optDouble("last_accuracy_m").toFloat()
+            } else {
+                null
+            }
             AuthUser(
                 id = it.optLong("id", 0L),
                 uid = it.optString("uid", it.optLong("id", 0L).toString()),
@@ -327,7 +352,10 @@ class AuthMediaApiClient(
                 phone = it.optString("phone", ""),
                 nik = it.optString("nik", ""),
                 role = it.optString("role", "operator").ifBlank { "operator" },
-                fotoProfilUrl = it.optString("foto_profil_url", "")
+                fotoProfilUrl = it.optString("foto_profil_url", ""),
+                lastLat = lastLat,
+                lastLng = lastLng,
+                lastAccuracyM = lastAcc
             )
         }
         if (saveToStore && token.isNotBlank() && user != null) {
