@@ -11,6 +11,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
@@ -217,6 +218,11 @@ class ProfilOperatorActivity : BaseActivity() {
         muatDataOperatorDariD1()
     }
 
+    override fun onDestroy() {
+        EparkirToast.dismiss(this)
+        super.onDestroy()
+    }
+
     private fun setupEditWatchers() {
         val watcher = object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
@@ -337,6 +343,7 @@ class ProfilOperatorActivity : BaseActivity() {
         dialog.show()
         dialog.window?.apply {
             setBackgroundDrawableResource(android.R.color.transparent)
+            setGravity(Gravity.CENTER)
             val marginPx = (24 * resources.displayMetrics.density).toInt()
             val widthPx = (resources.displayMetrics.widthPixels - (marginPx * 2)).coerceAtLeast(240)
             setLayout(widthPx, ViewGroup.LayoutParams.WRAP_CONTENT)
