@@ -157,8 +157,11 @@ class AuthMediaApiClient(
         phone: String,
         username: String,
         nik: String,
-        fotoProfilUrl: String = ""
+        fotoProfilUrl: String = "",
+        fotoProfilFileId: String = ""
     ): AuthResult = withContext(Dispatchers.IO) {
+        val cleanFotoUrl = fotoProfilUrl.trim()
+        val cleanFileId = if (cleanFotoUrl.isBlank()) "" else fotoProfilFileId.trim()
         val payload = JSONObject().apply {
             if (uid.isNotBlank()) put("uid", uid.trim())
             if (email.isNotBlank()) put("email", email.trim().lowercase())
@@ -166,12 +169,13 @@ class AuthMediaApiClient(
             put("phone", phone.trim())
             put("username", username.trim().lowercase())
             put("nik", nik.trim())
-            if (fotoProfilUrl.isNotBlank()) put("foto_profil_url", fotoProfilUrl.trim())
+            put("foto_profil_url", cleanFotoUrl)
+            put("foto_profil_file_id", cleanFileId)
         }
         val (code, raw) = postJson(WorkerApiConfig.PROFILE_PATH, payload.toString(), includeSession = true)
         val res = parseAuthResponse(code, raw, saveToStore = false)
-        if (res.ok && fotoProfilUrl.isNotBlank()) {
-            sessionStore?.updateFotoProfil(fotoProfilUrl.trim())
+        if (res.ok) {
+            sessionStore?.updateFotoProfil(cleanFotoUrl)
         }
         res
     }
