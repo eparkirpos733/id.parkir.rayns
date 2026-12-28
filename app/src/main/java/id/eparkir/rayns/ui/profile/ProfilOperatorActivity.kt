@@ -218,6 +218,11 @@ class ProfilOperatorActivity : BaseActivity() {
         muatDataOperatorDariD1()
     }
 
+    override fun onPause() {
+        EparkirToast.dismiss(this)
+        super.onPause()
+    }
+
     override fun onDestroy() {
         EparkirToast.dismiss(this)
         super.onDestroy()
@@ -333,6 +338,7 @@ class ProfilOperatorActivity : BaseActivity() {
     }
 
     private fun tampilkanDialogPilihFoto() {
+        EparkirToast.dismiss(this)
         val dialog = Dialog(this).apply {
             requestWindowFeature(Window.FEATURE_NO_TITLE)
             setContentView(R.layout.dialog_pilih_foto_profil)
