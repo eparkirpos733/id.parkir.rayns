@@ -5,6 +5,16 @@
         <item name="android:statusBarColor">#060E24</item>
         <item name="android:navigationBarColor">#060E24</item>
         <item name="colorSurface">@android:color/transparent</item>
+
+        <!-- Override palet ungu bawaan Material 3 ke dark navy + cyan -->
+        <item name="colorPrimary">#38BDF8</item>
+        <item name="colorOnPrimary">#041322</item>
+        <item name="colorPrimaryContainer">#071A38</item>
+        <item name="colorOnPrimaryContainer">#7DD3FC</item>
+        <item name="colorSecondary">#0284C7</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorSecondaryContainer">#0B294A</item>
+        <item name="colorOnSecondaryContainer">#BAE6FD</item>
     </style>
 
     <style name="Theme.EParkir.Splash" parent="Theme.EParkir">
