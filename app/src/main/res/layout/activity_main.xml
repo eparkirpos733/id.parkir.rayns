@@ -4,17 +4,31 @@
     android:id="@+id/drawerLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#060B16">
+    android:background="#060E24">
 
     <androidx.coordinatorlayout.widget.CoordinatorLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#060B16">
+        android:background="@android:color/transparent">
+
+        <ImageView
+            android:id="@+id/ivBgDashboard"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@null"
+            android:scaleType="centerCrop"
+            android:src="@drawable/bg_dashboard_eparkir" />
+
+        <View
+            android:id="@+id/vBgDashboardScrim"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_dashboard_scrim" />
 
         <com.google.android.material.appbar.AppBarLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="#0F172A"
+            android:background="@android:color/transparent"
             android:fitsSystemWindows="true"
             app:elevation="0dp">
 
@@ -27,6 +41,7 @@
             android:id="@+id/scrollDashboard"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
+            android:background="@android:color/transparent"
             android:clipToPadding="false"
             android:fillViewport="true"
             app:layout_behavior="@string/appbar_scrolling_view_behavior">
@@ -34,21 +49,23 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:background="@android:color/transparent"
                 android:orientation="vertical"
                 android:padding="16dp">
 
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    app:cardBackgroundColor="#0F172A"
-                    app:cardCornerRadius="18dp"
+                    app:cardBackgroundColor="@android:color/transparent"
+                    app:cardCornerRadius="20dp"
                     app:cardElevation="0dp"
-                    app:strokeColor="#1E293B"
-                    app:strokeWidth="1dp">
+                    app:strokeColor="#8038BDF8"
+                    app:strokeWidth="1.2dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:background="@drawable/bg_operator_card_glow"
                         android:orientation="vertical"
                         android:padding="16dp">
 
@@ -58,86 +75,145 @@
                             android:gravity="center_vertical"
                             android:orientation="horizontal">
 
-                            <TextView
+                            <FrameLayout
+                                android:layout_width="46dp"
+                                android:layout_height="46dp"
+                                android:background="@drawable/bg_status_dot_cyan"
+                                android:backgroundTint="#1A38BDF8">
+
+                                <ImageView
+                                    android:layout_width="26dp"
+                                    android:layout_height="26dp"
+                                    android:layout_gravity="center"
+                                    android:contentDescription="Operator"
+                                    android:src="@android:drawable/ic_menu_myplaces"
+                                    app:tint="#F8FAFC" />
+                            </FrameLayout>
+
+                            <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
+                                android:layout_marginStart="12dp"
+                                android:layout_marginEnd="8dp"
                                 android:layout_weight="1"
-                                android:text="OPERATOR BERTUGAS"
-                                android:textColor="#64748B"
-                                android:textSize="11sp"
-                                android:textStyle="bold" />
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:letterSpacing="0.06"
+                                    android:text="OPERATOR BERTUGAS"
+                                    android:textColor="#93C5FD"
+                                    android:textSize="11sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/tvAkunInfo"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:ellipsize="end"
+                                    android:maxLines="1"
+                                    android:text="Operator: -"
+                                    android:textColor="#FFFFFF"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
 
                             <TextView
                                 android:id="@+id/tvBadgeShift"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:background="#0B2942"
-                                android:paddingHorizontal="10dp"
-                                android:paddingVertical="4dp"
+                                android:background="@drawable/bg_drawer_item_active"
+                                android:drawableEnd="@drawable/bg_status_dot_cyan"
+                                android:drawablePadding="6dp"
+                                android:paddingHorizontal="12dp"
+                                android:paddingVertical="6dp"
                                 android:text="SHIFT AKTIF"
-                                android:textColor="#38BDF8"
+                                android:textColor="#FFFFFF"
                                 android:textSize="10sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
-
-                        <TextView
-                            android:id="@+id/tvAkunInfo"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:text="Operator: -"
-                            android:textColor="#F8FAFC"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="14dp"
+                    android:gravity="center_vertical"
                     android:orientation="horizontal">
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnFilterSemua"
                         android:layout_width="0dp"
-                        android:layout_height="42dp"
+                        android:layout_height="wrap_content"
                         android:layout_marginEnd="6dp"
                         android:layout_weight="1"
-                        android:backgroundTint="#0284C7"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:minHeight="54dp"
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="8dp"
                         android:text="Semua"
                         android:textColor="#FFFFFF"
-                        android:textSize="12sp"
+                        android:textSize="13sp"
                         android:textStyle="bold"
-                        app:cornerRadius="12dp" />
+                        app:backgroundTint="#0284C7"
+                        app:cornerRadius="22dp"
+                        app:icon="@android:drawable/ic_menu_compass"
+                        app:iconGravity="textStart"
+                        app:iconPadding="6dp"
+                        app:iconTint="#FFFFFF" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnFilterMasuk"
                         style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="0dp"
-                        android:layout_height="42dp"
+                        android:layout_height="wrap_content"
                         android:layout_marginHorizontal="3dp"
                         android:layout_weight="1"
-                        android:text="Masuk"
-                        android:textColor="#CBD5E1"
+                        android:gravity="center"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:minHeight="54dp"
+                        android:paddingHorizontal="6dp"
+                        android:paddingVertical="8dp"
+                        android:text="Parkir\nMasuk"
+                        android:textColor="#E2E8F0"
                         android:textSize="12sp"
-                        app:cornerRadius="12dp"
-                        app:strokeColor="#1E293B" />
+                        app:backgroundTint="#80071A38"
+                        app:cornerRadius="22dp"
+                        app:icon="@android:drawable/ic_input_add"
+                        app:iconGravity="textStart"
+                        app:iconPadding="4dp"
+                        app:iconTint="#93C5FD"
+                        app:strokeColor="#5938BDF8"
+                        app:strokeWidth="1dp" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnFilterKeluar"
                         style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="0dp"
-                        android:layout_height="42dp"
+                        android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
                         android:layout_weight="1"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:minHeight="54dp"
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="8dp"
                         android:text="Keluar"
-                        android:textColor="#CBD5E1"
-                        android:textSize="12sp"
-                        app:cornerRadius="12dp"
-                        app:strokeColor="#1E293B" />
+                        android:textColor="#E2E8F0"
+                        android:textSize="13sp"
+                        app:backgroundTint="#80071A38"
+                        app:cornerRadius="22dp"
+                        app:icon="@android:drawable/ic_menu_send"
+                        app:iconGravity="textStart"
+                        app:iconPadding="6dp"
+                        app:iconTint="#93C5FD"
+                        app:strokeColor="#5938BDF8"
+                        app:strokeWidth="1dp" />
                 </LinearLayout>
 
                 <TextView
@@ -145,9 +221,12 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
+                    android:drawableStart="@drawable/bg_status_dot_cyan"
+                    android:drawablePadding="10dp"
+                    android:gravity="center_vertical"
                     android:text="Status: Memuat..."
-                    android:textColor="#64748B"
-                    android:textSize="12sp" />
+                    android:textColor="#E2E8F0"
+                    android:textSize="13sp" />
             </LinearLayout>
         </ScrollView>
     </androidx.coordinatorlayout.widget.CoordinatorLayout>
