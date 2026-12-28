@@ -2,7 +2,6 @@ package id.eparkir.rayns.ui.profile
 
 import android.Manifest
 import android.app.Activity
-import android.app.Dialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -11,12 +10,9 @@ import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
-import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup
-import android.view.Window
-import android.view.WindowManager
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
@@ -339,43 +335,21 @@ class ProfilOperatorActivity : BaseActivity() {
 
     private fun tampilkanDialogPilihFoto() {
         EparkirToast.dismiss(this)
-        val dialog = Dialog(this, R.style.Theme_EParkir_Dialog_Foto).apply {
-            requestWindowFeature(Window.FEATURE_NO_TITLE)
-            setContentView(R.layout.dialog_pilih_foto_profil)
-            setCancelable(true)
-            setCanceledOnTouchOutside(true)
-        }
+        val view = layoutInflater.inflate(R.layout.dialog_pilih_foto_profil, null)
 
-        dialog.window?.apply {
-            setBackgroundDrawableResource(android.R.color.transparent)
-            setGravity(Gravity.CENTER)
-            clearFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
-            addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            setDimAmount(0.55f)
-        }
+        val dialog = AlertDialog.Builder(this)
+            .setView(view)
+            .setCancelable(true)
+            .create()
 
         dialog.show()
+        dialog.window?.setBackgroundDrawableResource(R.drawable.bg_dialog_eparkir_wave)
 
-        dialog.window?.apply {
-            val marginPx = (24 * resources.displayMetrics.density).toInt()
-            val widthPx = (resources.displayMetrics.widthPixels - (marginPx * 2)).coerceAtLeast(240)
-            setLayout(widthPx, ViewGroup.LayoutParams.WRAP_CONTENT)
-            decorView.setPadding(0, 0, 0, 0)
-            decorView.minimumHeight = 0
-            findViewById<View>(android.R.id.content)?.apply {
-                minimumHeight = 0
-                layoutParams = layoutParams?.apply {
-                    width = widthPx
-                    height = ViewGroup.LayoutParams.WRAP_CONTENT
-                }
-            }
-        }
-
-        dialog.findViewById<View>(R.id.btnOpsiKamera)?.setOnClickListener {
+        view.findViewById<View>(R.id.btnOpsiKamera)?.setOnClickListener {
             dialog.dismiss()
             cekIzinDanBukaKamera()
         }
-        dialog.findViewById<View>(R.id.btnOpsiGaleri)?.setOnClickListener {
+        view.findViewById<View>(R.id.btnOpsiGaleri)?.setOnClickListener {
             dialog.dismiss()
             pilihGambarLauncher.launch("image/*")
         }
