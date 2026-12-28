@@ -350,6 +350,7 @@ class ProfilOperatorActivity : BaseActivity() {
             clearFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
             addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             setDimAmount(0.55f)
+            decorView.findViewById<View>(android.R.id.content)?.minimumHeight = 0
         }
 
         dialog.findViewById<View>(R.id.btnOpsiKamera)?.setOnClickListener {
