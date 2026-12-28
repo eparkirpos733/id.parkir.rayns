@@ -23,9 +23,9 @@ import id.eparkir.rayns.data.auth.AuthMediaApiClient
 import id.eparkir.rayns.data.auth.AuthSessionStore
 import id.eparkir.rayns.databinding.ActivityMainBinding
 import id.eparkir.rayns.navigation.DrawerPosController
+import id.eparkir.rayns.navigation.PosRouteRegistry
 import id.eparkir.rayns.storage.FotoStorageClient
 import id.eparkir.rayns.ui.auth.LoginActivity
-import id.eparkir.rayns.ui.printer.PrinterConfigActivity
 import id.eparkir.rayns.ui.profile.ProfilOperatorActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -134,32 +134,6 @@ class MainActivity : BaseActivity() {
             onMenuSelected = { menuKey ->
                 when (menuKey) {
                     "nav_dashboard" -> binding.tvStatusTransaksi.text = "Status: Mode fokus Auth & Profil aktif"
-                    "nav_profil_operator" -> profilOperatorLauncher.launch(
-                        Intent(this, ProfilOperatorActivity::class.java).apply {
-                            putExtra("NAMA_OPERATOR", namaOperatorAktif)
-                            putExtra("EMAIL_AKUN", emailOperatorAktif)
-                            putExtra("FOTO_PROFIL_PATH", fotoProfilPathAktif)
-                            putExtra("FOTO_PROFIL_URL", fotoProfilUrlAktif)
-                        }
-                    )
-                    "nav_perangkat_printer" -> {
-                        val currentUser = sessionStore.getUser()
-                        startActivity(
-                            Intent(this, PrinterConfigActivity::class.java).apply {
-                                putExtra(PrinterConfigActivity.EXTRA_UID, currentUser?.uid.orEmpty())
-                                putExtra(
-                                    PrinterConfigActivity.EXTRA_EMAIL,
-                                    emailOperatorAktif.ifBlank { currentUser?.email.orEmpty() }
-                                )
-                                putExtra(PrinterConfigActivity.EXTRA_USERNAME, currentUser?.username.orEmpty())
-                                putExtra(
-                                    PrinterConfigActivity.EXTRA_FULL_NAME,
-                                    namaOperatorAktif.ifBlank { currentUser?.fullName.orEmpty() }
-                                )
-                                putExtra(PrinterConfigActivity.EXTRA_WORKER_BASE_URL, WorkerApiConfig.BASE_URL)
-                            }
-                        )
-                    }
                     "nav_logout" -> {
                         lifecycleScope.launch {
                             runCatching { authClient.logout() }
@@ -167,11 +141,34 @@ class MainActivity : BaseActivity() {
                             redirectToLogin()
                         }
                     }
-                    else -> AlertDialog.Builder(this)
-                        .setTitle("Modul Ditangguhkan")
-                        .setMessage("Fokus saat ini: Login, Register, Reset Password, Profil Operator, dan Printer v2.")
-                        .setPositiveButton("Tutup", null)
-                        .show()
+                    else -> {
+                        val currentUser = sessionStore.getUser()
+                        val routeIntent = PosRouteRegistry.intentFor(
+                            context = this,
+                            menuKey = menuKey,
+                            operator = PosRouteRegistry.OperatorContext(
+                                uid = currentUser?.uid.orEmpty(),
+                                email = emailOperatorAktif.ifBlank { currentUser?.email.orEmpty() },
+                                username = currentUser?.username.orEmpty(),
+                                fullName = namaOperatorAktif.ifBlank { currentUser?.fullName.orEmpty() },
+                                fotoPath = fotoProfilPathAktif,
+                                fotoUrl = fotoProfilUrlAktif
+                            )
+                        )
+                        if (routeIntent != null) {
+                            if (menuKey == "nav_profil_operator") {
+                                profilOperatorLauncher.launch(routeIntent)
+                            } else {
+                                startActivity(routeIntent)
+                            }
+                        } else {
+                            AlertDialog.Builder(this)
+                                .setTitle("Modul Ditangguhkan")
+                                .setMessage("Fokus saat ini: Login, Register, Reset Password, Profil Operator, dan Printer v2.")
+                                .setPositiveButton("Tutup", null)
+                                .show()
+                        }
+                    }
                 }
                 binding.drawerLayout.closeDrawer(GravityCompat.START)
             },
