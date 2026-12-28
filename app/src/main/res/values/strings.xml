@@ -57,4 +57,79 @@
     <string name="main_dialog_suspended_title">Modul Ditangguhkan</string>
     <string name="main_dialog_suspended_message">Fokus saat ini: Login, Register, Reset Password, Profil Operator, dan Printer v2.</string>
     <string name="main_dialog_close">Tutup</string>
+
+    <!-- Auth Shared -->
+    <string name="auth_logo_desc">Logo E-Parkir POS</string>
+    <string name="auth_or_divider">ATAU</string>
+    <string name="auth_field_required">Wajib diisi</string>
+
+    <!-- Login -->
+    <string name="login_title">Selamat Datang</string>
+    <string name="login_subtitle">Masuk ke akun Anda untuk mengakses layanan E-PARKIR POS</string>
+    <string name="login_hint_identifier">Username / NIK / Email</string>
+    <string name="login_hint_password">Password</string>
+    <string name="login_forgot_password">Lupa Password?</string>
+    <string name="login_submit">Masuk ke E-Parkir</string>
+    <string name="login_google">Lanjutkan dengan Google</string>
+    <string name="login_register_prompt">Belum punya akun?  Daftar Akun Baru</string>
+    <string name="login_register_icon_desc">Info</string>
+    <string name="login_chevron">›</string>
+    <string name="login_account_registered">Akun terdaftar: %1$s. Silakan masuk.</string>
+    <string name="login_last_session">Sesi terakhir: %1$s</string>
+    <string name="login_missing_credentials">Lengkapi Username / NIK / Email dan Password terlebih dahulu.</string>
+    <string name="login_verifying_credentials">Memverifikasi kredensial operator...</string>
+    <string name="login_success">Login berhasil: %1$s</string>
+    <string name="login_default_error">Username/NIK/Email atau Password salah.</string>
+    <string name="login_failed_prefix">Login gagal: %1$s</string>
+    <string name="login_google_picking">Memilih akun Google di perangkat...</string>
+    <string name="login_google_verifying">Memverifikasi akun Google ke server...</string>
+    <string name="login_google_success">Masuk dengan Google: %1$s</string>
+    <string name="login_google_default_error">Login Google gagal.</string>
+    <string name="login_google_failed_prefix">Login Google gagal: %1$s</string>
+
+    <!-- Register -->
+    <string name="register_title">Daftar Akun Operator</string>
+    <string name="register_subtitle">Lengkapi identitas operator atau daftar cepat dengan Google</string>
+    <string name="register_hint_name">Nama Lengkap</string>
+    <string name="register_hint_phone">No. HP</string>
+    <string name="register_hint_nik">NIK</string>
+    <string name="register_hint_username">Username</string>
+    <string name="register_hint_email">Email Operator</string>
+    <string name="register_hint_password">Password (min. 6 karakter)</string>
+    <string name="register_submit">Daftar Akun</string>
+    <string name="register_google">Daftar dengan Google</string>
+    <string name="register_back_to_login">Sudah Punya Akun? Masuk</string>
+    <string name="register_name_required">Nama lengkap wajib diisi</string>
+    <string name="register_email_invalid">Email tidak valid</string>
+    <string name="register_password_min_length">Minimal 6 karakter</string>
+    <string name="register_check_required_fields">Periksa kembali data yang wajib diisi.</string>
+    <string name="register_submitting">Mendaftarkan akun operator...</string>
+    <string name="register_default_error">Gagal mendaftarkan akun.</string>
+    <string name="register_failed_prefix">Daftar gagal: %1$s</string>
+    <string name="register_google_picking">Memilih akun Google untuk mendaftar...</string>
+    <string name="register_google_submitting">Mendaftarkan / menghubungkan akun Google...</string>
+    <string name="register_google_default_error">Daftar dengan Google gagal.</string>
+    <string name="register_google_failed_prefix">Daftar Google gagal: %1$s</string>
+
+    <!-- Reset Password -->
+    <string name="reset_title">Lupa Password</string>
+    <string name="reset_subtitle">Masukkan email, username, atau NIK terdaftar untuk menerima tautan reset password</string>
+    <string name="reset_hint_identity">Email, username, atau NIK</string>
+    <string name="reset_submit">Kirim Link Reset Password</string>
+    <string name="reset_back_to_login">Kembali ke Halaman Login</string>
+    <string name="reset_input_hint_error">Masukkan email, username, atau NIK terdaftar.</string>
+    <string name="reset_sending">Mengirim tautan reset password...</string>
+    <string name="reset_sent_default">Tautan reset password dikirim ke %1$s</string>
+    <string name="reset_default_error">Gagal mengirim tautan reset.</string>
+    <string name="reset_failed_prefix">Gagal mengirim: %1$s</string>
+
+    <!-- Main Dashboard (activity_main.xml) -->
+    <string name="main_operator_icon_desc">Ikon Operator</string>
+    <string name="main_operator_label">OPERATOR AKTIF</string>
+    <string name="main_operator_empty">Belum ada operator aktif</string>
+    <string name="main_badge_shift_active">SHIFT AKTIF</string>
+    <string name="main_filter_all">Semua</string>
+    <string name="main_filter_in">Masuk</string>
+    <string name="main_filter_out">Keluar</string>
+    <string name="main_status_loading">Memuat status transaksi...</string>
 </resources>
