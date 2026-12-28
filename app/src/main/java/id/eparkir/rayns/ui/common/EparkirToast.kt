@@ -10,7 +10,6 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
 import android.widget.PopupWindow
 import android.widget.TextView
 import android.widget.Toast
@@ -72,23 +71,25 @@ object EparkirToast {
         text: String,
         duration: Int
     ) {
-        dismissRunnable?.let { mainHandler.removeCallbacks(it) }
-        activePopupRef?.get()?.let { runCatching { it.dismiss() } }
+        dismiss(activity)
 
         val density = activity.resources.displayMetrics.density
         val screenW = activity.resources.displayMetrics.widthPixels
-        val maxW = (screenW - (48f * density).toInt()).coerceAtLeast((180f * density).toInt())
-        val maxH = (68f * density).toInt()
+        val horizontalMarginPx = (24f * density).toInt()
+        val maxW = (screenW - (horizontalMarginPx * 2)).coerceAtLeast((180f * density).toInt())
+        val maxH = (76f * density).toInt()
 
         val pill = LayoutInflater.from(activity).inflate(R.layout.view_eparkir_toast, null).apply {
             background = ContextCompat.getDrawable(activity, R.drawable.bg_eparkir_toast_pill)?.mutate()
-            elevation = 10f * density
+            elevation = 12f * density
         }
 
-        pill.findViewById<TextView>(R.id.tvEparkirToastMessage).apply {
+        val textView = pill.findViewById<TextView>(R.id.tvEparkirToastMessage).apply {
             this.text = text
-            this.maxWidth = (maxW - (44f * density).toInt()).coerceAtLeast(120)
+            // Sisakan ruang untuk dot (8dp) + margin (10dp) + padding horizontal (28dp)
+            this.maxWidth = (maxW - (46f * density).toInt()).coerceAtLeast((100f * density).toInt())
         }
+        textView.ellipsize = android.text.TextUtils.TruncateAt.END
 
         pill.measure(
             View.MeasureSpec.makeMeasureSpec(maxW, View.MeasureSpec.AT_MOST),
@@ -107,7 +108,7 @@ object EparkirToast {
             isTouchable = false
             isFocusable = false
             isOutsideTouchable = true
-            elevation = 10f * density
+            elevation = 12f * density
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 isClippingEnabled = true
             }
