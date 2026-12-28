@@ -88,6 +88,45 @@
     <string name="login_google_default_error">Login Google gagal.</string>
     <string name="login_google_failed_prefix">Login Google gagal: %1$s</string>
 
+        <!-- Profil Operator (dialog_pilih_foto_profil.xml, activity_profil_operator.xml, ProfilOperatorActivity) -->
+    <string name="profile_header_title">Profil Operator</string>
+    <string name="profile_header_subtitle">Kelola data &amp; foto akun operator</string>
+    <string name="profile_header_badge">AKTIF</string>
+
+    <string name="profile_photo_sheet_title">Ganti Foto Profil</string>
+    <string name="profile_photo_camera">Ambil Foto (Kamera)</string>
+    <string name="profile_photo_gallery">Pilih dari Galeri</string>
+    <string name="profile_photo_desc">Foto Profil Operator</string>
+    <string name="profile_photo_change">Ganti Foto</string>
+    <string name="profile_photo_delete">Hapus</string>
+
+    <string name="profile_default_email">operator@eparkir.id</string>
+    <string name="profile_hint_name">Nama Lengkap</string>
+    <string name="profile_hint_nik">NIK</string>
+    <string name="profile_hint_phone">Nomor Telepon / HP</string>
+    <string name="profile_hint_username">Username</string>
+    <string name="profile_save">Simpan Perubahan Profil</string>
+
+    <string name="profile_status_ready">Status: Siap mengedit profil</string>
+    <string name="profile_status_gallery_cancelled">Status: Pemilihan foto dibatalkan</string>
+    <string name="profile_status_camera_cancelled">Status: Pengambilan foto kamera dibatalkan</string>
+    <string name="profile_status_camera_denied">Status: Izin kamera ditolak</string>
+    <string name="profile_status_camera_file_error">Status: Gagal menyiapkan file kamera</string>
+    <string name="profile_status_photo_marked_deleted">Status: Foto profil ditandai hapus (klik Simpan untuk memperbarui)</string>
+    <string name="profile_status_uploading">Status: Memproses &amp; mengunggah foto profil...</string>
+    <string name="profile_status_image_unsupported">Status: Format gambar tidak didukung atau gagal dibaca</string>
+    <string name="profile_status_uploaded_pending_save">Status: Foto profil terunggah. Klik Simpan Perubahan Profil.</string>
+    <string name="profile_status_upload_failed">Status: Upload gagal (%1$s). Foto lokal tetap tersimpan.</string>
+    <string name="profile_status_loading_d1">Status: Memuat data profil dari D1...</string>
+    <string name="profile_status_wait_upload">Status: Tunggu upload foto profil selesai dulu</string>
+    <string name="profile_status_check_fields">Status: Periksa kembali isian profil</string>
+    <string name="profile_status_saving_d1">Status: Menyimpan perubahan profil ke D1...</string>
+    <string name="profile_status_save_failed">Status: Gagal menyimpan ke D1 (%1$s)</string>
+    <string name="profile_status_saved">Status: Profil berhasil diperbarui</string>
+
+    <string name="profile_error_required">Wajib diisi</string>
+    <string name="profile_error_nik_min">NIK minimal 6 digit</string>
+
     <!-- Register -->
     <string name="register_title">Daftar Akun Operator</string>
     <string name="register_subtitle">Lengkapi identitas operator atau daftar cepat dengan Google</string>
