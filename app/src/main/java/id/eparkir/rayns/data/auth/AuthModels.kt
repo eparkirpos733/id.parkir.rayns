@@ -9,7 +9,10 @@ data class AuthUser(
     val phone: String = "",
     val nik: String = "",
     val role: String = "operator",
-    val fotoProfilUrl: String = ""
+    val fotoProfilUrl: String = "",
+    val lastLat: Double? = null,
+    val lastLng: Double? = null,
+    val lastAccuracyM: Float? = null
 )
 
 data class AuthResult(
