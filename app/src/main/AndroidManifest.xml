@@ -74,6 +74,12 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- Sesuaikan nama Activity jika layar printer kamu memakai nama lain -->
+        <activity
+            android:name=".ui.printer.PrinterConfigActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
     </application>
 
 </manifest>
