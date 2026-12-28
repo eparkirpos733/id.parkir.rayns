@@ -3,29 +3,6 @@ package id.eparkir.rayns.ui.printer
 import android.content.Context
 import android.content.SharedPreferences
 
-enum class PrinterConnectionMode(val wireValue: String, val label: String) {
-    LAN("LAN", "LAN / IP"),
-    BLUETOOTH("BLUETOOTH", "Bluetooth"),
-    USB("USB", "USB OTG");
-
-    companion object {
-        fun fromWire(value: String?): PrinterConnectionMode =
-            entries.firstOrNull { it.wireValue.equals(value?.trim(), ignoreCase = true) }
-                ?: BLUETOOTH
-    }
-}
-
-enum class TestPrintMode(val wireValue: String, val label: String) {
-    RINGKAS("RINGKAS", "Ringkas"),
-    LENGKAP("LENGKAP", "Lengkap");
-
-    companion object {
-        fun fromWire(value: String?): TestPrintMode =
-            entries.firstOrNull { it.wireValue.equals(value?.trim(), ignoreCase = true) }
-                ?: LENGKAP
-    }
-}
-
 data class OperatorIdentity(
     val uid: String? = null,
     val email: String? = null,
@@ -90,7 +67,8 @@ class PrinterConfigStore(context: Context) {
         val resolvedName = identity.displayName().takeIf { it != "Operator" }
             ?: savedName.ifEmpty { "Operator" }
 
-        val mode = PrinterConnectionMode.fromWire(prefs.getString("${p}mode", null))
+        val modeCode = prefs.getInt("${p}mode_code", PrinterConnectionMode.BLUETOOTH.code)
+        val testModeCode = prefs.getInt("${p}test_mode_code", TestPrintMode.LENGKAP.code)
         val paperWidth = prefs.getInt("${p}paper_width_mm", 80).let {
             if (it == 58 || it == 80) it else 80
         }
@@ -102,13 +80,13 @@ class PrinterConfigStore(context: Context) {
             userKey = key,
             operatorDisplayName = resolvedName,
             posLabel = prefs.getString("${p}pos_label", defaultPosLabel).orEmpty(),
-            mode = mode,
+            mode = PrinterConnectionMode.fromCode(modeCode),
             deviceName = prefs.getString("${p}device_name", "").orEmpty(),
             targetAddress = prefs.getString("${p}target_address", "").orEmpty(),
             lanPort = port,
             paperWidthMm = paperWidth,
             autoCut = prefs.getBoolean("${p}auto_cut", true),
-            testPrintMode = TestPrintMode.fromWire(prefs.getString("${p}test_mode", null)),
+            testPrintMode = TestPrintMode.fromCode(testModeCode),
             lastTestAt = prefs.getLong("${p}last_test_at", 0L),
             lastTestResult = prefs.getString("${p}last_test_result", "").orEmpty()
         )
@@ -123,13 +101,13 @@ class PrinterConfigStore(context: Context) {
         prefs.edit()
             .putString("${p}operator_name", config.operatorDisplayName.trim().ifBlank { "Operator" })
             .putString("${p}pos_label", config.posLabel.trim())
-            .putString("${p}mode", config.mode.wireValue)
+            .putInt("${p}mode_code", config.mode.code)
             .putString("${p}device_name", config.deviceName.trim())
             .putString("${p}target_address", config.targetAddress.trim())
             .putInt("${p}lan_port", normalizedPort)
             .putInt("${p}paper_width_mm", normalizedPaper)
             .putBoolean("${p}auto_cut", config.autoCut)
-            .putString("${p}test_mode", config.testPrintMode.wireValue)
+            .putInt("${p}test_mode_code", config.testPrintMode.code)
             .putLong("${p}last_test_at", config.lastTestAt)
             .putString("${p}last_test_result", config.lastTestResult)
             .apply()
