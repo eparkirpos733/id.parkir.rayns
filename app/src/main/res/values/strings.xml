@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Header POS (header_pos_bar.xml & PosHeaderController) -->
     <string name="header_nav_desc">Navigasi</string>
@@ -122,14 +123,4 @@
     <string name="reset_sent_default">Tautan reset password dikirim ke %1$s</string>
     <string name="reset_default_error">Gagal mengirim tautan reset.</string>
     <string name="reset_failed_prefix">Gagal mengirim: %1$s</string>
-
-    <!-- Main Dashboard (activity_main.xml) -->
-    <string name="main_operator_icon_desc">Ikon Operator</string>
-    <string name="main_operator_label">OPERATOR AKTIF</string>
-    <string name="main_operator_empty">Belum ada operator aktif</string>
-    <string name="main_badge_shift_active">SHIFT AKTIF</string>
-    <string name="main_filter_all">Semua</string>
-    <string name="main_filter_in">Masuk</string>
-    <string name="main_filter_out">Keluar</string>
-    <string name="main_status_loading">Memuat status transaksi...</string>
 </resources>
