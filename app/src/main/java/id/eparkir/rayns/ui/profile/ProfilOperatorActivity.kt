@@ -6,6 +6,8 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.ViewCompat
@@ -43,11 +45,11 @@ class ProfilOperatorActivity : BaseActivity() {
     private var uidAktif: String = ""
     private var userIdAktif: Long = 0L
     private var usernameLama: String = ""
-    private var nikLama: String = ""
     private var emailAkun: String = ""
     private var fotoPathAktif: String = ""
     private var fotoUrlAktif: String = ""
     private var fotoDihapusEksplisit: Boolean = false
+    private var isBindingInitialData: Boolean = false
     private var userSudahMengedit: Boolean = false
     private var isUploadingFoto: Boolean = false
     private var isSavingProfil: Boolean = false
@@ -107,12 +109,21 @@ class ProfilOperatorActivity : BaseActivity() {
 
         val prefs = getSharedPreferences(PREFS_OPERATOR, MODE_PRIVATE)
 
+        isBindingInitialData = true
+
         val namaAwal = intent.getStringExtra("NAMA_OPERATOR")
             ?.trim()
             .orEmpty()
             .ifBlank { if (uidAktif.isNotBlank()) prefs.getString("nama_$uidAktif", "").orEmpty().trim() else "" }
             .ifBlank { sesiUser?.fullName.orEmpty().trim() }
         if (namaAwal.isNotBlank()) binding.etProfilNama.setText(namaAwal)
+
+        val nikAwal = intent.getStringExtra("NIK_OPERATOR")
+            ?.trim()
+            .orEmpty()
+            .ifBlank { sesiUser?.nik.orEmpty().trim() }
+            .ifBlank { if (uidAktif.isNotBlank()) prefs.getString("nik_$uidAktif", "").orEmpty().trim() else "" }
+        if (nikAwal.isNotBlank()) binding.etProfilNik.setText(nikAwal)
 
         val telpAwal = intent.getStringExtra("NO_TELEPON")
             ?.trim()
@@ -126,14 +137,9 @@ class ProfilOperatorActivity : BaseActivity() {
             usernameLama = usernameAwal.lowercase()
         }
 
-        nikLama = intent.getStringExtra("NIK_OPERATOR")
-            ?.trim()
-            .orEmpty()
-            .ifBlank { sesiUser?.nik.orEmpty().trim() }
-            .ifBlank { if (uidAktif.isNotBlank()) prefs.getString("nik_$uidAktif", "").orEmpty().trim() else "" }
+        isBindingInitialData = false
 
         binding.tvProfilEmailInfo.text = emailAkun
-        binding.tvProfilNikInfo.text = if (nikLama.isNotBlank()) "NIK: $nikLama" else "NIK: -"
 
         val fotoIntent = intent.getStringExtra("FOTO_PROFIL_PATH").orEmpty().trim()
         val fotoPref = if (uidAktif.isNotBlank()) prefs.getString("foto_profil_$uidAktif", "").orEmpty().trim() else ""
@@ -155,9 +161,24 @@ class ProfilOperatorActivity : BaseActivity() {
             tampilkanFotoDefault()
         }
 
+        setupEditWatchers()
         setupTombolFoto()
         setupTombolSimpan()
         muatDataOperatorDariD1()
+    }
+
+    private fun setupEditWatchers() {
+        val watcher = object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                if (!isBindingInitialData) userSudahMengedit = true
+            }
+            override fun afterTextChanged(s: Editable?) = Unit
+        }
+        binding.etProfilNama.addTextChangedListener(watcher)
+        binding.etProfilNik.addTextChangedListener(watcher)
+        binding.etProfilTelepon.addTextChangedListener(watcher)
+        binding.etProfilUsername.addTextChangedListener(watcher)
     }
 
     private fun setupContentInsets() {
@@ -379,12 +400,15 @@ class ProfilOperatorActivity : BaseActivity() {
             if (user.uid.isNotBlank()) uidAktif = user.uid
             if (user.id > 0L) userIdAktif = user.id
             if (user.email.isNotBlank()) emailAkun = user.email.trim()
-            if (user.nik.isNotBlank()) nikLama = user.nik.trim()
             if (user.username.isNotBlank()) usernameLama = user.username.trim().lowercase()
 
+            isBindingInitialData = true
             if (!userSudahMengedit) {
                 if (user.fullName.isNotBlank() && binding.etProfilNama.text.isNullOrBlank()) {
                     binding.etProfilNama.setText(user.fullName)
+                }
+                if (user.nik.isNotBlank() && binding.etProfilNik.text.isNullOrBlank()) {
+                    binding.etProfilNik.setText(user.nik.trim())
                 }
                 if (user.phone.isNotBlank() && binding.etProfilTelepon.text.isNullOrBlank()) {
                     binding.etProfilTelepon.setText(user.phone)
@@ -393,9 +417,9 @@ class ProfilOperatorActivity : BaseActivity() {
                     binding.etProfilUsername.setText(user.username)
                 }
             }
+            isBindingInitialData = false
 
             binding.tvProfilEmailInfo.text = emailAkun
-            binding.tvProfilNikInfo.text = if (nikLama.isNotBlank()) "NIK: $nikLama" else "NIK: -"
 
             if (!fotoDihapusEksplisit && user.fotoProfilUrl.isNotBlank() && fotoUrlAktif.isBlank()) {
                 fotoUrlAktif = user.fotoProfilUrl.trim()
@@ -414,15 +438,17 @@ class ProfilOperatorActivity : BaseActivity() {
             if (isSavingProfil) return@setOnClickListener
 
             val namaBaru = binding.etProfilNama.text?.toString()?.trim().orEmpty()
+            val nikBaru = binding.etProfilNik.text?.toString()?.trim().orEmpty()
             val teleponBaru = binding.etProfilTelepon.text?.toString()?.trim().orEmpty()
             val usernameBaru = binding.etProfilUsername.text?.toString()?.trim()?.lowercase().orEmpty()
 
             binding.tilProfilNama.error = if (namaBaru.isEmpty()) "Wajib diisi" else null
+            binding.tilProfilNik.error = if (nikBaru.isNotEmpty() && nikBaru.length < 6) "NIK minimal 6 digit" else null
             binding.tilProfilTelepon.error = if (teleponBaru.isEmpty()) "Wajib diisi" else null
             binding.tilProfilUsername.error = if (usernameBaru.isEmpty()) "Wajib diisi" else null
 
-            if (namaBaru.isEmpty() || teleponBaru.isEmpty() || usernameBaru.isEmpty()) {
-                binding.tvStatusProfil.text = "Status: Nama, No. Telepon, dan Username wajib diisi"
+            if (namaBaru.isEmpty() || teleponBaru.isEmpty() || usernameBaru.isEmpty() || binding.tilProfilNik.error != null) {
+                binding.tvStatusProfil.text = "Status: Periksa kembali isian profil"
                 return@setOnClickListener
             }
 
@@ -439,7 +465,7 @@ class ProfilOperatorActivity : BaseActivity() {
                     fullName = namaBaru,
                     phone = teleponBaru,
                     username = usernameBaru,
-                    nik = nikLama,
+                    nik = nikBaru,
                     fotoProfilUrl = urlFinal
                 )
                 if (isFinishing || isDestroyed) return@launch
@@ -461,7 +487,7 @@ class ProfilOperatorActivity : BaseActivity() {
                     nama = namaBaru,
                     telepon = teleponBaru,
                     username = usernameBaru,
-                    nik = nikLama,
+                    nik = nikBaru,
                     fotoUrl = fotoUrlAktif
                 )
                 if (uidAktif.isNotBlank()) {
@@ -469,12 +495,11 @@ class ProfilOperatorActivity : BaseActivity() {
                         uid = uidAktif,
                         path = fotoPathAktif,
                         url = fotoUrlAktif,
-                        nik = nikLama,
+                        nik = nikBaru,
                         nama = namaBaru,
                         email = emailAkun
                     )
                 }
-                binding.tvProfilNikInfo.text = if (nikLama.isNotBlank()) "NIK: $nikLama" else "NIK: -"
                 binding.tvStatusProfil.text = "Status: Profil berhasil diperbarui"
 
                 setResult(
@@ -483,7 +508,7 @@ class ProfilOperatorActivity : BaseActivity() {
                         putExtra("NAMA_OPERATOR", namaBaru)
                         putExtra("NO_TELEPON", teleponBaru)
                         putExtra("EMAIL_AKUN", emailAkun)
-                        putExtra("NIK_OPERATOR", nikLama)
+                        putExtra("NIK_OPERATOR", nikBaru)
                         putExtra("FOTO_PROFIL_PATH", fotoPathAktif)
                         putExtra("FOTO_PROFIL_URL", fotoUrlAktif)
                     }
