@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
+    <files-path
+        name="operator_photos"
+        path="operator_photos/" />
     <cache-path
         name="foto_plat_keluar"
         path="foto_plat_keluar/" />
