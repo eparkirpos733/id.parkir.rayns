@@ -11,6 +11,7 @@ import android.text.TextUtils
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.widget.PopupWindow
 import android.widget.TextView
 import android.widget.Toast
@@ -111,9 +112,9 @@ object EparkirToast {
         val navBottom = ViewCompat.getRootWindowInsets(decorView)
             ?.getInsets(WindowInsetsCompat.Type.navigationBars())
             ?.bottom ?: 0
-        val yOffset = ((28f * density).toInt()) + navBottom
+        val yOffset = ((36f * density).toInt()) + navBottom
 
-        val popup = PopupWindow(pill, w, h, false).apply {
+        val popup = PopupWindow(pill, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, false).apply {
             setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
             isTouchable = false
             isFocusable = false
@@ -121,9 +122,7 @@ object EparkirToast {
             elevation = 12f * density
             width = w
             height = h
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                isClippingEnabled = true
-            }
+            isClippingEnabled = false
         }
 
         activePopupRef = WeakReference(popup)
