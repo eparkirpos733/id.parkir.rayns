@@ -1,0 +1,14 @@
+<!-- res/drawable/bg_operator_card_glow.xml -->
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="20dp" />
+    <gradient
+        android:angle="0"
+        android:endColor="#B80C4A6E"
+        android:startColor="#CC071A38"
+        android:type="linear" />
+    <stroke
+        android:width="1.2dp"
+        android:color="#8038BDF8" />
+</shape>
