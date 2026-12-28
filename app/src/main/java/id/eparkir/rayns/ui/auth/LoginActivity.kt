@@ -7,7 +7,6 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
-import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
@@ -19,6 +18,7 @@ import id.eparkir.rayns.data.auth.AuthSessionStore
 import id.eparkir.rayns.databinding.ActivityLoginBinding
 import id.eparkir.rayns.location.GeoPoint
 import id.eparkir.rayns.location.LocationHelper
+import id.eparkir.rayns.ui.common.EparkirToast
 import id.eparkir.rayns.ui.dashboard.MainActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -112,7 +112,7 @@ class LoginActivity : BaseActivity() {
                     val emailAkun = result.user.email.ifBlank { identitas }
                     binding.etLoginPassword.text?.clear()
                     binding.tvLoginStatus.text = "Login berhasil: $emailAkun"
-                    Toast.makeText(this@LoginActivity, "Selamat datang, $emailAkun", Toast.LENGTH_SHORT).show()
+                    EparkirToast.show(this@LoginActivity, "Selamat datang, $emailAkun")
                     bukaMainActivity(emailAkun)
                 } else {
                     val pesanError = result.error.ifBlank { "Username/NIK/Email atau Password salah." }
@@ -150,7 +150,7 @@ class LoginActivity : BaseActivity() {
                         setLoading(false)
                         if (apiRes.ok && apiRes.user != null) {
                             val emailAkun = apiRes.user.email.ifBlank { googleRes.email }
-                            Toast.makeText(this@LoginActivity, "Masuk dengan Google: $emailAkun", Toast.LENGTH_SHORT).show()
+                            EparkirToast.show(this@LoginActivity, "Masuk dengan Google: $emailAkun")
                             bukaMainActivity(emailAkun)
                         } else {
                             val pesanError = apiRes.error.ifBlank { "Login Google gagal." }
