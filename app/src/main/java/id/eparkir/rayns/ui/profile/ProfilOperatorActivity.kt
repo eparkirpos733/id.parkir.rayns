@@ -10,7 +10,9 @@ import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
@@ -343,7 +345,18 @@ class ProfilOperatorActivity : BaseActivity() {
             .create()
 
         dialog.show()
-        dialog.window?.setBackgroundDrawableResource(R.drawable.bg_dialog_eparkir_wave)
+        dialog.window?.let { window ->
+            window.setBackgroundDrawableResource(R.drawable.bg_dialog_eparkir_wave)
+            val marginPx = (24 * resources.displayMetrics.density).toInt()
+            val widthPx = (resources.displayMetrics.widthPixels - (marginPx * 2)).coerceAtLeast(240)
+            window.setLayout(widthPx, ViewGroup.LayoutParams.WRAP_CONTENT)
+            window.setGravity(Gravity.CENTER)
+            window.attributes = window.attributes?.apply {
+                width = widthPx
+                height = ViewGroup.LayoutParams.WRAP_CONTENT
+                gravity = Gravity.CENTER
+            }
+        }
 
         view.findViewById<View>(R.id.btnOpsiKamera)?.setOnClickListener {
             dialog.dismiss()
