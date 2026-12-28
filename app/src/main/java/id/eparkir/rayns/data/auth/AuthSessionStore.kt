@@ -69,6 +69,7 @@ class AuthSessionStore(context: Context) {
             .putString(KEY_NIK, user.nik)
             .putString(KEY_ROLE, user.role)
             .putString(KEY_FOTO_URL, user.fotoProfilUrl)
+            .putString(KEY_FOTO_FILE_ID, user.fotoProfilFileId)
             .apply()
     }
 
@@ -100,12 +101,16 @@ class AuthSessionStore(context: Context) {
             phone = prefs.getString(KEY_PHONE, "").orEmpty(),
             nik = prefs.getString(KEY_NIK, "").orEmpty(),
             role = prefs.getString(KEY_ROLE, "operator").orEmpty().ifBlank { "operator" },
-            fotoProfilUrl = prefs.getString(KEY_FOTO_URL, "").orEmpty()
+            fotoProfilUrl = prefs.getString(KEY_FOTO_URL, "").orEmpty(),
+            fotoProfilFileId = prefs.getString(KEY_FOTO_FILE_ID, "").orEmpty()
         )
     }
 
-    fun updateFotoProfil(url: String) {
-        prefs.edit().putString(KEY_FOTO_URL, url).apply()
+    fun updateFotoProfil(url: String, fileId: String = "") {
+        prefs.edit()
+            .putString(KEY_FOTO_URL, url)
+            .putString(KEY_FOTO_FILE_ID, if (url.isBlank()) "" else fileId)
+            .apply()
     }
 
     fun clear() {
@@ -128,5 +133,6 @@ class AuthSessionStore(context: Context) {
         private const val KEY_NIK = "nik"
         private const val KEY_ROLE = "role"
         private const val KEY_FOTO_URL = "foto_profil_url"
+        private const val KEY_FOTO_FILE_ID = "foto_profil_file_id"
     }
 }
