@@ -1,7 +1,9 @@
 package id.eparkir.rayns.ui.profile
 
+import android.Manifest
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -10,6 +12,9 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
@@ -53,6 +58,8 @@ class ProfilOperatorActivity : BaseActivity() {
     private var userSudahMengedit: Boolean = false
     private var isUploadingFoto: Boolean = false
     private var isSavingProfil: Boolean = false
+    private var pendingCameraUri: Uri? = null
+    private var pendingCameraFile: File? = null
 
     override fun applySystemBarInsetsToContent(): Boolean = false
 
@@ -63,6 +70,31 @@ class ProfilOperatorActivity : BaseActivity() {
             simpanGambarKeInternalDanUpload(uri)
         } else {
             binding.tvStatusProfil.text = "Status: Pemilihan foto dibatalkan"
+        }
+    }
+
+    private val ambilKameraLauncher = registerForActivityResult(
+        ActivityResultContracts.TakePicture()
+    ) { sukses: Boolean ->
+        val uri = pendingCameraUri
+        val fileTmp = pendingCameraFile
+        pendingCameraUri = null
+        pendingCameraFile = null
+        if (sukses && uri != null) {
+            simpanGambarKeInternalDanUpload(uri, deleteSourceAfterCopy = fileTmp)
+        } else {
+            fileTmp?.delete()
+            binding.tvStatusProfil.text = "Status: Pengambilan foto kamera dibatalkan"
+        }
+    }
+
+    private val izinKameraLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { diberikan: Boolean ->
+        if (diberikan) {
+            bukaKameraProfil()
+        } else {
+            binding.tvStatusProfil.text = "Status: Izin kamera ditolak"
         }
     }
 
@@ -246,7 +278,15 @@ class ProfilOperatorActivity : BaseActivity() {
     private fun setupTombolFoto() {
         binding.btnPilihFotoProfil.setOnClickListener {
             if (isUploadingFoto || isSavingProfil) return@setOnClickListener
-            pilihGambarLauncher.launch("image/*")
+            AlertDialog.Builder(this)
+                .setTitle("Ganti Foto Profil")
+                .setItems(arrayOf("Ambil Foto (Kamera)", "Pilih dari Galeri")) { _, which ->
+                    when (which) {
+                        0 -> cekIzinDanBukaKamera()
+                        1 -> pilihGambarLauncher.launch("image/*")
+                    }
+                }
+                .show()
         }
 
         binding.btnHapusFotoProfil.setOnClickListener {
@@ -264,7 +304,33 @@ class ProfilOperatorActivity : BaseActivity() {
         }
     }
 
-    private fun simpanGambarKeInternalDanUpload(uri: Uri) {
+    private fun cekIzinDanBukaKamera() {
+        val granted = ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) ==
+            PackageManager.PERMISSION_GRANTED
+        if (granted) {
+            bukaKameraProfil()
+        } else {
+            izinKameraLauncher.launch(Manifest.permission.CAMERA)
+        }
+    }
+
+    private fun bukaKameraProfil() {
+        val dirFoto = File(filesDir, "operator_photos").apply { if (!exists()) mkdirs() }
+        val fileKamera = File(dirFoto, "camera_tmp_${System.currentTimeMillis()}.jpg")
+        val uri = runCatching {
+            FileProvider.getUriForFile(this, "${applicationContext.packageName}.fileprovider", fileKamera)
+        }.getOrNull()
+
+        if (uri == null) {
+            binding.tvStatusProfil.text = "Status: Gagal menyiapkan file kamera"
+            return
+        }
+        pendingCameraUri = uri
+        pendingCameraFile = fileKamera
+        ambilKameraLauncher.launch(uri)
+    }
+
+    private fun simpanGambarKeInternalDanUpload(uri: Uri, deleteSourceAfterCopy: File? = null) {
         val uidKey = uidAktif.ifBlank { "default_operator" }
         val tokenAktif = sessionStore.getToken().takeIf { it.isNotBlank() && !sessionStore.isTokenExpired() }
         lifecycleScope.launch {
@@ -292,6 +358,8 @@ class ProfilOperatorActivity : BaseActivity() {
                     }
                     FileOutputStream(fileTujuan).use { it.write(bytesUpload) }
                     Triple(fileTujuan.absolutePath, bitmapTerbaca, bytesUpload)
+                }.also {
+                    deleteSourceAfterCopy?.delete()
                 }.getOrNull()
             }
 
