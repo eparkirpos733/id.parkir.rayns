@@ -2,7 +2,9 @@ package id.eparkir.rayns.ui.common
 
 import android.app.Activity
 import android.content.Context
+import android.graphics.Color
 import android.graphics.Outline
+import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -11,25 +13,30 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
-import android.widget.FrameLayout
+import android.widget.PopupWindow
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import id.eparkir.rayns.R
+import java.lang.ref.WeakReference
 
 object EparkirToast {
 
-    private const val TAG_TOAST_PILL = "eparkir_toast_pill_tag"
     private val mainHandler = Handler(Looper.getMainLooper())
+    private var activePopupRef: WeakReference<PopupWindow>? = null
     private var dismissRunnable: Runnable? = null
 
     fun dismiss(activity: Activity?) {
         dismissRunnable?.let { mainHandler.removeCallbacks(it) }
         dismissRunnable = null
-        val root = activity?.findViewById<ViewGroup>(android.R.id.content) ?: return
-        root.findViewWithTag<View>(TAG_TOAST_PILL)?.let { root.removeView(it) }
+        activePopupRef?.get()?.let { popup ->
+            runCatching { popup.dismiss() }
+        }
+        activePopupRef = null
+        val root = activity?.findViewById<ViewGroup>(android.R.id.content)
+        root?.findViewWithTag<View>("eparkir_toast_pill_tag")?.let { root.removeView(it) }
     }
 
     fun show(context: Context, message: String, duration: Int = Toast.LENGTH_SHORT) {
@@ -38,19 +45,9 @@ object EparkirToast {
 
         val activity = context as? Activity
         if (activity != null && !activity.isFinishing && !activity.isDestroyed) {
-            val root = activity.findViewById<ViewGroup>(android.R.id.content)
-            if (root != null) {
-                if (!root.isAttachedToWindow || root.width == 0) {
-                    root.post {
-                        if (!activity.isFinishing && !activity.isDestroyed && root.isAttachedToWindow) {
-                            showPillInActivity(activity, root, text, duration)
-                        } else {
-                            showFallbackToast(activity.applicationContext, text, duration)
-                        }
-                    }
-                    return
-                }
-                showPillInActivity(activity, root, text, duration)
+            val decor = activity.window?.decorView
+            if (decor != null && decor.isAttachedToWindow) {
+                showPopupPill(activity, decor, text, duration)
                 return
             }
         }
@@ -75,25 +72,27 @@ object EparkirToast {
         }
     }
 
-    private fun showPillInActivity(
+    private fun showPopupPill(
         activity: Activity,
-        root: ViewGroup,
+        decorView: View,
         text: String,
         duration: Int
     ) {
         dismissRunnable?.let { mainHandler.removeCallbacks(it) }
-        root.findViewWithTag<View>(TAG_TOAST_PILL)?.let { root.removeView(it) }
+        activePopupRef?.get()?.let { old ->
+            runCatching { old.dismiss() }
+        }
 
         val density = activity.resources.displayMetrics.density
         val radiusPx = 16f * density
-        val horizontalMarginPx = (20f * density).toInt()
+        val maxWidthPx = (activity.resources.displayMetrics.widthPixels - (40f * density).toInt())
+            .coerceAtLeast((180f * density).toInt())
+        val maxHeightPx = (64f * density).toInt()
 
-        val pill = LayoutInflater.from(activity).inflate(R.layout.view_eparkir_toast, root, false).apply {
-            tag = TAG_TOAST_PILL
+        val pill = LayoutInflater.from(activity).inflate(R.layout.view_eparkir_toast, null).apply {
             minimumHeight = 0
             background = ContextCompat.getDrawable(activity, R.drawable.bg_eparkir_toast_wave)?.mutate()
-            elevation = 16f * density
-            translationZ = 16f * density
+            elevation = 12f * density
             clipToOutline = true
             outlineProvider = object : ViewOutlineProvider() {
                 override fun getOutline(view: View, outline: Outline) {
@@ -104,46 +103,45 @@ object EparkirToast {
 
         pill.findViewById<TextView>(R.id.tvEparkirToastMessage).apply {
             this.text = text
+            this.maxWidth = (maxWidthPx - (36f * density).toInt()).coerceAtLeast(120)
             maxLines = 2
         }
 
-        val navBottom = ViewCompat.getRootWindowInsets(root)
+        pill.measure(
+            View.MeasureSpec.makeMeasureSpec(maxWidthPx, View.MeasureSpec.AT_MOST),
+            View.MeasureSpec.makeMeasureSpec(maxHeightPx, View.MeasureSpec.AT_MOST)
+        )
+        val measuredW = pill.measuredWidth.coerceIn(1, maxWidthPx)
+        val measuredH = pill.measuredHeight.coerceIn(1, maxHeightPx)
+
+        val navBottom = ViewCompat.getRootWindowInsets(decorView)
             ?.getInsets(WindowInsetsCompat.Type.navigationBars())
             ?.bottom ?: 0
+        val bottomOffset = ((28f * density).toInt()) + navBottom
 
-        val lp = FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.WRAP_CONTENT,
-            FrameLayout.LayoutParams.WRAP_CONTENT
-        ).apply {
-            gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-            bottomMargin = ((28f * density).toInt()) + navBottom
-            leftMargin = horizontalMarginPx
-            rightMargin = horizontalMarginPx
+        val popup = PopupWindow(pill, measuredW, measuredH, false).apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            isTouchable = false
+            isFocusable = false
+            isOutsideTouchable = true
+            elevation = 12f * density
+            width = measuredW
+            height = measuredH
         }
 
-        root.addView(pill, lp)
-        pill.bringToFront()
-        pill.post {
-            if (pill.tag == TAG_TOAST_PILL) {
-                pill.invalidateOutline()
-            }
+        activePopupRef = WeakReference(popup)
+
+        runCatching {
+            popup.showAtLocation(decorView, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL, 0, bottomOffset)
+        }.onFailure {
+            showFallbackToast(activity.applicationContext, text, duration)
+            return
         }
 
-        pill.alpha = 0f
-        pill.animate().alpha(1f).setDuration(140L).start()
-
-        val delayMs = if (duration == Toast.LENGTH_LONG) 3200L else 2200L
+        val delayMs = if (duration == Toast.LENGTH_LONG) 3200L else 2000L
         val runnable = Runnable {
             if (!activity.isFinishing && !activity.isDestroyed) {
-                pill.animate()
-                    .alpha(0f)
-                    .setDuration(160L)
-                    .withEndAction {
-                        if (pill.tag == TAG_TOAST_PILL) {
-                            root.removeView(pill)
-                        }
-                    }
-                    .start()
+                runCatching { popup.dismiss() }
             }
         }
         dismissRunnable = runnable
