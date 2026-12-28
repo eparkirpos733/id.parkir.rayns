@@ -7,6 +7,7 @@ import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -39,8 +40,18 @@ object EparkirToast {
         val activity = context as? Activity
         if (activity != null && !activity.isFinishing && !activity.isDestroyed) {
             val decor = activity.window?.decorView
-            if (decor != null && decor.isAttachedToWindow) {
-                showPopupPill(activity, decor, text, duration)
+            if (decor != null) {
+                if (decor.isAttachedToWindow) {
+                    showPopupPill(activity, decor, text, duration)
+                } else {
+                    decor.post {
+                        if (!activity.isFinishing && !activity.isDestroyed && decor.isAttachedToWindow) {
+                            showPopupPill(activity, decor, text, duration)
+                        } else {
+                            showFallbackToast(context.applicationContext, text, duration)
+                        }
+                    }
+                }
                 return
             }
         }
@@ -86,10 +97,9 @@ object EparkirToast {
 
         val textView = pill.findViewById<TextView>(R.id.tvEparkirToastMessage).apply {
             this.text = text
-            // Sisakan ruang untuk dot (8dp) + margin (10dp) + padding horizontal (28dp)
             this.maxWidth = (maxW - (46f * density).toInt()).coerceAtLeast((100f * density).toInt())
+            this.ellipsize = TextUtils.TruncateAt.END
         }
-        textView.ellipsize = android.text.TextUtils.TruncateAt.END
 
         pill.measure(
             View.MeasureSpec.makeMeasureSpec(maxW, View.MeasureSpec.AT_MOST),
@@ -109,6 +119,8 @@ object EparkirToast {
             isFocusable = false
             isOutsideTouchable = true
             elevation = 12f * density
+            width = w
+            height = h
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 isClippingEnabled = true
             }
