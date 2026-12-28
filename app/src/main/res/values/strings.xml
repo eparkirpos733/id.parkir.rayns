@@ -1,0 +1,60 @@
+<resources>
+    <!-- Header POS (header_pos_bar.xml & PosHeaderController) -->
+    <string name="header_nav_desc">Navigasi</string>
+    <string name="header_nav_back">Kembali</string>
+    <string name="header_nav_open_menu">Buka Menu</string>
+    <string name="header_pos_title">E-Parkir POS</string>
+    <string name="header_pos_subtitle_shift_aktif">Shift Operasional Aktif</string>
+    <string name="header_pos_subtitle_auth_focus">Mode Fokus Auth &amp; Profil</string>
+    <string name="header_badge_ready">READY</string>
+
+    <!-- Nav Header (nav_header_pos.xml) -->
+    <string name="nav_header_badge">E-PARKIR POS</string>
+    <string name="nav_header_avatar_desc">Foto Profil Operator</string>
+    <string name="drawer_default_operator_name">Operator Pos</string>
+    <string name="drawer_default_operator_email">operator@eparkir.id</string>
+
+    <!-- Drawer Controls (DrawerPosController) -->
+    <string name="drawer_group_open">Buka grup</string>
+    <string name="drawer_group_close">Tutup grup</string>
+    <string name="drawer_arrow_collapsed">▸</string>
+    <string name="drawer_arrow_expanded">▾</string>
+
+    <!-- Drawer Menu Items (nav_drawer_pos.xml) -->
+    <string name="nav_dashboard">Dashboard POS</string>
+    <string name="nav_gate_masuk">Gate Masuk (Check-In)</string>
+    <string name="nav_gate_keluar">Gate Keluar (Check-Out)</string>
+    <string name="nav_kendaraan_area">Kendaraan di Area (In-House)</string>
+    <string name="nav_group_member_insiden">Member, Insiden &amp; Pengecualian</string>
+    <string name="nav_member_langganan">Member &amp; Langganan</string>
+    <string name="nav_tiket_hilang">Tiket Hilang &amp; Denda</string>
+    <string name="nav_koreksi_transaksi">Koreksi / Pembatalan Tiket</string>
+    <string name="nav_group_laporan_shift">Laporan, Shift &amp; Setoran</string>
+    <string name="nav_riwayat_transaksi">Riwayat Transaksi</string>
+    <string name="nav_rekap_shift">Rekap Shift &amp; Tutup Kasir</string>
+    <string name="nav_laporan_periode">Laporan Harian / Periode</string>
+    <string name="nav_group_master_akun">Master Tarif, Perangkat &amp; Akun</string>
+    <string name="nav_master_tarif">Master Tarif &amp; Aturan Parkir</string>
+    <string name="nav_template_struk">Template Struk Keluar</string>
+    <string name="nav_pengaturan_pembayaran">Metode Pembayaran &amp; QRIS</string>
+    <string name="nav_perangkat_printer">Perangkat POS &amp; Printer Thermal</string>
+    <string name="nav_profil_operator">Profil Operator</string>
+    <string name="nav_logout">Keluar / Ganti Akun</string>
+
+    <!-- Dashboard (activity_main.xml & MainActivity) -->
+    <string name="main_operator_icon_desc">Operator</string>
+    <string name="main_operator_label">OPERATOR BERTUGAS</string>
+    <string name="main_operator_empty">Operator: -</string>
+    <string name="main_operator_name_email">%1$s • %2$s</string>
+    <string name="main_badge_shift_active">SHIFT AKTIF</string>
+    <string name="main_filter_all">Semua</string>
+    <string name="main_filter_in">Masuk</string>
+    <string name="main_filter_out">Keluar</string>
+    <string name="main_status_loading">Status: Memuat…</string>
+    <string name="main_status_auth_focus_active">Status: Mode fokus Auth &amp; Profil aktif</string>
+    <string name="main_status_auth_focus_short">Status: Fokus Auth &amp; Profil aktif</string>
+    <string name="main_status_parking_disabled">Status: Modul parkir dinonaktifkan sementara</string>
+    <string name="main_dialog_suspended_title">Modul Ditangguhkan</string>
+    <string name="main_dialog_suspended_message">Fokus saat ini: Login, Register, Reset Password, Profil Operator, dan Printer v2.</string>
+    <string name="main_dialog_close">Tutup</string>
+</resources>
