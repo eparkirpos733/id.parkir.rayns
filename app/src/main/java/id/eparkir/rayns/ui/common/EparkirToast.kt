@@ -2,8 +2,7 @@ package id.eparkir.rayns.ui.common
 
 import android.app.Activity
 import android.content.Context
-import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
+import android.graphics.Outline
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -11,9 +10,11 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import id.eparkir.rayns.R
@@ -65,15 +66,18 @@ object EparkirToast {
         root.findViewWithTag<View>(TAG_TOAST_PILL)?.let { root.removeView(it) }
 
         val density = activity.resources.displayMetrics.density
+        val radiusPx = 16f * density
+
         val pill = LayoutInflater.from(activity).inflate(R.layout.view_eparkir_toast, root, false).apply {
             tag = TAG_TOAST_PILL
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = 16f * density
-                setColor(Color.parseColor("#E6071A34"))
-                setStroke((1f * density).toInt().coerceAtLeast(1), Color.parseColor("#8838BDF8"))
-            }
+            background = ContextCompat.getDrawable(activity, R.drawable.bg_eparkir_toast_wave)?.mutate()
             elevation = 12f * density
+            clipToOutline = true
+            outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: Outline) {
+                    outline.setRoundRect(0, 0, view.width, view.height, radiusPx)
+                }
+            }
         }
 
         pill.findViewById<TextView>(R.id.tvEparkirToastMessage).text = text
