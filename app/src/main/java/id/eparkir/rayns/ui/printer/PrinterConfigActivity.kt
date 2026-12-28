@@ -290,9 +290,12 @@ class PrinterConfigActivity : BaseActivity() {
 
                 val stateLabel = controller.labelFor(2, state.connectionState.code, state.connectionState.name)
                 val badgeText = when (state.connectionState) {
-                    PrinterConnectionState.TERHUBUNG -> "READY"
+                    PrinterConnectionState.SIAP -> "READY"
                     PrinterConnectionState.MENCETAK -> "PRINT"
-                    else -> state.connectionState.name.take(8)
+                    PrinterConnectionState.MEMINDAI -> "SCAN"
+                    PrinterConnectionState.MENUNGGU_IZIN_USB -> "USB_PERM"
+                    PrinterConnectionState.ERROR -> "ERROR"
+                    PrinterConnectionState.BELUM_TERHUBUNG -> "OFFLINE"
                 }
                 headerController?.bind(
                     title = "Printer Thermal V2",
