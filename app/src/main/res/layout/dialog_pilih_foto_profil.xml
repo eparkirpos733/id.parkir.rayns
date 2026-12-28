@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_dialog_eparkir_wave"
+    android:orientation="vertical"
+    android:padding="18dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Ganti Foto Profil"
+        android:textColor="#F8FAFC"
+        android:textSize="17sp"
+        android:textStyle="bold" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="12dp"
+        android:background="#3338BDF8" />
+
+    <TextView
+        android:id="@+id/btnOpsiKamera"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="?attr/selectableItemBackground"
+        android:paddingVertical="13dp"
+        android:text="Ambil Foto (Kamera)"
+        android:textColor="#E2E8F0"
+        android:textSize="15sp" />
+
+    <TextView
+        android:id="@+id/btnOpsiGaleri"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/selectableItemBackground"
+        android:paddingVertical="13dp"
+        android:text="Pilih dari Galeri"
+        android:textColor="#E2E8F0"
+        android:textSize="15sp" />
+</LinearLayout>
