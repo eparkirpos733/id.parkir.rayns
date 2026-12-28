@@ -45,13 +45,15 @@
             android:layout_height="wrap_content"
             android:background="@android:color/transparent"
             android:orientation="vertical"
-            android:padding="20dp">
+            android:paddingHorizontal="16dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="16dp">
 
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:cardBackgroundColor="@android:color/transparent"
-                app:cardCornerRadius="20dp"
+                app:cardCornerRadius="18dp"
                 app:cardElevation="0dp"
                 app:strokeColor="#8038BDF8"
                 app:strokeWidth="1.2dp">
@@ -60,18 +62,18 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:background="@drawable/bg_operator_card_glow"
-                    android:gravity="center_horizontal"
-                    android:orientation="vertical"
-                    android:padding="20dp">
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="14dp">
 
                     <com.google.android.material.card.MaterialCardView
-                        android:layout_width="108dp"
-                        android:layout_height="108dp"
+                        android:layout_width="70dp"
+                        android:layout_height="70dp"
                         app:cardBackgroundColor="#80071B3D"
-                        app:cardCornerRadius="54dp"
+                        app:cardCornerRadius="35dp"
                         app:cardElevation="0dp"
                         app:strokeColor="#9938BDF8"
-                        app:strokeWidth="2dp">
+                        app:strokeWidth="1.5dp">
 
                         <ImageView
                             android:id="@+id/ivFotoProfil"
@@ -82,51 +84,59 @@
                             android:src="@android:drawable/ic_menu_camera" />
                     </com.google.android.material.card.MaterialCardView>
 
-                    <TextView
-                        android:id="@+id/tvProfilEmailInfo"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:text="operator@eparkir.id"
-                        android:textColor="#E2E8F0"
-                        android:textSize="13sp" />
-
-                    <TextView
-                        android:id="@+id/tvProfilNikInfo"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="NIK: -"
-                        android:textColor="#93C5FD"
-                        android:textSize="12sp" />
-
                     <LinearLayout
-                        android:layout_width="match_parent"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
-                        android:gravity="center"
-                        android:orientation="horizontal">
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
 
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnPilihFotoProfil"
-                            style="@style/Widget.Material3.Button.OutlinedButton"
-                            android:layout_width="0dp"
-                            android:layout_height="44dp"
-                            android:layout_weight="1"
-                            android:text="Ganti Foto"
-                            android:textColor="#7DD3FC"
-                            app:backgroundTint="#66071A38"
-                            app:cornerRadius="12dp"
-                            app:strokeColor="#8038BDF8" />
+                        <TextView
+                            android:id="@+id/tvProfilEmailInfo"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="operator@eparkir.id"
+                            android:textColor="#F8FAFC"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
 
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnHapusFotoProfil"
-                            style="@style/Widget.Material3.Button.TextButton"
-                            android:layout_width="wrap_content"
-                            android:layout_height="44dp"
-                            android:layout_marginStart="8dp"
-                            android:text="Hapus"
-                            android:textColor="#CBD5E1" />
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnPilihFotoProfil"
+                                style="@style/Widget.Material3.Button.OutlinedButton"
+                                android:layout_width="0dp"
+                                android:layout_height="38dp"
+                                android:layout_weight="1"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:text="Ganti Foto"
+                                android:textColor="#7DD3FC"
+                                android:textSize="12sp"
+                                app:backgroundTint="#66071A38"
+                                app:cornerRadius="10dp"
+                                app:strokeColor="#8038BDF8" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnHapusFotoProfil"
+                                style="@style/Widget.Material3.Button.TextButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="38dp"
+                                android:layout_marginStart="6dp"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:paddingHorizontal="10dp"
+                                android:text="Hapus"
+                                android:textColor="#CBD5E1"
+                                android:textSize="12sp" />
+                        </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -134,9 +144,9 @@
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="12dp"
                 app:cardBackgroundColor="@android:color/transparent"
-                app:cardCornerRadius="20dp"
+                app:cardCornerRadius="18dp"
                 app:cardElevation="0dp"
                 app:strokeColor="#8038BDF8"
                 app:strokeWidth="1.2dp">
@@ -146,7 +156,7 @@
                     android:layout_height="wrap_content"
                     android:background="@drawable/bg_operator_card_glow"
                     android:orientation="vertical"
-                    android:padding="18dp">
+                    android:padding="14dp">
 
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/tilProfilNama"
@@ -156,10 +166,10 @@
                         android:hint="Nama Lengkap"
                         android:textColorHint="#93C5FD"
                         app:boxBackgroundColor="#80071B3D"
-                        app:boxCornerRadiusBottomEnd="12dp"
-                        app:boxCornerRadiusBottomStart="12dp"
-                        app:boxCornerRadiusTopEnd="12dp"
-                        app:boxCornerRadiusTopStart="12dp"
+                        app:boxCornerRadiusBottomEnd="11dp"
+                        app:boxCornerRadiusBottomStart="11dp"
+                        app:boxCornerRadiusTopEnd="11dp"
+                        app:boxCornerRadiusTopStart="11dp"
                         app:boxStrokeColor="#8038BDF8"
                         app:errorEnabled="true">
 
@@ -168,7 +178,39 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:inputType="textPersonName|textCapWords"
-                            android:textColor="#F8FAFC" />
+                            android:minHeight="46dp"
+                            android:paddingVertical="10dp"
+                            android:textColor="#F8FAFC"
+                            android:textSize="14sp" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/tilProfilNik"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:hint="NIK"
+                        android:textColorHint="#93C5FD"
+                        app:boxBackgroundColor="#80071B3D"
+                        app:boxCornerRadiusBottomEnd="11dp"
+                        app:boxCornerRadiusBottomStart="11dp"
+                        app:boxCornerRadiusTopEnd="11dp"
+                        app:boxCornerRadiusTopStart="11dp"
+                        app:boxStrokeColor="#8038BDF8"
+                        app:errorEnabled="true">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etProfilNik"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:digits="0123456789"
+                            android:inputType="number"
+                            android:maxLength="20"
+                            android:minHeight="46dp"
+                            android:paddingVertical="10dp"
+                            android:textColor="#F8FAFC"
+                            android:textSize="14sp" />
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
@@ -176,14 +218,14 @@
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="8dp"
                         android:hint="Nomor Telepon / HP"
                         android:textColorHint="#93C5FD"
                         app:boxBackgroundColor="#80071B3D"
-                        app:boxCornerRadiusBottomEnd="12dp"
-                        app:boxCornerRadiusBottomStart="12dp"
-                        app:boxCornerRadiusTopEnd="12dp"
-                        app:boxCornerRadiusTopStart="12dp"
+                        app:boxCornerRadiusBottomEnd="11dp"
+                        app:boxCornerRadiusBottomStart="11dp"
+                        app:boxCornerRadiusTopEnd="11dp"
+                        app:boxCornerRadiusTopStart="11dp"
                         app:boxStrokeColor="#8038BDF8"
                         app:errorEnabled="true">
 
@@ -192,7 +234,10 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:inputType="phone"
-                            android:textColor="#F8FAFC" />
+                            android:minHeight="46dp"
+                            android:paddingVertical="10dp"
+                            android:textColor="#F8FAFC"
+                            android:textSize="14sp" />
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
@@ -200,14 +245,14 @@
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="8dp"
                         android:hint="Username"
                         android:textColorHint="#93C5FD"
                         app:boxBackgroundColor="#80071B3D"
-                        app:boxCornerRadiusBottomEnd="12dp"
-                        app:boxCornerRadiusBottomStart="12dp"
-                        app:boxCornerRadiusTopEnd="12dp"
-                        app:boxCornerRadiusTopStart="12dp"
+                        app:boxCornerRadiusBottomEnd="11dp"
+                        app:boxCornerRadiusBottomStart="11dp"
+                        app:boxCornerRadiusTopEnd="11dp"
+                        app:boxCornerRadiusTopStart="11dp"
                         app:boxStrokeColor="#8038BDF8"
                         app:errorEnabled="true">
 
@@ -216,7 +261,10 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:inputType="textNoSuggestions"
-                            android:textColor="#F8FAFC" />
+                            android:minHeight="46dp"
+                            android:paddingVertical="10dp"
+                            android:textColor="#F8FAFC"
+                            android:textSize="14sp" />
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.progressindicator.CircularProgressIndicator
@@ -224,7 +272,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center_horizontal"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="10dp"
                         android:indeterminate="true"
                         android:visibility="gone"
                         app:indicatorColor="#38BDF8" />
@@ -232,14 +280,14 @@
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnSimpanProfil"
                         android:layout_width="match_parent"
-                        android:layout_height="52dp"
-                        android:layout_marginTop="14dp"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="12dp"
                         android:backgroundTint="#0284C7"
                         android:text="Simpan Perubahan Profil"
                         android:textColor="#FFFFFF"
                         android:textSize="14sp"
                         android:textStyle="bold"
-                        app:cornerRadius="14dp" />
+                        app:cornerRadius="12dp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -247,7 +295,7 @@
                 android:id="@+id/tvStatusProfil"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="12dp"
                 android:drawableStart="@drawable/bg_status_dot_cyan"
                 android:drawablePadding="10dp"
                 android:gravity="center_vertical"
