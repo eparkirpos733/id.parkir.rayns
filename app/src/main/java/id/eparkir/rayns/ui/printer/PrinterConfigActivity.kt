@@ -6,11 +6,14 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.hardware.usb.UsbManager
 import android.os.Build
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.View
+import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.CheckBox
@@ -24,6 +27,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import id.eparkir.rayns.BaseActivity
+import id.eparkir.rayns.PosHeaderController
 import id.eparkir.rayns.R
 import kotlinx.coroutines.launch
 
@@ -31,6 +35,7 @@ class PrinterConfigActivity : BaseActivity() {
 
     private lateinit var controller: PrinterConfigController
     private lateinit var devicesAdapter: ArrayAdapter<String>
+    private var headerController: PosHeaderController? = null
     private var devicesCache: List<PrinterDeviceItem> = emptyList()
     private var isBindingUi = false
     private var isUsbReceiverRegistered = false
@@ -91,6 +96,8 @@ class PrinterConfigActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_printer_config)
 
+        setupHeader()
+
         val identity = OperatorIdentity(
             uid = intent.getStringExtra(EXTRA_UID),
             email = intent.getStringExtra(EXTRA_EMAIL),
@@ -134,6 +141,19 @@ class PrinterConfigActivity : BaseActivity() {
         super.onPause()
     }
 
+    private fun setupHeader() {
+        val headerView = findViewById<View?>(R.id.layoutHeaderPrinter) ?: return
+        headerController = PosHeaderController(headerView).apply {
+            bind(
+                title = "Printer Thermal V2",
+                subtitle = "Konfigurasi koneksi & uji cetak",
+                badgeText = "READY",
+                isBackNavigation = true,
+                onNavClick = { finish() }
+            )
+        }
+    }
+
     private fun bindViews() {
         tvOperatorInfo = findViewById(R.id.tvOperatorInfo)
         tvStatusInfo = findViewById(R.id.tvStatusInfo)
@@ -157,7 +177,20 @@ class PrinterConfigActivity : BaseActivity() {
         btnTestPrint = findViewById(R.id.btnTestPrint)
         tvPreview = findViewById(R.id.tvPreview)
 
-        devicesAdapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, mutableListOf())
+        devicesAdapter = object : ArrayAdapter<String>(
+            this,
+            android.R.layout.simple_list_item_1,
+            mutableListOf()
+        ) {
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                val view = super.getView(position, convertView, parent)
+                (view as? TextView)?.apply {
+                    setTextColor(Color.parseColor("#E2E8F0"))
+                    textSize = 13f
+                }
+                return view
+            }
+        }
         lvDevices.adapter = devicesAdapter
     }
 
@@ -256,6 +289,19 @@ class PrinterConfigActivity : BaseActivity() {
                 tvOperatorInfo.text = state.config.operatorDisplayName
 
                 val stateLabel = controller.labelFor(2, state.connectionState.code, state.connectionState.name)
+                val badgeText = when (state.connectionState) {
+                    PrinterConnectionState.TERHUBUNG -> "READY"
+                    PrinterConnectionState.MENCETAK -> "PRINT"
+                    else -> state.connectionState.name.take(8)
+                }
+                headerController?.bind(
+                    title = "Printer Thermal V2",
+                    subtitle = "Konfigurasi koneksi & uji cetak",
+                    badgeText = badgeText,
+                    isBackNavigation = true,
+                    onNavClick = { finish() }
+                )
+
                 tvStatusInfo.text = if (state.lastErrorDetail.isNotBlank()) {
                     "$stateLabel (${state.lastErrorDetail})"
                 } else {
