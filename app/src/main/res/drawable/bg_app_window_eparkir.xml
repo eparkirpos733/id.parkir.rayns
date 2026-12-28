@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <color android:color="#060E24" />
+    </item>
+    <item>
+        <bitmap
+            android:gravity="fill"
+            android:src="@drawable/bg_dashboard_eparkir" />
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:centerColor="#59061229"
+                android:endColor="#2E071B3D"
+                android:startColor="#B3050D21"
+                android:type="linear" />
+        </shape>
+    </item>
+</layer-list>
