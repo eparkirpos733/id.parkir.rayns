@@ -339,28 +339,33 @@ class ProfilOperatorActivity : BaseActivity() {
 
     private fun tampilkanDialogPilihFoto() {
         EparkirToast.dismiss(this)
-        val dialog = Dialog(this).apply {
+        val dialog = Dialog(this, R.style.Theme_EParkir_Dialog_Foto).apply {
             requestWindowFeature(Window.FEATURE_NO_TITLE)
             setContentView(R.layout.dialog_pilih_foto_profil)
             setCancelable(true)
             setCanceledOnTouchOutside(true)
         }
 
-        dialog.show()
         dialog.window?.apply {
             setBackgroundDrawableResource(android.R.color.transparent)
             setGravity(Gravity.CENTER)
-            val marginPx = (24 * resources.displayMetrics.density).toInt()
-            val widthPx = (resources.displayMetrics.widthPixels - (marginPx * 2)).coerceAtLeast(240)
-            setLayout(widthPx, ViewGroup.LayoutParams.WRAP_CONTENT)
             clearFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
             addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             setDimAmount(0.55f)
+        }
+
+        dialog.show()
+
+        dialog.window?.apply {
+            val marginPx = (24 * resources.displayMetrics.density).toInt()
+            val widthPx = (resources.displayMetrics.widthPixels - (marginPx * 2)).coerceAtLeast(240)
+            setLayout(widthPx, ViewGroup.LayoutParams.WRAP_CONTENT)
             decorView.setPadding(0, 0, 0, 0)
             decorView.minimumHeight = 0
-            decorView.findViewById<View>(android.R.id.content)?.apply {
+            findViewById<View>(android.R.id.content)?.apply {
                 minimumHeight = 0
                 layoutParams = layoutParams?.apply {
+                    width = widthPx
                     height = ViewGroup.LayoutParams.WRAP_CONTENT
                 }
             }
