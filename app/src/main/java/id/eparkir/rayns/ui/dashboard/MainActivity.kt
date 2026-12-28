@@ -142,7 +142,7 @@ class MainActivity : BaseActivity() {
                             putExtra("FOTO_PROFIL_URL", fotoProfilUrlAktif)
                         }
                     )
-                    "nav_printer", "nav_pengaturan_printer" -> {
+                    "nav_perangkat_printer" -> {
                         val currentUser = sessionStore.getUser()
                         startActivity(
                             Intent(this, PrinterConfigActivity::class.java).apply {
