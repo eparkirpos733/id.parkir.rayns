@@ -18,7 +18,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.Window
 import android.view.WindowManager
-import android.widget.FrameLayout
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
@@ -344,43 +343,17 @@ class ProfilOperatorActivity : BaseActivity() {
         EparkirToast.dismiss(this)
         val density = resources.displayMetrics.density
         val marginPx = (24f * density).toInt()
+        val widthPx = (resources.displayMetrics.widthPixels - (marginPx * 2)).coerceAtLeast(240)
 
-        val overlayRoot = FrameLayout(this).apply {
-            layoutParams = ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-            )
-            setBackgroundColor(Color.parseColor("#8C000000"))
-        }
-
-        val cardView = layoutInflater.inflate(R.layout.dialog_pilih_foto_profil, overlayRoot, false).apply {
-            layoutParams = FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.CENTER
-            ).apply {
-                leftMargin = marginPx
-                rightMargin = marginPx
-            }
+        val cardView = layoutInflater.inflate(R.layout.dialog_pilih_foto_profil, null).apply {
             setBackgroundResource(R.drawable.bg_dialog_eparkir_wave)
-            isClickable = true
         }
 
-        overlayRoot.addView(cardView)
-
-        val dialog = Dialog(this, android.R.style.Theme_Translucent_NoTitleBar).apply {
+        val dialog = Dialog(this, R.style.Theme_EParkir_Dialog_Foto).apply {
             requestWindowFeature(Window.FEATURE_NO_TITLE)
-            setContentView(overlayRoot)
+            setContentView(cardView)
             setCancelable(true)
             setCanceledOnTouchOutside(true)
-        }
-
-        overlayRoot.setOnClickListener { dialog.dismiss() }
-
-        dialog.window?.apply {
-            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-            clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
         }
 
         cardView.findViewById<View>(R.id.btnOpsiKamera)?.setOnClickListener {
@@ -393,6 +366,19 @@ class ProfilOperatorActivity : BaseActivity() {
         }
 
         dialog.show()
+
+        dialog.window?.let { window ->
+            window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            window.setLayout(widthPx, ViewGroup.LayoutParams.WRAP_CONTENT)
+            window.setGravity(Gravity.CENTER)
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            window.attributes = window.attributes?.apply {
+                width = widthPx
+                height = ViewGroup.LayoutParams.WRAP_CONTENT
+                gravity = Gravity.CENTER
+                dimAmount = 0.55f
+            }
+        }
     }
 
     private fun cekIzinDanBukaKamera() {
