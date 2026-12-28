@@ -5,6 +5,7 @@ import android.graphics.drawable.GradientDrawable
 import android.view.View
 import android.widget.ImageButton
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 
 class PosHeaderController(
     private val rootView: View
@@ -18,8 +19,8 @@ class PosHeaderController(
         val density = rootView.resources.displayMetrics.density
         tvBadge?.background = GradientDrawable().apply {
             cornerRadius = 99 * density
-            setColor(Color.parseColor("#0C4A6E"))
-            setStroke((1 * density).toInt(), Color.parseColor("#0284C7"))
+            setColor(Color.parseColor("#800C4A6E"))
+            setStroke((1 * density).toInt(), Color.parseColor("#8038BDF8"))
         }
     }
 
@@ -33,12 +34,7 @@ class PosHeaderController(
         tvTitle?.text = title
         tvSubtitle?.text = subtitle
 
-        if (badgeText.isNullOrBlank()) {
-            tvBadge?.visibility = View.GONE
-        } else {
-            tvBadge?.visibility = View.VISIBLE
-            tvBadge?.text = badgeText
-        }
+        applyBadge(badgeText)
 
         if (isBackNavigation) {
             btnNav?.setImageResource(android.R.drawable.ic_menu_revert)
@@ -56,11 +52,18 @@ class PosHeaderController(
     }
 
     fun updateBadge(badgeText: String?) {
+        applyBadge(badgeText)
+    }
+
+    private fun applyBadge(badgeText: String?) {
         if (badgeText.isNullOrBlank()) {
             tvBadge?.visibility = View.GONE
         } else {
             tvBadge?.visibility = View.VISIBLE
             tvBadge?.text = badgeText
+            val dot = ContextCompat.getDrawable(rootView.context, R.drawable.bg_status_dot_cyan)
+            tvBadge?.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, dot, null)
+            tvBadge?.compoundDrawablePadding = (6 * rootView.resources.displayMetrics.density).toInt()
         }
     }
 }
