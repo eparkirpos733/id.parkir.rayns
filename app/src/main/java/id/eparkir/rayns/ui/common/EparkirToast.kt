@@ -39,18 +39,30 @@ object EparkirToast {
         val activity = context as? Activity
         if (activity != null && !activity.isFinishing && !activity.isDestroyed) {
             val root = activity.findViewById<ViewGroup>(android.R.id.content)
-            if (root != null && root.isAttachedToWindow) {
+            if (root != null) {
+                if (!root.isAttachedToWindow || root.width == 0) {
+                    root.post {
+                        if (!activity.isFinishing && !activity.isDestroyed && root.isAttachedToWindow) {
+                            showPillInActivity(activity, root, text, duration)
+                        } else {
+                            showFallbackToast(activity.applicationContext, text, duration)
+                        }
+                    }
+                    return
+                }
                 showPillInActivity(activity, root, text, duration)
                 return
             }
         }
 
-        val appContext = context.applicationContext
+        showFallbackToast(context.applicationContext, text, duration)
+    }
+
+    private fun showFallbackToast(appContext: Context, text: String, duration: Int) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             Toast.makeText(appContext, text, duration).show()
             return
         }
-
         val view = LayoutInflater.from(appContext).inflate(R.layout.view_eparkir_toast, null)
         view.findViewById<TextView>(R.id.tvEparkirToastMessage).text = text
 
@@ -74,14 +86,14 @@ object EparkirToast {
 
         val density = activity.resources.displayMetrics.density
         val radiusPx = 16f * density
-        val maxHeightPx = (64f * density).toInt()
-        val maxWidthPx = (root.width - (40f * density).toInt()).coerceAtLeast((200f * density).toInt())
+        val horizontalMarginPx = (20f * density).toInt()
 
         val pill = LayoutInflater.from(activity).inflate(R.layout.view_eparkir_toast, root, false).apply {
             tag = TAG_TOAST_PILL
             minimumHeight = 0
             background = ContextCompat.getDrawable(activity, R.drawable.bg_eparkir_toast_wave)?.mutate()
-            elevation = 12f * density
+            elevation = 16f * density
+            translationZ = 16f * density
             clipToOutline = true
             outlineProvider = object : ViewOutlineProvider() {
                 override fun getOutline(view: View, outline: Outline) {
@@ -90,7 +102,10 @@ object EparkirToast {
             }
         }
 
-        pill.findViewById<TextView>(R.id.tvEparkirToastMessage).text = text
+        pill.findViewById<TextView>(R.id.tvEparkirToastMessage).apply {
+            this.text = text
+            maxLines = 2
+        }
 
         val navBottom = ViewCompat.getRootWindowInsets(root)
             ?.getInsets(WindowInsetsCompat.Type.navigationBars())
@@ -101,23 +116,23 @@ object EparkirToast {
             FrameLayout.LayoutParams.WRAP_CONTENT
         ).apply {
             gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-            bottomMargin = ((24f * density).toInt()) + navBottom
-            leftMargin = (20f * density).toInt()
-            rightMargin = (20f * density).toInt()
+            bottomMargin = ((28f * density).toInt()) + navBottom
+            leftMargin = horizontalMarginPx
+            rightMargin = horizontalMarginPx
         }
 
-        pill.measure(
-            View.MeasureSpec.makeMeasureSpec(maxWidthPx, View.MeasureSpec.AT_MOST),
-            View.MeasureSpec.makeMeasureSpec(maxHeightPx, View.MeasureSpec.AT_MOST)
-        )
-        lp.width = pill.measuredWidth.coerceAtLeast(1)
-        lp.height = pill.measuredHeight.coerceIn(1, maxHeightPx)
-
         root.addView(pill, lp)
+        pill.bringToFront()
+        pill.post {
+            if (pill.tag == TAG_TOAST_PILL) {
+                pill.invalidateOutline()
+            }
+        }
+
         pill.alpha = 0f
         pill.animate().alpha(1f).setDuration(140L).start()
 
-        val delayMs = if (duration == Toast.LENGTH_LONG) 3200L else 1800L
+        val delayMs = if (duration == Toast.LENGTH_LONG) 3200L else 2200L
         val runnable = Runnable {
             if (!activity.isFinishing && !activity.isDestroyed) {
                 pill.animate()
