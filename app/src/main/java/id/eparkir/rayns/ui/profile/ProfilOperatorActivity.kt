@@ -55,6 +55,8 @@ class ProfilOperatorActivity : BaseActivity() {
     private var emailAkun: String = ""
     private var fotoPathAktif: String = ""
     private var fotoUrlAktif: String = ""
+    private var fotoFileIdAktif: String = ""
+    private var fotoFileIdLama: String = ""
     private var fotoDihapusEksplisit: Boolean = false
     private var isBindingInitialData: Boolean = false
     private var userSudahMengedit: Boolean = false
@@ -183,6 +185,11 @@ class ProfilOperatorActivity : BaseActivity() {
         fotoUrlAktif = intent.getStringExtra("FOTO_PROFIL_URL").orEmpty().trim()
             .ifBlank { sesiUser?.fotoProfilUrl.orEmpty().trim() }
             .ifBlank { if (uidAktif.isNotBlank()) prefs.getString("foto_profil_url_$uidAktif", "").orEmpty().trim() else "" }
+        fotoFileIdAktif = if (uidAktif.isNotBlank()) {
+            prefs.getString("foto_profil_file_id_$uidAktif", "").orEmpty().trim()
+        } else {
+            ""
+        }
 
         fotoPathAktif = when {
             fotoIntent.isNotBlank() && File(fotoIntent).exists() -> fotoIntent
@@ -242,6 +249,7 @@ class ProfilOperatorActivity : BaseActivity() {
         uid: String,
         path: String,
         url: String,
+        fileId: String,
         nik: String,
         nama: String,
         email: String
@@ -250,6 +258,7 @@ class ProfilOperatorActivity : BaseActivity() {
         val editor = getSharedPreferences(PREFS_OPERATOR, MODE_PRIVATE).edit()
         if (path.isBlank()) editor.remove("foto_profil_$uid") else editor.putString("foto_profil_$uid", path)
         if (url.isBlank()) editor.remove("foto_profil_url_$uid") else editor.putString("foto_profil_url_$uid", url)
+        if (fileId.isBlank()) editor.remove("foto_profil_file_id_$uid") else editor.putString("foto_profil_file_id_$uid", fileId)
         if (nik.isBlank()) editor.remove("nik_$uid") else editor.putString("nik_$uid", nik)
         if (nama.isNotBlank()) editor.putString("nama_$uid", nama)
         if (email.isNotBlank()) editor.putString("email_$uid", email)
@@ -292,8 +301,12 @@ class ProfilOperatorActivity : BaseActivity() {
                 val fileLama = File(fotoPathAktif)
                 if (fileLama.exists()) fileLama.delete()
             }
+            if (fotoFileIdAktif.isNotBlank()) {
+                fotoFileIdLama = fotoFileIdAktif
+            }
             fotoPathAktif = ""
             fotoUrlAktif = ""
+            fotoFileIdAktif = ""
             fotoDihapusEksplisit = true
             userSudahMengedit = true
             tampilkanFotoDefault()
@@ -413,7 +426,12 @@ class ProfilOperatorActivity : BaseActivity() {
             perbaruiStatusTombol()
 
             if (hasil.ok && hasil.url.isNotBlank()) {
+                val fileIdBaru = hasil.fileId.trim()
+                if (fotoFileIdAktif.isNotBlank() && fileIdBaru.isNotBlank() && fotoFileIdAktif != fileIdBaru) {
+                    fotoFileIdLama = fotoFileIdAktif
+                }
                 fotoUrlAktif = hasil.url.trim()
+                fotoFileIdAktif = fileIdBaru
                 binding.tvStatusProfil.text = "Status: Foto profil terunggah. Klik Simpan Perubahan Profil."
                 EparkirToast.show(this@ProfilOperatorActivity, "Foto terunggah, klik Simpan")
             } else {
@@ -546,6 +564,9 @@ class ProfilOperatorActivity : BaseActivity() {
             }
 
             val urlFinal = if (fotoDihapusEksplisit) "" else fotoUrlAktif
+            val fileIdFinal = if (fotoDihapusEksplisit) "" else fotoFileIdAktif
+            val fileIdLamaUntukDihapus = fotoFileIdLama
+            val tokenAktif = sessionStore.getToken().takeIf { it.isNotBlank() && !sessionStore.isTokenExpired() }
 
             isSavingProfil = true
             perbaruiStatusTombol()
@@ -559,7 +580,8 @@ class ProfilOperatorActivity : BaseActivity() {
                     phone = teleponBaru,
                     username = usernameBaru,
                     nik = nikBaru,
-                    fotoProfilUrl = urlFinal
+                    fotoProfilUrl = urlFinal,
+                    fotoProfilFileId = fileIdFinal
                 )
                 if (isFinishing || isDestroyed) return@launch
 
@@ -573,7 +595,18 @@ class ProfilOperatorActivity : BaseActivity() {
                     return@launch
                 }
 
+                if (fileIdLamaUntukDihapus.isNotBlank() && fileIdLamaUntukDihapus != fileIdFinal) {
+                    launch(Dispatchers.IO) {
+                        FotoStorageClient.deleteFile(
+                            fileId = fileIdLamaUntukDihapus,
+                            sessionToken = tokenAktif
+                        )
+                    }
+                }
+
                 fotoUrlAktif = urlFinal
+                fotoFileIdAktif = fileIdFinal
+                fotoFileIdLama = ""
                 fotoDihapusEksplisit = false
                 userSudahMengedit = false
                 usernameLama = usernameBaru
@@ -590,6 +623,7 @@ class ProfilOperatorActivity : BaseActivity() {
                         uid = uidAktif,
                         path = fotoPathAktif,
                         url = fotoUrlAktif,
+                        fileId = fotoFileIdAktif,
                         nik = nikBaru,
                         nama = namaBaru,
                         email = emailAkun
