@@ -13,7 +13,6 @@ import id.eparkir.rayns.data.auth.AuthSessionStore
 import id.eparkir.rayns.databinding.ActivityRegisterBinding
 import id.eparkir.rayns.location.GeoPoint
 import id.eparkir.rayns.location.LocationHelper
-import id.eparkir.rayns.ui.common.EparkirToast
 import id.eparkir.rayns.ui.dashboard.MainActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -82,7 +81,6 @@ class RegisterActivity : BaseActivity() {
                 if (result.ok) {
                     val emailAkun = result.user?.email?.ifBlank { email } ?: email
                     binding.etRegisterPassword.text?.clear()
-                    EparkirToast.show(this@RegisterActivity, "Registrasi berhasil")
                     val intent = Intent(this@RegisterActivity, LoginActivity::class.java).apply {
                         putExtra("EMAIL_AKUN", emailAkun)
                         addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -124,7 +122,6 @@ class RegisterActivity : BaseActivity() {
                         setLoading(false)
                         if (apiRes.ok && apiRes.user != null) {
                             val emailAkun = apiRes.user.email.ifBlank { googleRes.email }
-                            EparkirToast.show(this@RegisterActivity, "Akun Google aktif: $emailAkun")
                             val intent = Intent(this@RegisterActivity, MainActivity::class.java).apply {
                                 putExtra("EMAIL_AKUN", emailAkun)
                                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
