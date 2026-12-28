@@ -4,7 +4,6 @@ import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
-import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
 import id.eparkir.rayns.BaseActivity
 import id.eparkir.rayns.auth.GoogleAuthHelper
@@ -12,8 +11,13 @@ import id.eparkir.rayns.auth.WorkerApiConfig
 import id.eparkir.rayns.data.auth.AuthMediaApiClient
 import id.eparkir.rayns.data.auth.AuthSessionStore
 import id.eparkir.rayns.databinding.ActivityRegisterBinding
+import id.eparkir.rayns.location.GeoPoint
+import id.eparkir.rayns.location.LocationHelper
+import id.eparkir.rayns.ui.common.EparkirToast
 import id.eparkir.rayns.ui.dashboard.MainActivity
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.security.MessageDigest
 
 class RegisterActivity : BaseActivity() {
@@ -78,7 +82,7 @@ class RegisterActivity : BaseActivity() {
                 if (result.ok) {
                     val emailAkun = result.user?.email?.ifBlank { email } ?: email
                     binding.etRegisterPassword.text?.clear()
-                    Toast.makeText(this@RegisterActivity, "Registrasi berhasil", Toast.LENGTH_SHORT).show()
+                    EparkirToast.show(this@RegisterActivity, "Registrasi berhasil")
                     val intent = Intent(this@RegisterActivity, LoginActivity::class.java).apply {
                         putExtra("EMAIL_AKUN", emailAkun)
                         addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -105,16 +109,22 @@ class RegisterActivity : BaseActivity() {
                     }
                     is GoogleAuthHelper.Result.Success -> {
                         binding.tvRegisterStatus.text = "Mendaftarkan / menghubungkan akun Google..."
+                        val point: GeoPoint? = withContext(Dispatchers.IO) {
+                            LocationHelper.getLastKnownPoint(applicationContext)
+                        }
                         val apiRes = authClient.loginWithGoogle(
                             idToken = googleRes.idToken,
-                            deviceHash = getDeviceHash()
+                            deviceHash = getDeviceHash(),
+                            lat = point?.lat,
+                            lng = point?.lng,
+                            accuracyM = point?.accuracyM
                         )
                         if (isFinishing || isDestroyed) return@launch
 
                         setLoading(false)
                         if (apiRes.ok && apiRes.user != null) {
                             val emailAkun = apiRes.user.email.ifBlank { googleRes.email }
-                            Toast.makeText(this@RegisterActivity, "Akun Google aktif: $emailAkun", Toast.LENGTH_SHORT).show()
+                            EparkirToast.show(this@RegisterActivity, "Akun Google aktif: $emailAkun")
                             val intent = Intent(this@RegisterActivity, MainActivity::class.java).apply {
                                 putExtra("EMAIL_AKUN", emailAkun)
                                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
