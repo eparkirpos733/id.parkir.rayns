@@ -11,6 +11,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import id.eparkir.rayns.BaseActivity
+import id.eparkir.rayns.R
 import id.eparkir.rayns.auth.GoogleAuthHelper
 import id.eparkir.rayns.auth.WorkerApiConfig
 import id.eparkir.rayns.data.auth.AuthMediaApiClient
@@ -69,9 +70,9 @@ class LoginActivity : BaseActivity() {
         emailAwal?.let { email: String ->
             binding.etLoginIdentitas.setText(email)
             binding.tvLoginStatus.text = if (emailKiriman != null) {
-                "Akun terdaftar: $email. Silakan masuk."
+                getString(R.string.login_account_registered, email)
             } else {
-                "Sesi terakhir: $email"
+                getString(R.string.login_last_session, email)
             }
         }
 
@@ -83,14 +84,15 @@ class LoginActivity : BaseActivity() {
             binding.tilLoginPassword.error = null
 
             if (identitas.isEmpty() || password.isEmpty()) {
-                if (identitas.isEmpty()) binding.tilLoginIdentitas.error = "Wajib diisi"
-                if (password.isEmpty()) binding.tilLoginPassword.error = "Wajib diisi"
-                binding.tvLoginStatus.text = "Lengkapi Username / NIK / Email dan Password terlebih dahulu."
+                val requiredMsg = getString(R.string.auth_field_required)
+                if (identitas.isEmpty()) binding.tilLoginIdentitas.error = requiredMsg
+                if (password.isEmpty()) binding.tilLoginPassword.error = requiredMsg
+                binding.tvLoginStatus.text = getString(R.string.login_missing_credentials)
                 return@setOnClickListener
             }
 
             setLoading(true)
-            binding.tvLoginStatus.text = "Memverifikasi kredensial operator..."
+            binding.tvLoginStatus.text = getString(R.string.login_verifying_credentials)
 
             lifecycleScope.launch {
                 val point: GeoPoint? = withContext(Dispatchers.IO) {
@@ -110,19 +112,19 @@ class LoginActivity : BaseActivity() {
                 if (result.ok && result.user != null) {
                     val emailAkun = result.user.email.ifBlank { identitas }
                     binding.etLoginPassword.text?.clear()
-                    binding.tvLoginStatus.text = "Login berhasil: $emailAkun"
+                    binding.tvLoginStatus.text = getString(R.string.login_success, emailAkun)
                     bukaMainActivity(emailAkun)
                 } else {
-                    val pesanError = result.error.ifBlank { "Username/NIK/Email atau Password salah." }
+                    val pesanError = result.error.ifBlank { getString(R.string.login_default_error) }
                     binding.tilLoginPassword.error = pesanError
-                    binding.tvLoginStatus.text = "Login gagal: $pesanError"
+                    binding.tvLoginStatus.text = getString(R.string.login_failed_prefix, pesanError)
                 }
             }
         }
 
         binding.btnLoginGoogle.setOnClickListener {
             setLoading(true)
-            binding.tvLoginStatus.text = "Memilih akun Google di perangkat..."
+            binding.tvLoginStatus.text = getString(R.string.login_google_picking)
 
             lifecycleScope.launch {
                 when (val googleRes = GoogleAuthHelper.signIn(this@LoginActivity)) {
@@ -132,7 +134,7 @@ class LoginActivity : BaseActivity() {
                         binding.tvLoginStatus.text = googleRes.message
                     }
                     is GoogleAuthHelper.Result.Success -> {
-                        binding.tvLoginStatus.text = "Memverifikasi akun Google ke server..."
+                        binding.tvLoginStatus.text = getString(R.string.login_google_verifying)
                         val point: GeoPoint? = withContext(Dispatchers.IO) {
                             LocationHelper.getLastKnownPoint(applicationContext)
                         }
@@ -148,11 +150,11 @@ class LoginActivity : BaseActivity() {
                         setLoading(false)
                         if (apiRes.ok && apiRes.user != null) {
                             val emailAkun = apiRes.user.email.ifBlank { googleRes.email }
-                            binding.tvLoginStatus.text = "Masuk dengan Google: $emailAkun"
+                            binding.tvLoginStatus.text = getString(R.string.login_google_success, emailAkun)
                             bukaMainActivity(emailAkun)
                         } else {
-                            val pesanError = apiRes.error.ifBlank { "Login Google gagal." }
-                            binding.tvLoginStatus.text = "Login Google gagal: $pesanError"
+                            val pesanError = apiRes.error.ifBlank { getString(R.string.login_google_default_error) }
+                            binding.tvLoginStatus.text = getString(R.string.login_google_failed_prefix, pesanError)
                         }
                     }
                 }
@@ -197,7 +199,7 @@ class LoginActivity : BaseActivity() {
         if (!::binding.isInitialized) return
         intent.getStringExtra("EMAIL_AKUN")?.takeIf { it.isNotBlank() }?.let { emailBaru ->
             binding.etLoginIdentitas.setText(emailBaru)
-            binding.tvLoginStatus.text = "Akun terdaftar: $emailBaru. Silakan masuk."
+            binding.tvLoginStatus.text = getString(R.string.login_account_registered, emailBaru)
         }
     }
 
