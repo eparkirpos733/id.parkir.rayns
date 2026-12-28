@@ -11,6 +11,8 @@ import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
+import android.view.ViewGroup
+import android.view.WindowManager
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
@@ -185,11 +187,14 @@ class ProfilOperatorActivity : BaseActivity() {
         fotoUrlAktif = intent.getStringExtra("FOTO_PROFIL_URL").orEmpty().trim()
             .ifBlank { sesiUser?.fotoProfilUrl.orEmpty().trim() }
             .ifBlank { if (uidAktif.isNotBlank()) prefs.getString("foto_profil_url_$uidAktif", "").orEmpty().trim() else "" }
-        fotoFileIdAktif = if (uidAktif.isNotBlank()) {
-            prefs.getString("foto_profil_file_id_$uidAktif", "").orEmpty().trim()
-        } else {
-            ""
-        }
+        fotoFileIdAktif = sesiUser?.fotoProfilFileId.orEmpty().trim()
+            .ifBlank {
+                if (uidAktif.isNotBlank()) {
+                    prefs.getString("foto_profil_file_id_$uidAktif", "").orEmpty().trim()
+                } else {
+                    ""
+                }
+            }
 
         fotoPathAktif = when {
             fotoIntent.isNotBlank() && File(fotoIntent).exists() -> fotoIntent
@@ -270,7 +275,8 @@ class ProfilOperatorActivity : BaseActivity() {
         telepon: String,
         username: String,
         nik: String,
-        fotoUrl: String
+        fotoUrl: String,
+        fotoFileId: String
     ) {
         val token = sessionStore.getToken()
         if (token.isBlank()) return
@@ -284,7 +290,11 @@ class ProfilOperatorActivity : BaseActivity() {
             phone = telepon,
             nik = nik,
             role = current?.role.orEmpty().ifBlank { "operator" },
-            fotoProfilUrl = fotoUrl
+            fotoProfilUrl = fotoUrl,
+            fotoProfilFileId = fotoFileId,
+            lastLat = current?.lastLat,
+            lastLng = current?.lastLng,
+            lastAccuracyM = current?.lastAccuracyM
         )
         sessionStore.saveSession(token, sessionStore.getExpiresAt(), updatedUser)
     }
@@ -321,7 +331,15 @@ class ProfilOperatorActivity : BaseActivity() {
             .setView(view)
             .create()
 
-        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.show()
+        dialog.window?.apply {
+            setBackgroundDrawableResource(android.R.color.transparent)
+            val marginPx = (24 * resources.displayMetrics.density).toInt()
+            val widthPx = (resources.displayMetrics.widthPixels - (marginPx * 2)).coerceAtLeast(240)
+            setLayout(widthPx, ViewGroup.LayoutParams.WRAP_CONTENT)
+            addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            setDimAmount(0.55f)
+        }
 
         view.findViewById<View>(R.id.btnOpsiKamera).setOnClickListener {
             dialog.dismiss()
@@ -331,8 +349,6 @@ class ProfilOperatorActivity : BaseActivity() {
             dialog.dismiss()
             pilihGambarLauncher.launch("image/*")
         }
-
-        dialog.show()
     }
 
     private fun cekIzinDanBukaKamera() {
@@ -530,9 +546,14 @@ class ProfilOperatorActivity : BaseActivity() {
 
             binding.tvProfilEmailInfo.text = emailAkun
 
-            if (!fotoDihapusEksplisit && user.fotoProfilUrl.isNotBlank() && fotoUrlAktif.isBlank()) {
-                fotoUrlAktif = user.fotoProfilUrl.trim()
-                if (fotoPathAktif.isBlank()) muatFotoProfilDariUrl(fotoUrlAktif)
+            if (!fotoDihapusEksplisit) {
+                if (user.fotoProfilFileId.isNotBlank() && fotoFileIdAktif.isBlank()) {
+                    fotoFileIdAktif = user.fotoProfilFileId.trim()
+                }
+                if (user.fotoProfilUrl.isNotBlank() && fotoUrlAktif.isBlank()) {
+                    fotoUrlAktif = user.fotoProfilUrl.trim()
+                    if (fotoPathAktif.isBlank()) muatFotoProfilDariUrl(fotoUrlAktif)
+                }
             }
             binding.tvStatusProfil.text = "Status: Data profil siap diedit"
         }
@@ -616,7 +637,8 @@ class ProfilOperatorActivity : BaseActivity() {
                     telepon = teleponBaru,
                     username = usernameBaru,
                     nik = nikBaru,
-                    fotoUrl = fotoUrlAktif
+                    fotoUrl = fotoUrlAktif,
+                    fotoFileId = fotoFileIdAktif
                 )
                 if (uidAktif.isNotBlank()) {
                     simpanPrefsProfil(
