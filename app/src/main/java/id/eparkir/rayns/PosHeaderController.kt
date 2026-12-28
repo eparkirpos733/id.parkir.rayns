@@ -31,6 +31,7 @@ class PosHeaderController(
         isBackNavigation: Boolean = false,
         onNavClick: () -> Unit
     ) {
+        val ctx = rootView.context
         tvTitle?.text = title
         tvSubtitle?.text = subtitle
 
@@ -38,10 +39,10 @@ class PosHeaderController(
 
         if (isBackNavigation) {
             btnNav?.setImageResource(android.R.drawable.ic_menu_revert)
-            btnNav?.contentDescription = "Kembali"
+            btnNav?.contentDescription = ctx.getString(R.string.header_nav_back)
         } else {
             btnNav?.setImageResource(android.R.drawable.ic_menu_sort_by_size)
-            btnNav?.contentDescription = "Buka Menu"
+            btnNav?.contentDescription = ctx.getString(R.string.header_nav_open_menu)
         }
 
         btnNav?.setOnClickListener { onNavClick() }
