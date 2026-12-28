@@ -21,7 +21,7 @@
             android:layout_height="wrap_content"
             android:paddingHorizontal="10dp"
             android:paddingVertical="4dp"
-            android:text="E-PARKIR POS"
+            android:text="@string/nav_header_badge"
             android:textColor="#7DD3FC"
             android:textSize="11sp"
             android:textStyle="bold" />
@@ -47,7 +47,7 @@
                 android:id="@+id/iv_drawer_avatar"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:contentDescription="Foto Profil Operator"
+                android:contentDescription="@string/nav_header_avatar_desc"
                 android:scaleType="centerCrop"
                 android:src="@android:drawable/ic_menu_camera"
                 app:tint="#F8FAFC" />
@@ -70,7 +70,7 @@
                 android:shadowDx="0"
                 android:shadowDy="1"
                 android:shadowRadius="4"
-                android:text="Operator Pos"
+                android:text="@string/drawer_default_operator_name"
                 android:textColor="#F8FAFC"
                 android:textSize="16sp"
                 android:textStyle="bold" />
@@ -86,7 +86,7 @@
                 android:shadowDx="0"
                 android:shadowDy="1"
                 android:shadowRadius="4"
-                android:text="operator@eparkir.id"
+                android:text="@string/drawer_default_operator_email"
                 android:textColor="#CBD5E1"
                 android:textSize="12sp" />
         </LinearLayout>
