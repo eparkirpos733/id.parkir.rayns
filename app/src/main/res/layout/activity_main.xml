@@ -85,7 +85,7 @@
                                     android:layout_width="26dp"
                                     android:layout_height="26dp"
                                     android:layout_gravity="center"
-                                    android:contentDescription="Operator"
+                                    android:contentDescription="@string/main_operator_icon_desc"
                                     android:src="@android:drawable/ic_menu_myplaces"
                                     app:tint="#F8FAFC" />
                             </FrameLayout>
@@ -102,7 +102,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:letterSpacing="0.06"
-                                    android:text="OPERATOR BERTUGAS"
+                                    android:text="@string/main_operator_label"
                                     android:textColor="#93C5FD"
                                     android:textSize="11sp"
                                     android:textStyle="bold" />
@@ -114,7 +114,7 @@
                                     android:layout_marginTop="4dp"
                                     android:ellipsize="end"
                                     android:maxLines="1"
-                                    android:text="Operator: -"
+                                    android:text="@string/main_operator_empty"
                                     android:textColor="#FFFFFF"
                                     android:textSize="14sp"
                                     android:textStyle="bold" />
@@ -129,7 +129,7 @@
                                 android:drawablePadding="6dp"
                                 android:paddingHorizontal="12dp"
                                 android:paddingVertical="6dp"
-                                android:text="SHIFT AKTIF"
+                                android:text="@string/main_badge_shift_active"
                                 android:textColor="#FFFFFF"
                                 android:textSize="10sp"
                                 android:textStyle="bold" />
@@ -155,7 +155,7 @@
                         android:minHeight="54dp"
                         android:paddingHorizontal="8dp"
                         android:paddingVertical="8dp"
-                        android:text="Semua"
+                        android:text="@string/main_filter_all"
                         android:textColor="#FFFFFF"
                         android:textSize="13sp"
                         android:textStyle="bold"
@@ -179,7 +179,7 @@
                         android:minHeight="54dp"
                         android:paddingHorizontal="6dp"
                         android:paddingVertical="8dp"
-                        android:text="Masuk"
+                        android:text="@string/main_filter_in"
                         android:textColor="#E2E8F0"
                         android:textSize="12sp"
                         app:backgroundTint="#80071A38"
@@ -203,7 +203,7 @@
                         android:minHeight="54dp"
                         android:paddingHorizontal="8dp"
                         android:paddingVertical="8dp"
-                        android:text="Keluar"
+                        android:text="@string/main_filter_out"
                         android:textColor="#E2E8F0"
                         android:textSize="13sp"
                         app:backgroundTint="#80071A38"
@@ -224,7 +224,7 @@
                     android:drawableStart="@drawable/bg_status_dot_cyan"
                     android:drawablePadding="10dp"
                     android:gravity="center_vertical"
-                    android:text="Status: Memuat..."
+                    android:text="@string/main_status_loading"
                     android:textColor="#E2E8F0"
                     android:textSize="13sp" />
             </LinearLayout>
