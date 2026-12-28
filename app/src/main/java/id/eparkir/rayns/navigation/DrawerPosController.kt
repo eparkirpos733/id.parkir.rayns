@@ -105,13 +105,12 @@ class DrawerPosController(
 
     fun setActiveMenu(activeKey: String) {
         val activeTint = ColorStateList.valueOf(Color.parseColor("#FFFFFF"))
-        val idleTint = ColorStateList.valueOf(Color.parseColor("#7DD3FC"))
+        val idleTint = ColorStateList.valueOf(Color.parseColor("#94A3B8"))
         val destructiveTint = ColorStateList.valueOf(Color.parseColor("#FCA5A5"))
 
         DrawerMenuRegistry.items.forEach { item ->
             val tv = drawerRoot.findViewById<TextView>(item.viewId) ?: return@forEach
             val isActive = item.key == activeKey
-            tv.isSelected = isActive
             if (isActive) {
                 tv.setBackgroundResource(R.drawable.bg_drawer_item_active)
                 tv.setTextColor(Color.parseColor("#FFFFFF"))
@@ -121,7 +120,7 @@ class DrawerPosController(
                 tv.setBackgroundResource(R.drawable.bg_drawer_item_selector)
                 tv.setTextColor(
                     if (item.isDestructive) Color.parseColor("#FCA5A5")
-                    else Color.parseColor("#F1F5F9")
+                    else Color.parseColor("#E2E8F0")
                 )
                 tv.setTypeface(Typeface.create(tv.typeface, Typeface.NORMAL), Typeface.NORMAL)
                 TextViewCompat.setCompoundDrawableTintList(
