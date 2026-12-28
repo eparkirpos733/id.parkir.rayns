@@ -2,10 +2,13 @@ package id.eparkir.rayns.ui.profile
 
 import android.Manifest
 import android.app.Activity
+import android.app.Dialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
@@ -13,8 +16,10 @@ import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.Window
+import android.view.WindowManager
+import android.widget.FrameLayout
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
@@ -337,35 +342,57 @@ class ProfilOperatorActivity : BaseActivity() {
 
     private fun tampilkanDialogPilihFoto() {
         EparkirToast.dismiss(this)
-        val view = layoutInflater.inflate(R.layout.dialog_pilih_foto_profil, null)
+        val density = resources.displayMetrics.density
+        val marginPx = (24f * density).toInt()
 
-        val dialog = AlertDialog.Builder(this)
-            .setView(view)
-            .setCancelable(true)
-            .create()
-
-        dialog.show()
-        dialog.window?.let { window ->
-            window.setBackgroundDrawableResource(R.drawable.bg_dialog_eparkir_wave)
-            val marginPx = (24 * resources.displayMetrics.density).toInt()
-            val widthPx = (resources.displayMetrics.widthPixels - (marginPx * 2)).coerceAtLeast(240)
-            window.setLayout(widthPx, ViewGroup.LayoutParams.WRAP_CONTENT)
-            window.setGravity(Gravity.CENTER)
-            window.attributes = window.attributes?.apply {
-                width = widthPx
-                height = ViewGroup.LayoutParams.WRAP_CONTENT
-                gravity = Gravity.CENTER
-            }
+        val overlayRoot = FrameLayout(this).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            setBackgroundColor(Color.parseColor("#8C000000"))
         }
 
-        view.findViewById<View>(R.id.btnOpsiKamera)?.setOnClickListener {
+        val cardView = layoutInflater.inflate(R.layout.dialog_pilih_foto_profil, overlayRoot, false).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER
+            ).apply {
+                leftMargin = marginPx
+                rightMargin = marginPx
+            }
+            setBackgroundResource(R.drawable.bg_dialog_eparkir_wave)
+            isClickable = true
+        }
+
+        overlayRoot.addView(cardView)
+
+        val dialog = Dialog(this, android.R.style.Theme_Translucent_NoTitleBar).apply {
+            requestWindowFeature(Window.FEATURE_NO_TITLE)
+            setContentView(overlayRoot)
+            setCancelable(true)
+            setCanceledOnTouchOutside(true)
+        }
+
+        overlayRoot.setOnClickListener { dialog.dismiss() }
+
+        dialog.window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        }
+
+        cardView.findViewById<View>(R.id.btnOpsiKamera)?.setOnClickListener {
             dialog.dismiss()
             cekIzinDanBukaKamera()
         }
-        view.findViewById<View>(R.id.btnOpsiGaleri)?.setOnClickListener {
+        cardView.findViewById<View>(R.id.btnOpsiGaleri)?.setOnClickListener {
             dialog.dismiss()
             pilihGambarLauncher.launch("image/*")
         }
+
+        dialog.show()
     }
 
     private fun cekIzinDanBukaKamera() {
