@@ -115,7 +115,11 @@ class MasterTarifActivity : BaseActivity() {
     }
 
     private fun bindViews() {
-        headerRoot = findViewById(R.id.headerPosRoot)
+        val headerView = findViewById<View?>(R.id.headerPosRoot)
+            ?: findViewById<View?>(R.id.headerPosInclude)
+            ?: error("Header view not found: check headerPosRoot in header_pos_bar.xml")
+        headerRoot = headerView
+
         tvHeaderBadge = headerRoot.findViewById(R.id.tvHeaderBadge)
         headerController = PosHeaderController(headerRoot).apply {
             bind(
