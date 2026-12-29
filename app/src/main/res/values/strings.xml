@@ -196,4 +196,46 @@
     <string name="reset_sent_default">Tautan reset password dikirim ke %1$s</string>
     <string name="reset_default_error">Gagal mengirim tautan reset.</string>
     <string name="reset_failed_prefix">Gagal mengirim: %1$s</string>
+
+    <string name="tariff_title">Master Tarif &amp; Aturan Parkir</string>
+    <string name="tariff_sync">SYNC</string>
+    <string name="tariff_sync_global">Sync Global</string>
+    <string name="tariff_version_fmt">Versi: #%1$d</string>
+    <string name="tariff_updated_fmt">Terakhir diubah: %1$s • %2$s</string>
+    <string name="tariff_updated_empty">Belum ada riwayat perubahan</string>
+
+    <string name="tariff_vehicle_motor">MOTOR</string>
+    <string name="tariff_vehicle_mobil">MOBIL</string>
+    <string name="tariff_vehicle_truk_bus">TRUK/BUS</string>
+
+    <string name="tariff_card_mode_title">1. MODE &amp; STATUS ATURAN</string>
+    <string name="tariff_status_active">Aktif</string>
+    <string name="tariff_mode_progressive">Progresif</string>
+    <string name="tariff_mode_flat">Flat</string>
+    <string name="tariff_gate_all">Semua Gate (Global)</string>
+
+    <string name="tariff_card_scheme_title">2. SKEMA BIAYA &amp; WAKTU</string>
+    <string name="tariff_grace_min">Grace Period (mnt)</string>
+    <string name="tariff_rounding">Pembulatan</string>
+    <string name="tariff_first_block_min">Blok Awal (mnt)</string>
+    <string name="tariff_first_block_fee">Tarif Awal</string>
+    <string name="tariff_next_block_min">Blok Lanjut (mnt)</string>
+    <string name="tariff_next_block_fee">Tarif/Blok</string>
+    <string name="tariff_daily_cap">Cap Harian (Rp)</string>
+    <string name="tariff_lost_ticket_fee">Denda Tiket Hilang</string>
+    <string name="tariff_overnight">Lintas Hari</string>
+
+    <string name="tariff_card_sim_title">3. SIMULATOR UJI TARIF (CEK SEBELUM SIMPAN)</string>
+    <string name="tariff_entry_time">Jam Masuk</string>
+    <string name="tariff_exit_time">Jam Keluar</string>
+    <string name="tariff_lost_ticket">Tiket Hilang</string>
+    <string name="tariff_calc_sim">Hitung Simulasi</string>
+    <string name="tariff_sim_duration_fmt">Durasi : %1$s (%2$d Blok)</string>
+    <string name="tariff_sim_total_fmt">Estimasi : Rp %1$s</string>
+    <string name="tariff_sim_invalid_time">Jam keluar harus lebih besar atau sama dengan jam masuk</string>
+
+    <string name="tariff_save_global">Simpan &amp; Terapkan Global</string>
+    <string name="tariff_status_synced">Status: Tersinkron dengan server global</string>
+    <string name="tariff_status_offline">Status: Tersimpan di cache lokal (menunggu koneksi)</string>
+    <string name="tariff_status_conflict">Status: Konflik versi — data terbaru telah dimuat</string>
 </resources>
