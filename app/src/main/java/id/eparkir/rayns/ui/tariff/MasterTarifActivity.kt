@@ -14,9 +14,9 @@ import android.widget.RadioGroup
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.button.MaterialButtonToggleGroup
+import id.eparkir.rayns.BaseActivity
 import id.eparkir.rayns.R
 import id.eparkir.rayns.data.auth.AuthSessionStore
 import id.eparkir.rayns.data.tariff.PricingMode
@@ -34,7 +34,9 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-class MasterTarifActivity : AppCompatActivity() {
+class MasterTarifActivity : BaseActivity() {
+
+    override fun applySystemBarInsetsToContent(): Boolean = false
 
     private lateinit var cacheStore: TariffCacheStore
     private lateinit var apiClient: TariffApiClient
@@ -165,17 +167,21 @@ class MasterTarifActivity : AppCompatActivity() {
             }
         }
 
-        btnEntryTime.setOnClickListener { pickDateTime(entryMillis) { picked ->
-            entryMillis = picked
-            updateSimTimeButtons()
-            runSimulation()
-        } }
+        btnEntryTime.setOnClickListener {
+            pickDateTime(entryMillis) { picked ->
+                entryMillis = picked
+                updateSimTimeButtons()
+                runSimulation()
+            }
+        }
 
-        btnExitTime.setOnClickListener { pickDateTime(exitMillis) { picked ->
-            exitMillis = picked
-            updateSimTimeButtons()
-            runSimulation()
-        } }
+        btnExitTime.setOnClickListener {
+            pickDateTime(exitMillis) { picked ->
+                exitMillis = picked
+                updateSimTimeButtons()
+                runSimulation()
+            }
+        }
 
         cbLostTicket.setOnCheckedChangeListener { _, _ -> runSimulation() }
         btnRunSim.setOnClickListener { runSimulation() }
