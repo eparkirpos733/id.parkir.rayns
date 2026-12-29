@@ -127,6 +127,40 @@
     <string name="profile_error_required">Wajib diisi</string>
     <string name="profile_error_nik_min">NIK minimal 6 digit</string>
 
+        <!-- Printer Thermal V2 (activity_printer_config.xml & PrinterConfigActivity) -->
+    <string name="printer_header_title">Printer Thermal V2</string>
+    <string name="printer_header_subtitle">Konfigurasi koneksi &amp; uji cetak</string>
+    <string name="printer_badge_ready">READY</string>
+    <string name="printer_badge_print">PRINT</string>
+    <string name="printer_badge_scan">SCAN</string>
+    <string name="printer_badge_usb_perm">USB_PERM</string>
+    <string name="printer_badge_error">ERROR</string>
+    <string name="printer_badge_offline">OFFLINE</string>
+
+    <string name="printer_hint_pos_label">POS / Gate</string>
+    <string name="printer_hint_lan_port">9100</string>
+    <string name="printer_hint_target_address">MAC / IP / USB</string>
+
+    <string name="printer_paper_58mm">58mm</string>
+    <string name="printer_paper_80mm">80mm</string>
+    <string name="printer_auto_cut">Auto Cut</string>
+
+    <string name="printer_btn_sync">Sync</string>
+    <string name="printer_btn_scan">Scan</string>
+    <string name="printer_btn_test_print">Test Print</string>
+    <string name="printer_preview_title">PRATINJAU STRUK</string>
+
+    <string name="printer_default_operator">Operator</string>
+    <string name="printer_mode_lan">LAN</string>
+    <string name="printer_mode_bt">BT</string>
+    <string name="printer_mode_usb">USB</string>
+    <string name="printer_test_compact">RINGKAS</string>
+    <string name="printer_test_full">LENGKAP</string>
+    <string name="printer_sync_ok">OK</string>
+    <string name="printer_device_item_format">%1$s (%2$s)</string>
+    <string name="printer_status_detail_format">%1$s (%2$s)</string>
+
+
     <!-- Register -->
     <string name="register_title">Daftar Akun Operator</string>
     <string name="register_subtitle">Lengkapi identitas operator atau daftar cepat dengan Google</string>
