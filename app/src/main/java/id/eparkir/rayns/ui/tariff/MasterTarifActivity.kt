@@ -8,15 +8,18 @@ import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
-import android.widget.ImageButton
 import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.button.MaterialButtonToggleGroup
 import id.eparkir.rayns.BaseActivity
+import id.eparkir.rayns.PosHeaderController
 import id.eparkir.rayns.R
 import id.eparkir.rayns.data.auth.AuthSessionStore
 import id.eparkir.rayns.data.tariff.PricingMode
@@ -40,6 +43,7 @@ class MasterTarifActivity : BaseActivity() {
 
     private lateinit var cacheStore: TariffCacheStore
     private lateinit var apiClient: TariffApiClient
+    private lateinit var headerController: PosHeaderController
 
     private val rulesMap = mutableMapOf<TariffVehicleType, TariffRule>()
     private var currentVehicle = TariffVehicleType.MOTOR
@@ -59,6 +63,8 @@ class MasterTarifActivity : BaseActivity() {
     }
 
     // Views
+    private lateinit var headerRoot: View
+    private lateinit var tvHeaderBadge: TextView
     private lateinit var tvUpdatedInfo: TextView
     private lateinit var tvVersionBadge: TextView
     private lateinit var toggleVehicle: MaterialButtonToggleGroup
@@ -94,6 +100,7 @@ class MasterTarifActivity : BaseActivity() {
         apiClient = TariffApiClient(sessionStore = sessionStore)
 
         bindViews()
+        applyInsets()
         setupSpinners()
         setupListeners()
 
@@ -108,8 +115,18 @@ class MasterTarifActivity : BaseActivity() {
     }
 
     private fun bindViews() {
-        findViewById<ImageButton>(R.id.btnBack).setOnClickListener { finish() }
-        val btnHeaderSync = findViewById<Button>(R.id.btnHeaderSync)
+        headerRoot = findViewById(R.id.headerPosRoot)
+        tvHeaderBadge = headerRoot.findViewById(R.id.tvHeaderBadge)
+        headerController = PosHeaderController(headerRoot).apply {
+            bind(
+                title = getString(R.string.tariff_title),
+                subtitle = getString(R.string.tariff_gate_all),
+                badgeText = getString(R.string.tariff_sync),
+                isBackNavigation = true,
+                onNavClick = { finish() }
+            )
+        }
+
         val btnSyncGlobal = findViewById<Button>(R.id.btnSyncGlobal)
 
         tvUpdatedInfo = findViewById(R.id.tvUpdatedInfo)
@@ -138,8 +155,28 @@ class MasterTarifActivity : BaseActivity() {
         btnSaveGlobal = findViewById(R.id.btnSaveGlobal)
         tvSyncStatus = findViewById(R.id.tvSyncStatus)
 
-        btnHeaderSync.setOnClickListener { syncFromServer(showToastOnFail = true) }
+        tvHeaderBadge.setOnClickListener { syncFromServer(showToastOnFail = true) }
         btnSyncGlobal.setOnClickListener { syncFromServer(showToastOnFail = true) }
+    }
+
+    private fun applyInsets() {
+        val scrollView = findViewById<View>(R.id.scrollTariff)
+        val baseHeaderTop = headerRoot.paddingTop
+        val baseScrollBottom = scrollView.paddingBottom
+
+        ViewCompat.setOnApplyWindowInsetsListener(headerRoot) { v, insets ->
+            val statusTop = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+            v.updatePadding(top = baseHeaderTop + statusTop)
+            insets
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(scrollView) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            v.updatePadding(bottom = baseScrollBottom + maxOf(bars.bottom, ime.bottom))
+            insets
+        }
+        ViewCompat.requestApplyInsets(headerRoot)
+        ViewCompat.requestApplyInsets(scrollView)
     }
 
     private fun setupSpinners() {
@@ -252,8 +289,8 @@ class MasterTarifActivity : BaseActivity() {
     }
 
     private fun updateSimTimeButtons() {
-        btnEntryTime.text = "${getString(R.string.tariff_entry_time)}: ${dateTimeFmt.format(Date(entryMillis))}"
-        btnExitTime.text = "${getString(R.string.tariff_exit_time)}: ${dateTimeFmt.format(Date(exitMillis))}"
+        btnEntryTime.text = "${getString(R.string.tariff_entry_time)}\n${dateTimeFmt.format(Date(entryMillis))}"
+        btnExitTime.text = "${getString(R.string.tariff_exit_time)}\n${dateTimeFmt.format(Date(exitMillis))}"
     }
 
     private fun pickDateTime(initialMillis: Long, onPicked: (Long) -> Unit) {
@@ -382,7 +419,7 @@ class MasterTarifActivity : BaseActivity() {
         btnSaveGlobal.isEnabled = !busy
         btnSaveGlobal.alpha = if (busy) 0.65f else 1.0f
         findViewById<View>(R.id.btnSyncGlobal).isEnabled = !busy
-        findViewById<View>(R.id.btnHeaderSync).isEnabled = !busy
+        tvHeaderBadge.isEnabled = !busy
     }
 
     private fun setStatus(text: String, isError: Boolean) {
