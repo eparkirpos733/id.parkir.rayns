@@ -5,62 +5,39 @@
     android:layout_height="match_parent"
     android:background="#060E24">
 
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="centerCrop"
+        android:src="@drawable/bg_dashboard_eparkir" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_dashboard_scrim" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <!-- Header POS Bar -->
-        <LinearLayout
-            android:id="@+id/headerBar"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:background="#0B1936"
-            android:gravity="center_vertical"
-            android:paddingHorizontal="12dp">
-
-            <ImageButton
-                android:id="@+id/btnBack"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/tariff_title"
-                android:src="@android:drawable/ic_media_previous"
-                app:tint="#E2E8F0" />
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="@string/tariff_title"
-                android:textColor="#F8FAFC"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnHeaderSync"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="wrap_content"
-                android:layout_height="38dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:text="@string/tariff_sync"
-                android:textColor="#38BDF8"
-                android:textSize="12sp"
-                app:cornerRadius="10dp"
-                app:strokeColor="#38BDF8" />
-        </LinearLayout>
+        <!-- Header POS Bar transparan (sama dengan layar lain) -->
+        <include
+            android:id="@+id/headerPosInclude"
+            layout="@layout/header_pos_bar" />
 
         <androidx.core.widget.NestedScrollView
             android:id="@+id/scrollTariff"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
+            android:clipToPadding="false"
             android:fillViewport="true"
-            android:padding="12dp">
+            android:overScrollMode="never"
+            android:paddingHorizontal="12dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="16dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -72,9 +49,10 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="10dp"
-                    app:cardBackgroundColor="#B3071A38"
+                    app:cardBackgroundColor="#80071B3D"
                     app:cardCornerRadius="14dp"
-                    app:strokeColor="#2B4C7E"
+                    app:cardElevation="0dp"
+                    app:strokeColor="#6638BDF8"
                     app:strokeWidth="1dp">
 
                     <LinearLayout
@@ -108,8 +86,9 @@
                                 android:text="@string/tariff_sync_global"
                                 android:textColor="#38BDF8"
                                 android:textSize="12sp"
+                                app:backgroundTint="#80071B3D"
                                 app:cornerRadius="10dp"
-                                app:strokeColor="#38BDF8" />
+                                app:strokeColor="#6638BDF8" />
 
                             <TextView
                                 android:id="@+id/tvVersionBadge"
@@ -142,7 +121,8 @@
                         android:text="@string/tariff_vehicle_motor"
                         android:textColor="#E2E8F0"
                         android:textSize="12sp"
-                        app:strokeColor="#38BDF8" />
+                        app:backgroundTint="#80071B3D"
+                        app:strokeColor="#6638BDF8" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnTabMobil"
@@ -153,7 +133,8 @@
                         android:text="@string/tariff_vehicle_mobil"
                         android:textColor="#E2E8F0"
                         android:textSize="12sp"
-                        app:strokeColor="#38BDF8" />
+                        app:backgroundTint="#80071B3D"
+                        app:strokeColor="#6638BDF8" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnTabTrukBus"
@@ -164,7 +145,8 @@
                         android:text="@string/tariff_vehicle_truk_bus"
                         android:textColor="#E2E8F0"
                         android:textSize="12sp"
-                        app:strokeColor="#38BDF8" />
+                        app:backgroundTint="#80071B3D"
+                        app:strokeColor="#6638BDF8" />
                 </com.google.android.material.button.MaterialButtonToggleGroup>
 
                 <!-- 1. Mode & Status Aturan -->
@@ -172,9 +154,10 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="10dp"
-                    app:cardBackgroundColor="#B3071A38"
+                    app:cardBackgroundColor="#80071B3D"
                     app:cardCornerRadius="14dp"
-                    app:strokeColor="#2B4C7E"
+                    app:cardElevation="0dp"
+                    app:strokeColor="#6638BDF8"
                     app:strokeWidth="1dp">
 
                     <LinearLayout
@@ -230,7 +213,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="46dp"
                             android:layout_marginTop="6dp"
-                            android:background="#0B2244"
+                            android:background="#800B2244"
                             android:paddingHorizontal="10dp" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
@@ -240,9 +223,10 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="10dp"
-                    app:cardBackgroundColor="#B3071A38"
+                    app:cardBackgroundColor="#80071B3D"
                     app:cardCornerRadius="14dp"
-                    app:strokeColor="#2B4C7E"
+                    app:cardElevation="0dp"
+                    app:strokeColor="#6638BDF8"
                     app:strokeWidth="1dp">
 
                     <LinearLayout
@@ -284,7 +268,7 @@
                                     android:layout_width="match_parent"
                                     android:layout_height="44dp"
                                     android:layout_marginTop="4dp"
-                                    android:background="#0B2244"
+                                    android:background="#800B2244"
                                     android:inputType="number"
                                     android:paddingHorizontal="10dp"
                                     android:textColor="#F8FAFC" />
@@ -309,7 +293,7 @@
                                     android:layout_width="match_parent"
                                     android:layout_height="44dp"
                                     android:layout_marginTop="4dp"
-                                    android:background="#0B2244"
+                                    android:background="#800B2244"
                                     android:paddingHorizontal="8dp" />
                             </LinearLayout>
                         </LinearLayout>
@@ -339,7 +323,7 @@
                                     android:layout_width="match_parent"
                                     android:layout_height="44dp"
                                     android:layout_marginTop="4dp"
-                                    android:background="#0B2244"
+                                    android:background="#800B2244"
                                     android:inputType="number"
                                     android:paddingHorizontal="10dp"
                                     android:textColor="#F8FAFC" />
@@ -364,7 +348,7 @@
                                     android:layout_width="match_parent"
                                     android:layout_height="44dp"
                                     android:layout_marginTop="4dp"
-                                    android:background="#0B2244"
+                                    android:background="#800B2244"
                                     android:inputType="number"
                                     android:paddingHorizontal="10dp"
                                     android:textColor="#F8FAFC" />
@@ -396,7 +380,7 @@
                                     android:layout_width="match_parent"
                                     android:layout_height="44dp"
                                     android:layout_marginTop="4dp"
-                                    android:background="#0B2244"
+                                    android:background="#800B2244"
                                     android:inputType="number"
                                     android:paddingHorizontal="10dp"
                                     android:textColor="#F8FAFC" />
@@ -421,7 +405,7 @@
                                     android:layout_width="match_parent"
                                     android:layout_height="44dp"
                                     android:layout_marginTop="4dp"
-                                    android:background="#0B2244"
+                                    android:background="#800B2244"
                                     android:inputType="number"
                                     android:paddingHorizontal="10dp"
                                     android:textColor="#F8FAFC" />
@@ -453,7 +437,7 @@
                                     android:layout_width="match_parent"
                                     android:layout_height="44dp"
                                     android:layout_marginTop="4dp"
-                                    android:background="#0B2244"
+                                    android:background="#800B2244"
                                     android:inputType="number"
                                     android:paddingHorizontal="10dp"
                                     android:textColor="#F8FAFC" />
@@ -478,7 +462,7 @@
                                     android:layout_width="match_parent"
                                     android:layout_height="44dp"
                                     android:layout_marginTop="4dp"
-                                    android:background="#0B2244"
+                                    android:background="#800B2244"
                                     android:inputType="number"
                                     android:paddingHorizontal="10dp"
                                     android:textColor="#F8FAFC" />
@@ -501,9 +485,10 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="12dp"
-                    app:cardBackgroundColor="#B3071A38"
+                    app:cardBackgroundColor="#80071B3D"
                     app:cardCornerRadius="14dp"
-                    app:strokeColor="#2B4C7E"
+                    app:cardElevation="0dp"
+                    app:strokeColor="#6638BDF8"
                     app:strokeWidth="1dp">
 
                     <LinearLayout
@@ -530,23 +515,33 @@
                                 android:id="@+id/btnEntryTime"
                                 style="@style/Widget.Material3.Button.OutlinedButton"
                                 android:layout_width="0dp"
-                                android:layout_height="44dp"
+                                android:layout_height="wrap_content"
                                 android:layout_marginEnd="6dp"
                                 android:layout_weight="1"
+                                android:gravity="center"
+                                android:lineSpacingExtra="2dp"
+                                android:minHeight="56dp"
+                                android:paddingVertical="8dp"
                                 android:textColor="#E2E8F0"
                                 android:textSize="12sp"
-                                app:strokeColor="#38BDF8" />
+                                app:backgroundTint="#80071B3D"
+                                app:strokeColor="#6638BDF8" />
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnExitTime"
                                 style="@style/Widget.Material3.Button.OutlinedButton"
                                 android:layout_width="0dp"
-                                android:layout_height="44dp"
+                                android:layout_height="wrap_content"
                                 android:layout_marginStart="6dp"
                                 android:layout_weight="1"
+                                android:gravity="center"
+                                android:lineSpacingExtra="2dp"
+                                android:minHeight="56dp"
+                                android:paddingVertical="8dp"
                                 android:textColor="#E2E8F0"
                                 android:textSize="12sp"
-                                app:strokeColor="#38BDF8" />
+                                app:backgroundTint="#80071B3D"
+                                app:strokeColor="#6638BDF8" />
                         </LinearLayout>
 
                         <LinearLayout
@@ -573,14 +568,15 @@
                                 android:text="@string/tariff_calc_sim"
                                 android:textColor="#38BDF8"
                                 android:textSize="12sp"
-                                app:strokeColor="#38BDF8" />
+                                app:backgroundTint="#80071B3D"
+                                app:strokeColor="#6638BDF8" />
                         </LinearLayout>
 
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:background="#0B2244"
+                            android:background="#800B2244"
                             android:orientation="vertical"
                             android:padding="10dp">
 
@@ -620,8 +616,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:layout_marginBottom="16dp"
-                    android:background="#0B2244"
+                    android:background="#800B2244"
                     android:padding="10dp"
                     android:text="@string/tariff_status_synced"
                     android:textColor="#6EE7B7"
