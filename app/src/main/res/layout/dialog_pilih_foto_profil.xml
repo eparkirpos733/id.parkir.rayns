@@ -17,7 +17,7 @@
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Ganti Foto Profil"
+        android:text="@string/profile_photo_sheet_title"
         android:textColor="#F8FAFC"
         android:textSize="17sp"
         android:textStyle="bold" />
@@ -35,7 +35,7 @@
         android:layout_marginTop="8dp"
         android:background="?attr/selectableItemBackground"
         android:paddingVertical="13dp"
-        android:text="Ambil Foto (Kamera)"
+        android:text="@string/profile_photo_camera"
         android:textColor="#E2E8F0"
         android:textSize="15sp" />
 
@@ -45,7 +45,7 @@
         android:layout_height="wrap_content"
         android:background="?attr/selectableItemBackground"
         android:paddingVertical="13dp"
-        android:text="Pilih dari Galeri"
+        android:text="@string/profile_photo_gallery"
         android:textColor="#E2E8F0"
         android:textSize="15sp" />
 </LinearLayout>
