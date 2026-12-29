@@ -145,9 +145,9 @@ class PrinterConfigActivity : BaseActivity() {
         val headerView = findViewById<View?>(R.id.layoutHeaderPrinter) ?: return
         headerController = PosHeaderController(headerView).apply {
             bind(
-                title = "Printer Thermal V2",
-                subtitle = "Konfigurasi koneksi & uji cetak",
-                badgeText = "READY",
+                title = getString(R.string.printer_header_title),
+                subtitle = getString(R.string.printer_header_subtitle),
+                badgeText = getString(R.string.printer_badge_ready),
                 isBackNavigation = true,
                 onNavClick = { finish() }
             )
@@ -241,7 +241,7 @@ class PrinterConfigActivity : BaseActivity() {
             lifecycleScope.launch {
                 val ok = controller.syncDictionaryFromWorker(baseUrl = baseUrl, sessionToken = token)
                 val msg = if (ok) {
-                    controller.labelFor(5, PrintSuccessCode.TEST_PRINT_OK.code, "OK")
+                    controller.labelFor(5, PrintSuccessCode.TEST_PRINT_OK.code, getString(R.string.printer_sync_ok))
                 } else {
                     controller.currentFailureLabel(PrintFailureReason.KONEKSI_GAGAL)
                 }
@@ -290,33 +290,33 @@ class PrinterConfigActivity : BaseActivity() {
 
                 val stateLabel = controller.labelFor(2, state.connectionState.code, state.connectionState.name)
                 val badgeText = when (state.connectionState) {
-                    PrinterConnectionState.SIAP -> "READY"
-                    PrinterConnectionState.MENCETAK -> "PRINT"
-                    PrinterConnectionState.MEMINDAI -> "SCAN"
-                    PrinterConnectionState.MENUNGGU_IZIN_USB -> "USB_PERM"
-                    PrinterConnectionState.ERROR -> "ERROR"
-                    PrinterConnectionState.BELUM_TERHUBUNG -> "OFFLINE"
+                    PrinterConnectionState.SIAP -> getString(R.string.printer_badge_ready)
+                    PrinterConnectionState.MENCETAK -> getString(R.string.printer_badge_print)
+                    PrinterConnectionState.MEMINDAI -> getString(R.string.printer_badge_scan)
+                    PrinterConnectionState.MENUNGGU_IZIN_USB -> getString(R.string.printer_badge_usb_perm)
+                    PrinterConnectionState.ERROR -> getString(R.string.printer_badge_error)
+                    PrinterConnectionState.BELUM_TERHUBUNG -> getString(R.string.printer_badge_offline)
                 }
                 headerController?.bind(
-                    title = "Printer Thermal V2",
-                    subtitle = "Konfigurasi koneksi & uji cetak",
+                    title = getString(R.string.printer_header_title),
+                    subtitle = getString(R.string.printer_header_subtitle),
                     badgeText = badgeText,
                     isBackNavigation = true,
                     onNavClick = { finish() }
                 )
 
                 tvStatusInfo.text = if (state.lastErrorDetail.isNotBlank()) {
-                    "$stateLabel (${state.lastErrorDetail})"
+                    getString(R.string.printer_status_detail_format, stateLabel, state.lastErrorDetail)
                 } else {
                     stateLabel
                 }
 
-                rbModeLan.text = controller.labelFor(1, PrinterConnectionMode.LAN.code, "LAN")
-                rbModeBt.text = controller.labelFor(1, PrinterConnectionMode.BLUETOOTH.code, "BT")
-                rbModeUsb.text = controller.labelFor(1, PrinterConnectionMode.USB.code, "USB")
+                rbModeLan.text = controller.labelFor(1, PrinterConnectionMode.LAN.code, getString(R.string.printer_mode_lan))
+                rbModeBt.text = controller.labelFor(1, PrinterConnectionMode.BLUETOOTH.code, getString(R.string.printer_mode_bt))
+                rbModeUsb.text = controller.labelFor(1, PrinterConnectionMode.USB.code, getString(R.string.printer_mode_usb))
 
-                rbTestCompact.text = controller.labelFor(4, TestPrintMode.RINGKAS.code, "RINGKAS")
-                rbTestFull.text = controller.labelFor(4, TestPrintMode.LENGKAP.code, "LENGKAP")
+                rbTestCompact.text = controller.labelFor(4, TestPrintMode.RINGKAS.code, getString(R.string.printer_test_compact))
+                rbTestFull.text = controller.labelFor(4, TestPrintMode.LENGKAP.code, getString(R.string.printer_test_full))
 
                 when (state.config.mode) {
                     PrinterConnectionMode.LAN -> rbModeLan.isChecked = true
@@ -350,7 +350,11 @@ class PrinterConfigActivity : BaseActivity() {
 
                 devicesCache = state.devices
                 devicesAdapter.clear()
-                devicesAdapter.addAll(state.devices.map { "${it.name} (${it.addressOrPort})" })
+                devicesAdapter.addAll(
+                    state.devices.map {
+                        getString(R.string.printer_device_item_format, it.name, it.addressOrPort)
+                    }
+                )
                 devicesAdapter.notifyDataSetChanged()
 
                 tvPreview.text = state.previewReceiptText
