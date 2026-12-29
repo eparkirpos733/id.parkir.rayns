@@ -76,7 +76,7 @@ class ProfilOperatorActivity : BaseActivity() {
         if (uri != null) {
             simpanGambarKeInternalDanUpload(uri)
         } else {
-            binding.tvStatusProfil.text = "Status: Pemilihan foto dibatalkan"
+            binding.tvStatusProfil.text = getString(R.string.profile_status_gallery_cancelled)
         }
     }
 
@@ -91,7 +91,7 @@ class ProfilOperatorActivity : BaseActivity() {
             simpanGambarKeInternalDanUpload(uri, deleteSourceAfterCopy = fileTmp)
         } else {
             fileTmp?.delete()
-            binding.tvStatusProfil.text = "Status: Pengambilan foto kamera dibatalkan"
+            binding.tvStatusProfil.text = getString(R.string.profile_status_camera_cancelled)
         }
     }
 
@@ -101,7 +101,7 @@ class ProfilOperatorActivity : BaseActivity() {
         if (diberikan) {
             bukaKameraProfil()
         } else {
-            binding.tvStatusProfil.text = "Status: Izin kamera ditolak"
+            binding.tvStatusProfil.text = getString(R.string.profile_status_camera_denied)
         }
     }
 
@@ -127,9 +127,9 @@ class ProfilOperatorActivity : BaseActivity() {
 
         headerController = PosHeaderController(binding.layoutHeaderPos.root).apply {
             bind(
-                title = "Profil Operator",
-                subtitle = "Kelola data & foto akun operator",
-                badgeText = "AKTIF",
+                title = getString(R.string.profile_header_title),
+                subtitle = getString(R.string.profile_header_subtitle),
+                badgeText = getString(R.string.profile_header_badge),
                 isBackNavigation = true,
                 onNavClick = { finish() }
             )
@@ -141,10 +141,11 @@ class ProfilOperatorActivity : BaseActivity() {
         uidAktif = sesiUser?.uid.orEmpty().trim()
         userIdAktif = sesiUser?.id ?: 0L
 
+        val defaultEmail = getString(R.string.profile_default_email)
         emailAkun = intent.getStringExtra("EMAIL_AKUN")
             ?.trim()
             ?.takeIf { it.isNotBlank() }
-            ?: sesiUser?.email.orEmpty().ifBlank { "operator@eparkir.id" }
+            ?: sesiUser?.email.orEmpty().ifBlank { defaultEmail }
 
         val prefs = getSharedPreferences(PREFS_OPERATOR, MODE_PRIVATE)
 
@@ -318,7 +319,7 @@ class ProfilOperatorActivity : BaseActivity() {
             fotoDihapusEksplisit = true
             userSudahMengedit = true
             tampilkanFotoDefault()
-            binding.tvStatusProfil.text = "Status: Foto profil ditandai hapus (klik Simpan untuk memperbarui)"
+            binding.tvStatusProfil.text = getString(R.string.profile_status_photo_marked_deleted)
         }
     }
 
@@ -382,7 +383,7 @@ class ProfilOperatorActivity : BaseActivity() {
         }.getOrNull()
 
         if (uri == null) {
-            binding.tvStatusProfil.text = "Status: Gagal menyiapkan file kamera"
+            binding.tvStatusProfil.text = getString(R.string.profile_status_camera_file_error)
             return
         }
         pendingCameraUri = uri
@@ -398,7 +399,7 @@ class ProfilOperatorActivity : BaseActivity() {
             userSudahMengedit = true
             fotoDihapusEksplisit = false
             perbaruiStatusTombol()
-            binding.tvStatusProfil.text = "Status: Memproses & mengunggah foto profil..."
+            binding.tvStatusProfil.text = getString(R.string.profile_status_uploading)
 
             val prep = withContext(Dispatchers.IO) {
                 runCatching {
@@ -427,7 +428,7 @@ class ProfilOperatorActivity : BaseActivity() {
             if (prep == null) {
                 isUploadingFoto = false
                 perbaruiStatusTombol()
-                binding.tvStatusProfil.text = "Status: Format gambar tidak didukung atau gagal dibaca"
+                binding.tvStatusProfil.text = getString(R.string.profile_status_image_unsupported)
                 return@launch
             }
 
@@ -459,10 +460,10 @@ class ProfilOperatorActivity : BaseActivity() {
                 }
                 fotoUrlAktif = hasil.url.trim()
                 fotoFileIdAktif = fileIdBaru
-                binding.tvStatusProfil.text = "Status: Foto profil terunggah. Klik Simpan Perubahan Profil."
+                binding.tvStatusProfil.text = getString(R.string.profile_status_uploaded_pending_save)
             } else {
                 val errMsg = hasil.error.ifBlank { "error" }
-                binding.tvStatusProfil.text = "Status: Upload gagal ($errMsg). Foto lokal tetap tersimpan."
+                binding.tvStatusProfil.text = getString(R.string.profile_status_upload_failed, errMsg)
             }
         }
     }
@@ -519,7 +520,7 @@ class ProfilOperatorActivity : BaseActivity() {
 
     private fun muatDataOperatorDariD1() {
         if (uidAktif.isBlank() && emailAkun.isBlank()) return
-        binding.tvStatusProfil.text = "Status: Memuat data profil dari D1..."
+        binding.tvStatusProfil.text = getString(R.string.profile_status_loading_d1)
 
         lifecycleScope.launch {
             val res = authClient.getProfile(uid = uidAktif, email = emailAkun)
@@ -527,7 +528,7 @@ class ProfilOperatorActivity : BaseActivity() {
 
             val user = res.user
             if (!res.ok || user == null) {
-                binding.tvStatusProfil.text = "Status: Data profil siap diedit"
+                binding.tvStatusProfil.text = getString(R.string.profile_status_ready)
                 return@launch
             }
 
@@ -564,14 +565,14 @@ class ProfilOperatorActivity : BaseActivity() {
                     if (fotoPathAktif.isBlank()) muatFotoProfilDariUrl(fotoUrlAktif)
                 }
             }
-            binding.tvStatusProfil.text = "Status: Data profil siap diedit"
+            binding.tvStatusProfil.text = getString(R.string.profile_status_ready)
         }
     }
 
     private fun setupTombolSimpan() {
         binding.btnSimpanProfil.setOnClickListener {
             if (isUploadingFoto) {
-                binding.tvStatusProfil.text = "Status: Tunggu upload foto profil selesai dulu"
+                binding.tvStatusProfil.text = getString(R.string.profile_status_wait_upload)
                 return@setOnClickListener
             }
             if (isSavingProfil) return@setOnClickListener
@@ -581,13 +582,18 @@ class ProfilOperatorActivity : BaseActivity() {
             val teleponBaru = binding.etProfilTelepon.text?.toString()?.trim().orEmpty()
             val usernameBaru = binding.etProfilUsername.text?.toString()?.trim()?.lowercase().orEmpty()
 
-            binding.tilProfilNama.error = if (namaBaru.isEmpty()) "Wajib diisi" else null
-            binding.tilProfilNik.error = if (nikBaru.isNotEmpty() && nikBaru.length < 6) "NIK minimal 6 digit" else null
-            binding.tilProfilTelepon.error = if (teleponBaru.isEmpty()) "Wajib diisi" else null
-            binding.tilProfilUsername.error = if (usernameBaru.isEmpty()) "Wajib diisi" else null
+            val requiredMsg = getString(R.string.profile_error_required)
+            binding.tilProfilNama.error = if (namaBaru.isEmpty()) requiredMsg else null
+            binding.tilProfilNik.error = if (nikBaru.isNotEmpty() && nikBaru.length < 6) {
+                getString(R.string.profile_error_nik_min)
+            } else {
+                null
+            }
+            binding.tilProfilTelepon.error = if (teleponBaru.isEmpty()) requiredMsg else null
+            binding.tilProfilUsername.error = if (usernameBaru.isEmpty()) requiredMsg else null
 
             if (namaBaru.isEmpty() || teleponBaru.isEmpty() || usernameBaru.isEmpty() || binding.tilProfilNik.error != null) {
-                binding.tvStatusProfil.text = "Status: Periksa kembali isian profil"
+                binding.tvStatusProfil.text = getString(R.string.profile_status_check_fields)
                 return@setOnClickListener
             }
 
@@ -598,7 +604,7 @@ class ProfilOperatorActivity : BaseActivity() {
 
             isSavingProfil = true
             perbaruiStatusTombol()
-            binding.tvStatusProfil.text = "Status: Menyimpan perubahan profil ke D1..."
+            binding.tvStatusProfil.text = getString(R.string.profile_status_saving_d1)
 
             lifecycleScope.launch {
                 val res = authClient.updateProfile(
@@ -618,7 +624,7 @@ class ProfilOperatorActivity : BaseActivity() {
 
                 if (!res.ok) {
                     val errMsg = res.error.ifBlank { "error" }
-                    binding.tvStatusProfil.text = "Status: Gagal menyimpan ke D1 ($errMsg)"
+                    binding.tvStatusProfil.text = getString(R.string.profile_status_save_failed, errMsg)
                     return@launch
                 }
 
@@ -657,7 +663,7 @@ class ProfilOperatorActivity : BaseActivity() {
                         email = emailAkun
                     )
                 }
-                binding.tvStatusProfil.text = "Status: Profil berhasil diperbarui"
+                binding.tvStatusProfil.text = getString(R.string.profile_status_saved)
 
                 setResult(
                     Activity.RESULT_OK,
