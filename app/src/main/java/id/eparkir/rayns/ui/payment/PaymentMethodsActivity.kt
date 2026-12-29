@@ -4,6 +4,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -17,6 +18,7 @@ import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.chip.Chip
 import id.eparkir.rayns.BaseActivity
+import id.eparkir.rayns.PosHeaderController
 import id.eparkir.rayns.R
 import id.eparkir.rayns.auth.WorkerApiConfig
 import id.eparkir.rayns.data.auth.AuthSessionStore
@@ -29,6 +31,7 @@ import id.eparkir.rayns.data.payment.QrisMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.net.HttpURLConnection
 import java.net.URL
 
 class PaymentMethodsActivity : BaseActivity() {
@@ -111,7 +114,10 @@ class PaymentMethodsActivity : BaseActivity() {
         )
 
         val user = sessionStore.getUser()
-        currentUserId = user?.uid?.trim().orEmpty().ifBlank { user?.id?.takeIf { it > 0L }?.toString().orEmpty() }
+        currentUserId = user?.uid?.trim().orEmpty()
+            .ifBlank { user?.id?.takeIf { it > 0L }?.toString().orEmpty() }
+            .ifBlank { intent.getStringExtra("UID_OPERATOR").orEmpty().trim() }
+
         if (currentUserId.isBlank() || sessionStore.isTokenExpired()) {
             finish()
             return
@@ -175,16 +181,21 @@ class PaymentMethodsActivity : BaseActivity() {
 
     private fun setupHeader() {
         val user = sessionStore.getUser()
-        val accountLabel = user?.email?.ifBlank { user.username }.orEmpty().ifBlank { "USER_$currentUserId" }
+        val accountLabel = user?.email?.ifBlank { user.username }.orEmpty()
+            .ifBlank { intent.getStringExtra("EMAIL_AKUN").orEmpty().trim() }
+            .ifBlank { "USER_$currentUserId" }
         tvOperatorAccount.text = getString(R.string.payment_operator_label, accountLabel)
 
-        val headerRoot = findViewById<View>(R.id.headerPosInclude)
-        headerRoot?.findViewById<View>(R.id.btnBack)?.setOnClickListener { finish() }
-        headerRoot?.findViewById<TextView>(R.id.tvHeaderTitle)?.text = getString(R.string.payment_title)
-        headerRoot?.findViewById<TextView>(R.id.tvHeaderSubtitle)?.text = "USER_$currentUserId"
-        headerRoot?.findViewById<TextView>(R.id.tvHeaderBadge)?.apply {
-            text = getString(R.string.payment_badge_sync)
-            setOnClickListener { if (!isBusy) fetchFromServer(showLoadingStatus = true) }
+        val headerRoot = findViewById<View>(R.id.headerPosInclude) ?: return
+        PosHeaderController(headerRoot).bind(
+            title = getString(R.string.payment_title),
+            subtitle = "USER_$currentUserId",
+            badgeText = getString(R.string.payment_badge_sync),
+            isBackNavigation = true,
+            onNavClick = { finish() }
+        )
+        headerRoot.findViewById<TextView>(R.id.tvHeaderBadge)?.setOnClickListener {
+            if (!isBusy) fetchFromServer(showLoadingStatus = true)
         }
     }
 
@@ -341,7 +352,7 @@ class PaymentMethodsActivity : BaseActivity() {
 
     private fun setViewTreeEnabled(view: View, enabled: Boolean) {
         view.isEnabled = enabled
-        if (view is android.view.ViewGroup) {
+        if (view is ViewGroup) {
             for (i in 0 until view.childCount) {
                 setViewTreeEnabled(view.getChildAt(i), enabled)
             }
@@ -500,7 +511,7 @@ class PaymentMethodsActivity : BaseActivity() {
         lifecycleScope.launch {
             val bitmap = withContext(Dispatchers.IO) {
                 runCatching {
-                    val conn = (URL(url).openConnection() as java.net.HttpURLConnection).apply {
+                    val conn = (URL(url).openConnection() as HttpURLConnection).apply {
                         connectTimeout = 10_000
                         readTimeout = 15_000
                     }
