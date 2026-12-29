@@ -14,6 +14,9 @@ object WorkerApiConfig {
     const val AUTH_RESET_PASSWORD_PATH = "/auth/reset-password"
     const val AUTH_LOGOUT_PATH = "/auth/logout"
 
+    const val TARIFFS_PATH = "/api/tariffs"
+    const val TARIFFS_AUDIT_PATH = "/api/tariffs/audit"
+
     fun resolveBaseUrl(overrideBaseUrl: String? = null): String {
         val candidate = overrideBaseUrl?.trim().orEmpty()
         return if (candidate.startsWith("http://") || candidate.startsWith("https://")) {
