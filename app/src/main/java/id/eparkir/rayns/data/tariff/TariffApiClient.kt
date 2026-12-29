@@ -1,5 +1,8 @@
 package id.eparkir.rayns.data.tariff
 
+import id.eparkir.rayns.auth.WorkerApiAuth
+import id.eparkir.rayns.auth.WorkerApiConfig
+import id.eparkir.rayns.data.auth.AuthSessionStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -28,26 +31,34 @@ sealed class TariffSyncResult {
 }
 
 class TariffApiClient(
-    private val baseUrl: String = DEFAULT_BASE_URL,
-    private val sessionTokenProvider: () -> String
+    private val baseUrl: String = WorkerApiConfig.BASE_URL,
+    private val sessionStore: AuthSessionStore? = null
 ) {
+    private val cleanBaseUrl: String
+        get() = WorkerApiConfig.resolveBaseUrl(baseUrl)
 
     suspend fun fetchTariffs(scopeKey: String = "GLOBAL"): TariffSyncResult =
         withContext(Dispatchers.IO) {
-            val encodedScope = URLEncoder.encode(scopeKey.uppercase(), "UTF-8")
-            val endpoint = "${baseUrl.trimEnd('/')}/api/tariffs?scope_key=$encodedScope"
+            val encodedScope = URLEncoder.encode(scopeKey.trim().uppercase().ifBlank { "GLOBAL" }, "UTF-8")
+            val endpoint = "${WorkerApiConfig.endpoint("/api/tariffs", cleanBaseUrl)}?scope_key=$encodedScope"
             requestJson(method = "GET", endpoint = endpoint, payload = null)
         }
 
     suspend fun saveTariff(rule: TariffRule): TariffSyncResult =
         withContext(Dispatchers.IO) {
-            val endpoint = "${baseUrl.trimEnd('/')}/api/tariffs"
+            val endpoint = WorkerApiConfig.endpoint("/api/tariffs", cleanBaseUrl)
             requestJson(
                 method = "POST",
                 endpoint = endpoint,
                 payload = rule.toJson(includeExpectedVersion = true).toString()
             )
         }
+
+    private fun activeSessionToken(): String {
+        val store = sessionStore ?: return ""
+        if (store.isTokenExpired()) return ""
+        return store.getToken().trim()
+    }
 
     private fun requestJson(
         method: String,
@@ -60,18 +71,18 @@ class TariffApiClient(
                 requestMethod = method
                 connectTimeout = TIMEOUT_MS
                 readTimeout = TIMEOUT_MS
-                setRequestProperty("Accept", "application/json")
-                setRequestProperty("X-Source", "eparkir-android")
 
-                val token = sessionTokenProvider().trim()
-                if (token.isNotEmpty()) {
-                    setRequestProperty("X-Session-Token", token)
-                    setRequestProperty("Authorization", "Bearer $token")
-                }
+                val token = activeSessionToken()
+                WorkerApiAuth.applyHeaders(
+                    conn = this,
+                    includeJsonContentType = payload != null,
+                    source = "eparkir-android-tariff",
+                    bearerToken = token.ifBlank { null },
+                    sessionToken = token.ifBlank { null }
+                )
 
                 if (payload != null) {
                     doOutput = true
-                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
                     OutputStreamWriter(outputStream, Charsets.UTF_8).use { writer ->
                         writer.write(payload)
                         writer.flush()
@@ -143,7 +154,6 @@ class TariffApiClient(
     }
 
     companion object {
-        const val DEFAULT_BASE_URL = "https://db.eparkir.my.id"
         private const val TIMEOUT_MS = 15_000
     }
 }
