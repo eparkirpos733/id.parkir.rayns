@@ -3,6 +3,7 @@ package id.eparkir.rayns.navigation
 import android.content.Context
 import android.content.Intent
 import id.eparkir.rayns.auth.WorkerApiConfig
+import id.eparkir.rayns.ui.payment.PaymentMethodsActivity
 import id.eparkir.rayns.ui.printer.PrinterConfigActivity
 import id.eparkir.rayns.ui.profile.ProfilOperatorActivity
 import id.eparkir.rayns.ui.tariff.MasterTarifActivity
@@ -24,6 +25,11 @@ object PosRouteRegistry {
         operator: OperatorContext
     ): Intent? = when (menuKey) {
         "nav_master_tarif" -> Intent(context, MasterTarifActivity::class.java).apply {
+            putExtra("UID_OPERATOR", operator.uid)
+            putExtra("EMAIL_AKUN", operator.email)
+            putExtra("NAMA_OPERATOR", operator.fullName)
+        }
+        "nav_pengaturan_pembayaran" -> Intent(context, PaymentMethodsActivity::class.java).apply {
             putExtra("UID_OPERATOR", operator.uid)
             putExtra("EMAIL_AKUN", operator.email)
             putExtra("NAMA_OPERATOR", operator.fullName)
