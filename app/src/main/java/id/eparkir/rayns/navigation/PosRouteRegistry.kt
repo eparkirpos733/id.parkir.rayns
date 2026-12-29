@@ -5,6 +5,7 @@ import android.content.Intent
 import id.eparkir.rayns.auth.WorkerApiConfig
 import id.eparkir.rayns.ui.printer.PrinterConfigActivity
 import id.eparkir.rayns.ui.profile.ProfilOperatorActivity
+import id.eparkir.rayns.ui.tariff.MasterTarifActivity
 
 object PosRouteRegistry {
 
@@ -22,6 +23,11 @@ object PosRouteRegistry {
         menuKey: String,
         operator: OperatorContext
     ): Intent? = when (menuKey) {
+        "nav_master_tarif" -> Intent(context, MasterTarifActivity::class.java).apply {
+            putExtra("UID_OPERATOR", operator.uid)
+            putExtra("EMAIL_AKUN", operator.email)
+            putExtra("NAMA_OPERATOR", operator.fullName)
+        }
         "nav_profil_operator" -> Intent(context, ProfilOperatorActivity::class.java).apply {
             putExtra("NAMA_OPERATOR", operator.fullName)
             putExtra("EMAIL_AKUN", operator.email)
