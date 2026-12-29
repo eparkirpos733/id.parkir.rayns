@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:app="http://schemas.android.com/apk/res/auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@android:color/transparent">
@@ -79,7 +79,7 @@
                             android:id="@+id/ivFotoProfil"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
-                            android:contentDescription="Foto Profil Operator"
+                            android:contentDescription="@string/profile_photo_desc"
                             android:scaleType="centerCrop"
                             android:src="@android:drawable/ic_menu_camera" />
                     </com.google.android.material.card.MaterialCardView>
@@ -97,7 +97,7 @@
                             android:layout_height="wrap_content"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="operator@eparkir.id"
+                            android:text="@string/profile_default_email"
                             android:textColor="#F8FAFC"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -117,7 +117,7 @@
                                 android:layout_weight="1"
                                 android:insetTop="0dp"
                                 android:insetBottom="0dp"
-                                android:text="Ganti Foto"
+                                android:text="@string/profile_photo_change"
                                 android:textColor="#7DD3FC"
                                 android:textSize="12sp"
                                 app:backgroundTint="#66071A38"
@@ -133,7 +133,7 @@
                                 android:insetTop="0dp"
                                 android:insetBottom="0dp"
                                 android:paddingHorizontal="10dp"
-                                android:text="Hapus"
+                                android:text="@string/profile_photo_delete"
                                 android:textColor="#CBD5E1"
                                 android:textSize="12sp" />
                         </LinearLayout>
@@ -163,7 +163,7 @@
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Nama Lengkap"
+                        android:hint="@string/profile_hint_name"
                         android:textColorHint="#93C5FD"
                         app:boxBackgroundColor="#80071B3D"
                         app:boxCornerRadiusBottomEnd="11dp"
@@ -190,7 +190,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:hint="NIK"
+                        android:hint="@string/profile_hint_nik"
                         android:textColorHint="#93C5FD"
                         app:boxBackgroundColor="#80071B3D"
                         app:boxCornerRadiusBottomEnd="11dp"
@@ -219,7 +219,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:hint="Nomor Telepon / HP"
+                        android:hint="@string/profile_hint_phone"
                         android:textColorHint="#93C5FD"
                         app:boxBackgroundColor="#80071B3D"
                         app:boxCornerRadiusBottomEnd="11dp"
@@ -246,7 +246,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:hint="Username"
+                        android:hint="@string/profile_hint_username"
                         android:textColorHint="#93C5FD"
                         app:boxBackgroundColor="#80071B3D"
                         app:boxCornerRadiusBottomEnd="11dp"
@@ -283,7 +283,7 @@
                         android:layout_height="48dp"
                         android:layout_marginTop="12dp"
                         android:backgroundTint="#0284C7"
-                        android:text="Simpan Perubahan Profil"
+                        android:text="@string/profile_save"
                         android:textColor="#FFFFFF"
                         android:textSize="14sp"
                         android:textStyle="bold"
@@ -299,7 +299,7 @@
                 android:drawableStart="@drawable/bg_status_dot_cyan"
                 android:drawablePadding="10dp"
                 android:gravity="center_vertical"
-                android:text="Status: Siap mengedit profil"
+                android:text="@string/profile_status_ready"
                 android:textColor="#E2E8F0"
                 android:textSize="13sp" />
         </LinearLayout>
