@@ -1,11 +1,19 @@
 package id.eparkir.rayns.data.payment
 
+import id.eparkir.rayns.auth.WorkerApiAuth
+import id.eparkir.rayns.auth.WorkerApiConfig
+import id.eparkir.rayns.data.auth.AuthSessionStore
+import id.eparkir.rayns.data.auth.UploadFotoResult
+import id.eparkir.rayns.storage.FotoStorageClient
+import id.eparkir.rayns.storage.FotoType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import java.io.DataOutputStream
+import java.io.BufferedReader
+import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 
 sealed class PaymentSyncResult {
     data class Success(val config: PaymentMethodConfig) : PaymentSyncResult()
@@ -13,72 +21,86 @@ sealed class PaymentSyncResult {
     data class Error(val message: String, val code: Int = -1) : PaymentSyncResult()
 }
 
-data class QrisUploadResult(
-    val ok: Boolean,
-    val url: String = "",
-    val fileId: String = "",
-    val error: String = ""
-)
-
 class PaymentApiClient(
-    private val baseUrl: String,
-    private val tokenProvider: () -> String
+    private val baseUrl: String = WorkerApiConfig.BASE_URL,
+    private val sessionStore: AuthSessionStore
 ) {
-    private fun normalizedBase(): String = baseUrl.trim().trimEnd('/')
+    private val cleanBaseUrl: String
+        get() = WorkerApiConfig.resolveBaseUrl(baseUrl)
 
-    private fun openConn(path: String, method: String, contentType: String): HttpURLConnection {
-        val conn = URL("${normalizedBase()}$path").openConnection() as HttpURLConnection
-        conn.requestMethod = method
-        conn.connectTimeout = 15_000
-        conn.readTimeout = 20_000
-        conn.setRequestProperty("Accept", "application/json")
-        conn.setRequestProperty("Content-Type", contentType)
-        val token = tokenProvider().trim()
-        if (token.isNotEmpty()) {
-            conn.setRequestProperty("Authorization", "Bearer $token")
-            conn.setRequestProperty("X-Session-Token", token)
+    private fun activeToken(): String =
+        if (sessionStore.isTokenExpired()) "" else sessionStore.getToken().trim()
+
+    private fun openConn(path: String, method: String, jsonBody: Boolean): HttpURLConnection {
+        val token = activeToken()
+        return (URL(WorkerApiConfig.endpoint(path, cleanBaseUrl)).openConnection() as HttpURLConnection).apply {
+            requestMethod = method
+            connectTimeout = 15_000
+            readTimeout = 20_000
+            WorkerApiAuth.applyHeaders(
+                conn = this,
+                includeJsonContentType = jsonBody,
+                source = "eparkir-payments",
+                bearerToken = token.ifBlank { null },
+                sessionToken = token.ifBlank { null }
+            )
         }
-        return conn
+    }
+
+    private fun readBody(conn: HttpURLConnection): String {
+        val stream = if (conn.responseCode in 200..299) conn.inputStream else conn.errorStream
+        return stream?.bufferedReader(Charsets.UTF_8)?.use(BufferedReader::readText).orEmpty()
     }
 
     suspend fun fetch(userId: String): PaymentSyncResult = withContext(Dispatchers.IO) {
-        runCatching {
-            val conn = openConn("/api/payments?uid=${userId.trim()}", "GET", "application/json")
+        val uid = userId.trim()
+        if (uid.isBlank()) return@withContext PaymentSyncResult.Error("UID user kosong")
+        val encodedUid = URLEncoder.encode(uid, Charsets.UTF_8.name())
+        val conn = openConn("${WorkerApiConfig.PAYMENTS_PATH}?uid=$encodedUid", "GET", jsonBody = false)
+        try {
             val code = conn.responseCode
-            val raw = (if (code in 200..299) conn.inputStream else conn.errorStream)
-                ?.bufferedReader()?.use { it.readText() }.orEmpty()
-            val json = runCatching { JSONObject(raw) }.getOrNull()
+            val json = runCatching { JSONObject(readBody(conn)) }.getOrNull()
             if (code !in 200..299 || json?.optBoolean("ok") != true) {
                 return@withContext PaymentSyncResult.Error(
                     json?.optString("error").orEmpty().ifBlank { "HTTP $code" },
                     code
                 )
             }
-            val item = json.optJSONObject("item") ?: return@withContext PaymentSyncResult.Error("Item kosong", code)
-            PaymentSyncResult.Success(PaymentMethodConfig.fromJson(item, userId))
-        }.getOrElse { PaymentSyncResult.Error(it.message ?: "Gagal memuat pengaturan pembayaran") }
+            val item = json.optJSONObject("item")
+                ?: return@withContext PaymentSyncResult.Error("Item pembayaran kosong", code)
+            PaymentSyncResult.Success(PaymentMethodConfig.fromJson(item, uid))
+        } catch (e: Exception) {
+            PaymentSyncResult.Error(e.message ?: "Gagal memuat pengaturan pembayaran")
+        } finally {
+            conn.disconnect()
+        }
     }
 
     suspend fun save(config: PaymentMethodConfig): PaymentSyncResult = withContext(Dispatchers.IO) {
-        runCatching {
-            val payload = config.toJson().apply {
-                put("uid", config.userId)
-                put("expected_version", config.version)
-            }
-            val conn = openConn("/api/payments", "POST", "application/json; charset=utf-8")
-            conn.doOutput = true
-            conn.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
-
+        val uid = config.userId.trim()
+        if (uid.isBlank()) return@withContext PaymentSyncResult.Error("UID user kosong")
+        val payload = config.toJson().apply {
+            put("uid", uid)
+            put("expected_version", config.version)
+        }
+        val bytes = payload.toString().toByteArray(Charsets.UTF_8)
+        val conn = openConn(WorkerApiConfig.PAYMENTS_PATH, "POST", jsonBody = true).apply {
+            doOutput = true
+            setFixedLengthStreamingMode(bytes.size)
+        }
+        try {
+            conn.outputStream.use { it.write(bytes) }
             val code = conn.responseCode
-            val raw = (if (code in 200..299) conn.inputStream else conn.errorStream)
-                ?.bufferedReader()?.use { it.readText() }.orEmpty()
-            val json = runCatching { JSONObject(raw) }.getOrNull()
+            val json = runCatching { JSONObject(readBody(conn)) }.getOrNull()
 
             if (code == 409) {
                 val curObj = json?.optJSONObject("current")
-                val current = curObj?.let { PaymentMethodConfig.fromJson(it, config.userId) }
-                    ?: PaymentMethodConfig.empty(config.userId)
-                return@withContext PaymentSyncResult.Conflict(current, "Konflik versi di server")
+                val current = curObj?.let { PaymentMethodConfig.fromJson(it, uid) }
+                    ?: PaymentMethodConfig.empty(uid)
+                return@withContext PaymentSyncResult.Conflict(
+                    current = current,
+                    message = json?.optString("error").orEmpty().ifBlank { "VERSION_CONFLICT" }
+                )
             }
             if (code !in 200..299 || json?.optBoolean("ok") != true) {
                 return@withContext PaymentSyncResult.Error(
@@ -86,9 +108,14 @@ class PaymentApiClient(
                     code
                 )
             }
-            val item = json.optJSONObject("item") ?: return@withContext PaymentSyncResult.Error("Item kosong", code)
-            PaymentSyncResult.Success(PaymentMethodConfig.fromJson(item, config.userId))
-        }.getOrElse { PaymentSyncResult.Error(it.message ?: "Gagal menyimpan pengaturan pembayaran") }
+            val item = json.optJSONObject("item")
+                ?: return@withContext PaymentSyncResult.Error("Item pembayaran kosong", code)
+            PaymentSyncResult.Success(PaymentMethodConfig.fromJson(item, uid))
+        } catch (e: Exception) {
+            PaymentSyncResult.Error(e.message ?: "Gagal menyimpan pengaturan pembayaran")
+        } finally {
+            conn.disconnect()
+        }
     }
 
     suspend fun uploadQrisImage(
@@ -96,45 +123,27 @@ class PaymentApiClient(
         fileName: String,
         mimeType: String,
         bytes: ByteArray
-    ): QrisUploadResult = withContext(Dispatchers.IO) {
-        runCatching {
-            val boundary = "----EParkirBoundary${System.currentTimeMillis()}"
-            val conn = openConn("/api/upload-foto", "POST", "multipart/form-data; boundary=$boundary")
-            conn.doOutput = true
-
-            DataOutputStream(conn.outputStream).use { out ->
-                fun writeField(name: String, value: String) {
-                    out.writeBytes("--$boundary\r\n")
-                    out.writeBytes("Content-Disposition: form-data; name=\"$name\"\r\n\r\n")
-                    out.writeBytes("$value\r\n")
-                }
-                writeField("scope", "qris")
-                writeField("folder", "/eparkir/qris/${userId.trim()}")
-                writeField("useUniqueFileName", "true")
-
-                out.writeBytes("--$boundary\r\n")
-                out.writeBytes("Content-Disposition: form-data; name=\"file\"; filename=\"$fileName\"\r\n")
-                out.writeBytes("Content-Type: $mimeType\r\n\r\n")
-                out.write(bytes)
-                out.writeBytes("\r\n--$boundary--\r\n")
-                out.flush()
-            }
-
-            val code = conn.responseCode
-            val raw = (if (code in 200..299) conn.inputStream else conn.errorStream)
-                ?.bufferedReader()?.use { it.readText() }.orEmpty()
-            val json = runCatching { JSONObject(raw) }.getOrNull()
-            if (code !in 200..299 || json?.optBoolean("ok") != true) {
-                return@withContext QrisUploadResult(
-                    ok = false,
-                    error = json?.optString("error").orEmpty().ifBlank { "Upload gagal ($code)" }
-                )
-            }
-            QrisUploadResult(
-                ok = true,
-                url = json.optString("url", ""),
-                fileId = json.optString("fileId", "")
-            )
-        }.getOrElse { QrisUploadResult(ok = false, error = it.message ?: "Upload gagal") }
+    ): UploadFotoResult = withContext(Dispatchers.IO) {
+        val uid = userId.trim()
+        if (uid.isBlank()) return@withContext UploadFotoResult(ok = false, error = "UID user kosong")
+        val token = activeToken()
+        val res = FotoStorageClient.uploadBytes(
+            bytes = bytes,
+            type = FotoType.QRIS,
+            fileName = fileName,
+            mimeType = mimeType,
+            useUniqueFileName = true,
+            lokasiKey = uid,
+            bearerToken = token.ifBlank { null },
+            sessionToken = token.ifBlank { null },
+            baseUrlOverride = cleanBaseUrl
+        )
+        UploadFotoResult(
+            ok = res.ok,
+            url = res.url,
+            fileId = res.fileId,
+            name = res.fileName,
+            error = res.error
+        )
     }
 }
