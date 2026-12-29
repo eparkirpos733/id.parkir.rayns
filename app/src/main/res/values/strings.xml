@@ -160,6 +160,65 @@
     <string name="printer_device_item_format">%1$s (%2$s)</string>
     <string name="printer_status_detail_format">%1$s (%2$s)</string>
 
+    <!-- Header & Info Akun -->
+    <string name="payment_title">Metode Pembayaran &amp; QRIS</string>
+    <string name="payment_badge_sync">SYNC</string>
+    <string name="payment_account_info_title">INFO AKUN &amp; SINKRONISASI</string>
+    <string name="payment_operator_label">Akun Operator: %1$s</string>
+    <string name="payment_updated_at">Terakhir Diubah: %1$s</string>
+    <string name="payment_version_badge">Versi #%1$d</string>
+    <string name="payment_btn_sync_account">Sync Akun</string>
+
+    <!-- Default Method -->
+    <string name="payment_default_title">METODE DEFAULT CHECK-OUT</string>
+    <string name="payment_method_cash">Tunai</string>
+    <string name="payment_method_qris">QRIS</string>
+    <string name="payment_method_emoney">Uang Elektronik</string>
+
+    <!-- 1. Tunai (CASH) -->
+    <string name="payment_cash_title">1. TUNAI (CASH)</string>
+    <string name="payment_cash_enable">Aktifkan Pembayaran Tunai</string>
+    <string name="payment_cash_auto_change">Hitung Kembalian Otomatis</string>
+    <string name="payment_cash_quick_amounts_label">Pecahan Cepat</string>
+    <string name="payment_cash_quick_amounts_hint">Contoh: 10000,20000,50000,100000</string>
+
+    <!-- 2. QRIS (Per-User) -->
+    <string name="payment_qris_title">2. QRIS (PER-USER)</string>
+    <string name="payment_qris_enable">Aktifkan QRIS</string>
+    <string name="payment_qris_mode_static">Statis</string>
+    <string name="payment_qris_mode_dynamic">Dinamis</string>
+    <string name="payment_qris_preview_desc">Preview QRIS</string>
+    <string name="payment_qris_btn_upload">Upload QRIS</string>
+    <string name="payment_qris_btn_replace">Ganti</string>
+    <string name="payment_qris_btn_remove">Hapus</string>
+    <string name="payment_qris_merchant_label">Nama Merchant</string>
+    <string name="payment_qris_nmid_label">NMID</string>
+    <string name="payment_qris_payload_label">Payload / String EMVCo</string>
+    <string name="payment_qris_dynamic_ref_label">Referensi / Endpoint QR Dinamis</string>
+
+    <!-- 3. Uang Elektronik (E_MONEY) -->
+    <string name="payment_emoney_title">3. UANG ELEKTRONIK (E_MONEY)</string>
+    <string name="payment_emoney_enable">Aktifkan Uang Elektronik</string>
+    <string name="payment_emoney_providers_label">Provider</string>
+    <string name="payment_emoney_provider_emoney">e-Money</string>
+    <string name="payment_emoney_provider_flazz">Flazz</string>
+    <string name="payment_emoney_provider_brizzi">BRIZZI</string>
+    <string name="payment_emoney_provider_tapcash">TapCash</string>
+    <string name="payment_emoney_provider_ewallet">E-Wallet</string>
+    <string name="payment_emoney_require_ref">Wajib Isi No. Referensi / Trace</string>
+    <string name="payment_emoney_receipt_note_label">Catatan Struk</string>
+
+    <!-- Footer & Status -->
+    <string name="payment_btn_save">Simpan Pengaturan Saya</string>
+    <string name="payment_status_ready">Status: Siap</string>
+    <string name="payment_status_synced">Status: Tersinkron ke akun user (%1$s)</string>
+    <string name="payment_status_cached">Status: Cache lokal (offline)</string>
+    <string name="payment_status_conflict">Status: Konflik versi di server (v#%1$d)</string>
+    <string name="payment_err_min_one_method">Minimal satu metode pembayaran harus aktif</string>
+    <string name="payment_err_default_disabled">Metode default harus dalam kondisi aktif</string>
+    <string name="payment_err_qris_static_missing">QRIS Statis wajib memiliki payload atau gambar QRIS</string>
+
+
 
     <!-- Register -->
     <string name="register_title">Daftar Akun Operator</string>
