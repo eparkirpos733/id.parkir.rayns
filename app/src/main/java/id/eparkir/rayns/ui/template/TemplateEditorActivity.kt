@@ -1,8 +1,13 @@
 package id.eparkir.rayns.ui.template
 
+import android.Manifest
 import android.app.Activity
 import android.content.Context
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -15,6 +20,7 @@ import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
@@ -39,6 +45,16 @@ import id.eparkir.rayns.data.template.EntryTemplateRepository
 import id.eparkir.rayns.data.template.HeaderAlign
 import id.eparkir.rayns.data.template.QrContentMode
 import id.eparkir.rayns.data.template.TemplateVersionConflictException
+import id.eparkir.rayns.ui.printer.BluetoothPrinterClient
+import id.eparkir.rayns.ui.printer.EscPosBuilder
+import id.eparkir.rayns.ui.printer.LanPrinterClient
+import id.eparkir.rayns.ui.printer.OperatorIdentity
+import id.eparkir.rayns.ui.printer.PrintFailureReason
+import id.eparkir.rayns.ui.printer.PrintResult
+import id.eparkir.rayns.ui.printer.PrinterConfigStore
+import id.eparkir.rayns.ui.printer.PrinterConnectionMode
+import id.eparkir.rayns.ui.printer.ThermalPrinterClient
+import id.eparkir.rayns.ui.printer.UsbPrinterClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -320,6 +336,13 @@ class TemplateEditorActivity : BaseActivity() {
         }
     }
 
+    private suspend fun fetchBitmapFromUrl(url: String): Bitmap? = withContext(Dispatchers.IO) {
+        if (url.isBlank()) return@withContext null
+        runCatching {
+            URL(url).openStream().use { BitmapFactory.decodeStream(it) }
+        }.getOrNull()
+    }
+
     private fun updateLogoPreviewUi() {
         val logoRoot = tabContainers[1]
         val tvStatus = logoRoot.findViewById<TextView>(R.id.tv_logo_status)
@@ -333,11 +356,7 @@ class TemplateEditorActivity : BaseActivity() {
 
         tvStatus?.text = getString(R.string.tpl_logo_selected, currentLogoUrl)
         lifecycleScope.launch {
-            val bmp = withContext(Dispatchers.IO) {
-                runCatching {
-                    URL(currentLogoUrl).openStream().use { android.graphics.BitmapFactory.decodeStream(it) }
-                }.getOrNull()
-            }
+            val bmp = fetchBitmapFromUrl(currentLogoUrl)
             if (!isFinishing && !isDestroyed && bmp != null) {
                 ivLogo?.setImageBitmap(bmp)
             }
@@ -594,11 +613,7 @@ class TemplateEditorActivity : BaseActivity() {
         if (tpl.showLogo && tpl.logoUrl.isNotBlank()) {
             ivPreviewLogo?.visibility = View.VISIBLE
             lifecycleScope.launch {
-                val bmp = withContext(Dispatchers.IO) {
-                    runCatching {
-                        URL(tpl.logoUrl).openStream().use { android.graphics.BitmapFactory.decodeStream(it) }
-                    }.getOrNull()
-                }
+                val bmp = fetchBitmapFromUrl(tpl.logoUrl)
                 if (!isFinishing && !isDestroyed && bmp != null) {
                     ivPreviewLogo?.setImageBitmap(bmp)
                 }
@@ -640,6 +655,14 @@ class TemplateEditorActivity : BaseActivity() {
         }
         if (position == 4) renderPreview()
         findViewById<View>(R.id.scroll_editor_content).scrollTo(0, 0)
+    }
+
+    private fun hasBluetoothConnectPermission(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
+        return ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.BLUETOOTH_CONNECT
+        ) == PackageManager.PERMISSION_GRANTED
     }
 
     private fun bindBottomBar() {
@@ -698,14 +721,86 @@ class TemplateEditorActivity : BaseActivity() {
         btnTestPrint.setOnClickListener {
             val tpl = buildFromForm()
             val sample = buildPrintData(tpl)
-            val preview = EntryTemplateFormatter.renderPreviewText(tpl, sample)
-            Toast.makeText(
-                this,
-                preview.lines().firstOrNull().orEmpty().ifBlank {
-                    getString(R.string.tpl_toast_test_print_ready, mode.name)
-                },
-                Toast.LENGTH_SHORT
-            ).show()
+            val preview = stripBarcodePlaceholderLines(
+                EntryTemplateFormatter.renderPreviewText(tpl, sample)
+            )
+
+            val sessionUser = AuthSessionStore(applicationContext).getUser()
+            val identity = OperatorIdentity(
+                uid = sessionUser?.uid,
+                email = sessionUser?.email,
+                username = sessionUser?.username,
+                fullName = operatorName.ifBlank { sessionUser?.fullName }
+            )
+            val configStore = PrinterConfigStore(this)
+            val config = configStore.load(identity)
+
+            if (!config.hasTargetConfigured()) {
+                Toast.makeText(this, getString(R.string.printer_badge_offline), Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
+            if (config.mode == PrinterConnectionMode.BLUETOOTH && !hasBluetoothConnectPermission()) {
+                Toast.makeText(this, PrintFailureReason.IZIN_DITOLAK.name, Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
+            val client: ThermalPrinterClient = when (config.mode) {
+                PrinterConnectionMode.LAN -> LanPrinterClient()
+                PrinterConnectionMode.BLUETOOTH -> BluetoothPrinterClient(this)
+                PrinterConnectionMode.USB -> UsbPrinterClient(this)
+            }
+
+            btnTestPrint.isEnabled = false
+            lifecycleScope.launch {
+                val logoBitmap = if (tpl.showLogo && tpl.logoUrl.isNotBlank()) {
+                    fetchBitmapFromUrl(tpl.logoUrl)
+                } else {
+                    null
+                }
+
+                val qrPayload = EntryTemplateFormatter.buildScanPayload(tpl, sample)
+                val qrSize = when (tpl.barcodeSize) {
+                    BarcodeSize.SMALL -> 144
+                    BarcodeSize.MEDIUM -> 192
+                    BarcodeSize.LARGE -> 240
+                }
+                val qrBitmap = if (tpl.barcodeFormat == BarcodeFormat.QR_CODE) {
+                    QrPreviewGenerator.generateBitmap(qrPayload, qrSize)
+                } else {
+                    null
+                }
+
+                val escPayload = EscPosBuilder.buildTemplatePrint(
+                    paperWidthMm = tpl.paperWidthMm,
+                    autoCut = config.autoCut,
+                    previewText = preview,
+                    logoBitmap = logoBitmap,
+                    qrBitmap = qrBitmap,
+                    qrCaption = if (qrBitmap != null) sample.ticketNo else ""
+                )
+
+                val nowMs = System.currentTimeMillis()
+                val result = client.sendTestPrint(config, escPayload.bytes)
+                btnTestPrint.isEnabled = true
+                if (isFinishing || isDestroyed) return@launch
+
+                when (result) {
+                    is PrintResult.Success -> {
+                        configStore.recordTestResult(identity, result.timestampMs, "${result.resultCode}@${result.timestampMs}")
+                        Toast.makeText(this@TemplateEditorActivity, getString(R.string.printer_sync_ok), Toast.LENGTH_SHORT).show()
+                    }
+                    is PrintResult.Failure -> {
+                        configStore.recordTestResult(identity, nowMs, "ERR:${result.reason.code}")
+                        val msg = if (result.detail.isNotBlank()) {
+                            "${result.reason.name} (${result.detail})"
+                        } else {
+                            result.reason.name
+                        }
+                        Toast.makeText(this@TemplateEditorActivity, msg, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
         }
     }
 
