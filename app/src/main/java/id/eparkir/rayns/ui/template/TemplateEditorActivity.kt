@@ -39,6 +39,7 @@ class TemplateEditorActivity : BaseActivity() {
         setupInsets()
         bindHeader()
         bindTabs()
+        inflateTabContents()
         bindBottomBar()
         switchTab(0)
     }
@@ -64,13 +65,14 @@ class TemplateEditorActivity : BaseActivity() {
         tvModeBadge = findViewById(R.id.tv_editor_mode_badge)
 
         val operatorName = intent.getStringExtra("NAMA_OPERATOR").orEmpty()
-        val labelMode = if (mode == TemplateMode.EXIT) "Struk Keluar" else "Tiket Masuk"
+        val isExit = mode == TemplateMode.EXIT
+        val labelMode = getString(if (isExit) R.string.tpl_mode_exit else R.string.tpl_mode_entry)
         tvSubtitle.text = if (operatorName.isNotBlank()) {
-            "$labelMode • $operatorName"
+            getString(R.string.tpl_editor_subtitle_mode_operator, labelMode, operatorName)
         } else {
-            "Edit / Tambah $labelMode"
+            getString(R.string.tpl_editor_subtitle_mode_only, labelMode)
         }
-        tvModeBadge.text = if (mode == TemplateMode.EXIT) "EXIT" else "ENTRY"
+        tvModeBadge.text = getString(if (isExit) R.string.tpl_mode_code_exit else R.string.tpl_mode_code_entry)
     }
 
     private fun bindTabs() {
@@ -83,7 +85,13 @@ class TemplateEditorActivity : BaseActivity() {
             findViewById(R.id.container_tab_preview)
         )
 
-        val titles = listOf("Identitas", "Logo", "Tampilan", "Kolom", "Preview")
+        val titles = listOf(
+            getString(R.string.tpl_tab_identitas),
+            getString(R.string.tpl_tab_logo),
+            getString(R.string.tpl_tab_tampilan),
+            getString(R.string.tpl_tab_kolom),
+            getString(R.string.tpl_tab_preview)
+        )
         val icons = listOf(
             android.R.drawable.ic_menu_myplaces,
             android.R.drawable.ic_menu_gallery,
@@ -101,15 +109,23 @@ class TemplateEditorActivity : BaseActivity() {
         }
 
         tabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
-            override fun onTabSelected(tab: TabLayout.Tab) {
-                switchTab(tab.position)
-            }
-
+            override fun onTabSelected(tab: TabLayout.Tab) = switchTab(tab.position)
             override fun onTabUnselected(tab: TabLayout.Tab) = Unit
-            override fun onTabReselected(tab: TabLayout.Tab) {
-                switchTab(tab.position)
-            }
+            override fun onTabReselected(tab: TabLayout.Tab) = switchTab(tab.position)
         })
+    }
+
+    private fun inflateTabContents() {
+        layoutInflater.inflate(R.layout.tab_template_identitas, tabContainers[0], true)
+        layoutInflater.inflate(R.layout.tab_template_kolom, tabContainers[3], true)
+
+        val isExit = mode == TemplateMode.EXIT
+        tabContainers[3].findViewById<View>(R.id.section_payment_methods)?.visibility =
+            if (isExit) View.VISIBLE else View.GONE
+        tabContainers[3].findViewById<View>(R.id.sw_col_duration)?.visibility =
+            if (isExit) View.VISIBLE else View.GONE
+        tabContainers[3].findViewById<View>(R.id.sw_col_card)?.visibility =
+            if (isExit) View.VISIBLE else View.GONE
     }
 
     private fun switchTab(position: Int) {
@@ -121,13 +137,13 @@ class TemplateEditorActivity : BaseActivity() {
 
     private fun bindBottomBar() {
         findViewById<MaterialButton>(R.id.btn_save_template).setOnClickListener {
-            Toast.makeText(this, "Siap dihubungkan ke simpan ${mode.name}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.tpl_toast_save_ready, mode.name), Toast.LENGTH_SHORT).show()
         }
         findViewById<MaterialButton>(R.id.btn_reset_template).setOnClickListener {
-            Toast.makeText(this, "Reset draft ${mode.name}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.tpl_toast_reset_draft, mode.name), Toast.LENGTH_SHORT).show()
         }
         findViewById<MaterialButton>(R.id.btn_test_print_template).setOnClickListener {
-            Toast.makeText(this, "Siap dihubungkan ke Test Print ${mode.name}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.tpl_toast_test_print_ready, mode.name), Toast.LENGTH_SHORT).show()
         }
     }
 
