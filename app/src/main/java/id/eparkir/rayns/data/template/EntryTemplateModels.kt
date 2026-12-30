@@ -49,12 +49,6 @@ enum class QrContentMode(val wireValue: String) {
     }
 }
 
-object EntryTemplateKeys {
-    const val SCOPE_GLOBAL = "GLOBAL"
-    const val PAPER_58 = 58
-    const val PAPER_80 = 80
-}
-
 data class EntryTemplate(
     val id: String,
     val scopeKey: String = EntryTemplateKeys.SCOPE_GLOBAL,
@@ -83,36 +77,65 @@ data class EntryTemplate(
     val isSystem: Boolean = false,
     val isActive: Boolean = false,
     val isHidden: Boolean = false,
-    val version: Int = 1
+    val version: Int = 1,
+    val updatedByName: String = "",
+    val updatedAt: String = ""
 ) {
-    fun toJsonPayload(): String {
+    fun toJsonPayload(
+        action: String? = null,
+        expectedVersion: Int? = null
+    ): String {
         val obj = JSONObject().apply {
-            if (id.isNotBlank()) put("id", id)
-            put("scope_key", scopeKey.ifBlank { EntryTemplateKeys.SCOPE_GLOBAL })
-            if (code.isNotBlank()) put("code", code)
-            put("name", name)
-            put("subtitle", subtitle)
-            put("header_title", headerTitle)
-            put("header_align", headerAlign.wireValue)
-            put("paper_width_mm", if (paperWidthMm == EntryTemplateKeys.PAPER_80) 80 else 58)
-            put("compact_mode", if (compactMode) 1 else 0)
+            if (!action.isNullOrBlank()) put(EntryTemplateKeys.K_ACTION, action)
+            if (id.isNotBlank()) put(EntryTemplateKeys.K_ID, id)
+            put(EntryTemplateKeys.K_SCOPE, scopeKey.ifBlank { EntryTemplateKeys.SCOPE_GLOBAL })
+            if (code.isNotBlank()) put(EntryTemplateKeys.K_CODE, code)
+            put(EntryTemplateKeys.K_NAME, name)
+            put(EntryTemplateKeys.K_SUBTITLE, subtitle)
+            put(EntryTemplateKeys.K_HEADER_TITLE, headerTitle)
+            put(EntryTemplateKeys.K_HEADER_ALIGN, headerAlign.wireValue)
+            put(EntryTemplateKeys.K_PAPER_WIDTH, if (paperWidthMm == EntryTemplateKeys.PAPER_80) 80 else 58)
+            put(EntryTemplateKeys.K_COMPACT_MODE, if (compactMode) 1 else 0)
             put("show_logo", if (showLogo) 1 else 0)
             put("logo_url", logoUrl)
             put("logo_file_id", logoFileId)
-            put("show_address", if (showAddress) 1 else 0)
-            put("show_ticket_no", if (showTicketNo) 1 else 0)
-            put("show_gate_operator", if (showGateOperator) 1 else 0)
-            put("show_plate", if (showPlate) 1 else 0)
-            put("show_vehicle_type", if (showVehicleType) 1 else 0)
-            put("show_entry_time", if (showEntryTime) 1 else 0)
-            put("show_member_info", if (showMemberInfo) 1 else 0)
-            put("barcode_format", barcodeFormat.wireValue)
-            put("barcode_size", barcodeSize.wireValue)
-            put("qr_content_mode", qrContentMode.wireValue)
-            put("barcode_tall", if (barcodeTall) 1 else 0)
-            put("footer_lines", JSONArray(footerLines))
-            put("expected_version", version)
+            put(EntryTemplateKeys.K_SHOW_ADDRESS, if (showAddress) 1 else 0)
+            put(EntryTemplateKeys.K_SHOW_TICKET_NO, if (showTicketNo) 1 else 0)
+            put(EntryTemplateKeys.K_SHOW_GATE_OP, if (showGateOperator) 1 else 0)
+            put(EntryTemplateKeys.K_SHOW_PLATE, if (showPlate) 1 else 0)
+            put(EntryTemplateKeys.K_SHOW_VEHICLE, if (showVehicleType) 1 else 0)
+            put(EntryTemplateKeys.K_SHOW_ENTRY_TIME, if (showEntryTime) 1 else 0)
+            put(EntryTemplateKeys.K_SHOW_MEMBER, if (showMemberInfo) 1 else 0)
+            put(EntryTemplateKeys.K_BARCODE_FMT, barcodeFormat.wireValue)
+            put(EntryTemplateKeys.K_BARCODE_SIZE, barcodeSize.wireValue)
+            put(EntryTemplateKeys.K_QR_MODE, qrContentMode.wireValue)
+            put(EntryTemplateKeys.K_BARCODE_TALL, if (barcodeTall) 1 else 0)
+            put(EntryTemplateKeys.K_FOOTER_LINES, JSONArray(footerLines))
+            put(EntryTemplateKeys.K_EXPECTED_VER, expectedVersion ?: version)
         }
         return obj.toString()
     }
 }
+
+data class EntryTemplateListResponse(
+    val scopeKey: String = EntryTemplateKeys.SCOPE_GLOBAL,
+    val version: Int = 0,
+    val activeId: String? = null,
+    val items: List<EntryTemplate> = emptyList()
+)
+
+data class EntryTemplateAuditLog(
+    val id: Long = 0L,
+    val scopeKey: String = EntryTemplateKeys.SCOPE_GLOBAL,
+    val templateId: String = "",
+    val version: Int = 0,
+    val action: String = "",
+    val changedByName: String = "",
+    val payloadJson: String = "",
+    val createdAt: String = ""
+)
+
+class TemplateVersionConflictException(
+    message: String = EntryTemplateKeys.ERR_VERSION_CONFLICT,
+    val current: EntryTemplate? = null
+) : Exception(message)
