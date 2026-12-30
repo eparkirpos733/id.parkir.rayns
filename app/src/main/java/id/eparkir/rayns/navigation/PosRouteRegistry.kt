@@ -7,6 +7,7 @@ import id.eparkir.rayns.ui.payment.PaymentMethodsActivity
 import id.eparkir.rayns.ui.printer.PrinterConfigActivity
 import id.eparkir.rayns.ui.profile.ProfilOperatorActivity
 import id.eparkir.rayns.ui.tariff.MasterTarifActivity
+import id.eparkir.rayns.ui.template.EntryTemplateActivity
 
 object PosRouteRegistry {
 
@@ -25,6 +26,11 @@ object PosRouteRegistry {
         operator: OperatorContext
     ): Intent? = when (menuKey) {
         "nav_master_tarif" -> Intent(context, MasterTarifActivity::class.java).apply {
+            putExtra("UID_OPERATOR", operator.uid)
+            putExtra("EMAIL_AKUN", operator.email)
+            putExtra("NAMA_OPERATOR", operator.fullName)
+        }
+        "nav_template_struk" -> Intent(context, EntryTemplateActivity::class.java).apply {
             putExtra("UID_OPERATOR", operator.uid)
             putExtra("EMAIL_AKUN", operator.email)
             putExtra("NAMA_OPERATOR", operator.fullName)
