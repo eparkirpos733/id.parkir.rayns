@@ -388,5 +388,6 @@
     <string name="tpl_label_gate_out">Gate Out</string>
     <string name="tpl_label_duration">Durasi</string>
     <string name="tpl_label_fee">Biaya Parkir</string>
-
+    <string name="tpl_identitas_hint_entry">Konfigurasi header, gate, dan teks tiket masuk.</string>
+    
 </resources>
