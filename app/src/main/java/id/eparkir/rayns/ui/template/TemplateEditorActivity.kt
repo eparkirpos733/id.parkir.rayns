@@ -778,8 +778,9 @@ class TemplateEditorActivity : BaseActivity() {
                     previewText = preview,
                     logoBitmap = logoBitmap,
                     qrBitmap = qrBitmap,
-                    qrCaption = if (qrBitmap != null) sample.ticketNo else "",
-                    colorMode = PrintColorMode.AUTO
+                    qrCaption = "",
+                    colorMode = PrintColorMode.BLACK,
+                    matchLogoTo80mm = true
                 )
 
                 val nowMs = System.currentTimeMillis()
