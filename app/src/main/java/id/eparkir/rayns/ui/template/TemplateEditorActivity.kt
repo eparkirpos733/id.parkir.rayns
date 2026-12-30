@@ -1,15 +1,18 @@
 package id.eparkir.rayns.ui.template
 
 import android.app.Activity
+import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
@@ -28,31 +31,42 @@ import id.eparkir.rayns.data.template.EntryTemplateApiClient
 import id.eparkir.rayns.data.template.EntryTemplateApiClientParser
 import id.eparkir.rayns.data.template.EntryTemplateFormatter
 import id.eparkir.rayns.data.template.EntryTemplateKeys
+import id.eparkir.rayns.data.template.EntryTemplateLogoUploader
 import id.eparkir.rayns.data.template.EntryTemplateRepository
 import id.eparkir.rayns.data.template.HeaderAlign
-import id.eparkir.rayns.data.template.TemplateAlign
+import id.eparkir.rayns.data.template.QrContentMode
 import id.eparkir.rayns.data.template.TemplateVersionConflictException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.net.URL
 
 class TemplateEditorActivity : BaseActivity() {
 
-    enum class TemplateMode {
-        ENTRY,
-        EXIT
-    }
+    enum class TemplateMode { ENTRY, EXIT }
 
     private lateinit var tabContainers: List<FrameLayout>
     private lateinit var tvSubtitle: TextView
     private lateinit var tvModeBadge: TextView
     private lateinit var repo: EntryTemplateRepository
+    private lateinit var logoUploader: EntryTemplateLogoUploader
 
-    private var initialEntryTemplate: EntryTemplate? = null
+    private var initialTemplate: EntryTemplate? = null
     private var operatorName: String = ""
+    private var currentLogoUrl: String = ""
+    private var currentLogoFileId: String = ""
 
     private val mode: TemplateMode by lazy {
         val raw = intent.getStringExtra(EXTRA_TEMPLATE_MODE).orEmpty().uppercase()
         if (raw == TemplateMode.EXIT.name) TemplateMode.EXIT else TemplateMode.ENTRY
+    }
+
+    private val pickLogoLauncher = registerForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri == null) return@registerForActivityResult
+        uploadSelectedLogo(uri)
     }
 
     override fun applySystemBarInsetsToContent(): Boolean = false
@@ -63,14 +77,16 @@ class TemplateEditorActivity : BaseActivity() {
 
         val sessionStore = AuthSessionStore(applicationContext)
         repo = EntryTemplateRepository(EntryTemplateApiClient(WorkerApiConfig.BASE_URL, sessionStore))
+        logoUploader = EntryTemplateLogoUploader(applicationContext, sessionStore)
 
         parseInitialTemplate()
         setupInsets()
         bindHeader()
         bindTabs()
-        inflateTabContents()
-        bindIdentitasSpinners()
-        populateFromInitial()
+        inflateTabs()
+        bindSpinners()
+        bindLogoActions()
+        populateForm()
         bindBottomBar()
         switchTab(0)
     }
@@ -80,7 +96,7 @@ class TemplateEditorActivity : BaseActivity() {
         if (rawJson.isNotBlank()) {
             runCatching {
                 val parsed = EntryTemplateApiClientParser.parse(JSONObject(rawJson))
-                initialEntryTemplate = parsed.copy(
+                initialTemplate = parsed.copy(
                     id = intent.getStringExtra(EXTRA_ENTRY_TEMPLATE_ID) ?: parsed.id,
                     version = intent.getIntExtra(EXTRA_ENTRY_TEMPLATE_VERSION, parsed.version),
                     isSystem = intent.getBooleanExtra(EXTRA_ENTRY_TEMPLATE_IS_SYSTEM, parsed.isSystem),
@@ -93,14 +109,14 @@ class TemplateEditorActivity : BaseActivity() {
     private fun setupInsets() {
         val header = findViewById<View>(R.id.header_editor_root)
         val bottomBar = findViewById<View>(R.id.bar_editor_actions)
-        val headerBaseTop = header.paddingTop
-        val bottomBaseBottom = bottomBar.paddingBottom
+        val headerPadTop = header.paddingTop
+        val bottomPadBottom = bottomBar.paddingBottom
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root_template_editor)) { _, insets ->
-            val sysBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val sys = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
-            header.updatePadding(top = headerBaseTop + sysBars.top)
-            bottomBar.updatePadding(bottom = bottomBaseBottom + maxOf(sysBars.bottom, ime.bottom))
+            header.updatePadding(top = headerPadTop + sys.top)
+            bottomBar.updatePadding(bottom = bottomPadBottom + maxOf(sys.bottom, ime.bottom))
             insets
         }
     }
@@ -112,11 +128,11 @@ class TemplateEditorActivity : BaseActivity() {
 
         operatorName = intent.getStringExtra("NAMA_OPERATOR").orEmpty()
         val isExit = mode == TemplateMode.EXIT
-        val labelMode = getString(if (isExit) R.string.tpl_mode_exit else R.string.tpl_mode_entry)
+        val modeLabel = getString(if (isExit) R.string.tpl_mode_exit else R.string.tpl_mode_entry)
         tvSubtitle.text = if (operatorName.isNotBlank()) {
-            getString(R.string.tpl_editor_subtitle_mode_operator, labelMode, operatorName)
+            getString(R.string.tpl_editor_subtitle_mode_operator, modeLabel, operatorName)
         } else {
-            getString(R.string.tpl_editor_subtitle_mode_only, labelMode)
+            getString(R.string.tpl_editor_subtitle_mode_only, modeLabel)
         }
         tvModeBadge.text = getString(if (isExit) R.string.tpl_mode_code_exit else R.string.tpl_mode_code_entry)
     }
@@ -138,21 +154,7 @@ class TemplateEditorActivity : BaseActivity() {
             getString(R.string.tpl_tab_kolom),
             getString(R.string.tpl_tab_preview)
         )
-        val icons = listOf(
-            android.R.drawable.ic_menu_myplaces,
-            android.R.drawable.ic_menu_gallery,
-            android.R.drawable.ic_menu_manage,
-            android.R.drawable.ic_menu_sort_by_size,
-            android.R.drawable.ic_menu_view
-        )
-
-        titles.forEachIndexed { index, title ->
-            tabLayout.addTab(
-                tabLayout.newTab()
-                    .setText(title)
-                    .setIcon(icons[index])
-            )
-        }
+        titles.forEach { tabLayout.addTab(tabLayout.newTab().setText(it)) }
 
         tabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab) = switchTab(tab.position)
@@ -161,9 +163,12 @@ class TemplateEditorActivity : BaseActivity() {
         })
     }
 
-    private fun inflateTabContents() {
+    private fun inflateTabs() {
         layoutInflater.inflate(R.layout.tab_template_identitas, tabContainers[0], true)
+        layoutInflater.inflate(R.layout.tab_template_logo, tabContainers[1], true)
+        layoutInflater.inflate(R.layout.tab_template_tampilan, tabContainers[2], true)
         layoutInflater.inflate(R.layout.tab_template_kolom, tabContainers[3], true)
+        layoutInflater.inflate(R.layout.tab_template_preview, tabContainers[4], true)
 
         val isExit = mode == TemplateMode.EXIT
         tabContainers[3].findViewById<View>(R.id.section_payment_methods)?.visibility =
@@ -174,28 +179,138 @@ class TemplateEditorActivity : BaseActivity() {
             if (isExit) View.VISIBLE else View.GONE
     }
 
-    private fun bindIdentitasSpinners() {
-        val aligns = TemplateAlign.entries.map { getString(it.labelRes) }
-        val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, aligns)
-        tabContainers[0].findViewById<Spinner>(R.id.sp_header_align)?.adapter = adapter
-        tabContainers[0].findViewById<Spinner>(R.id.sp_subheader_align)?.adapter = adapter
+    private fun bindSpinners() {
+        val idRoot = tabContainers[0]
+        val styleRoot = tabContainers[2]
+
+        val alignLabels = HeaderAlign.entries.map { it.wireValue }
+        idRoot.findViewById<Spinner>(R.id.sp_header_align)?.adapter =
+            ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, alignLabels)
+        idRoot.findViewById<Spinner>(R.id.sp_subheader_align)?.adapter =
+            ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, alignLabels)
+
+        val papers = listOf("58mm", "80mm")
+        styleRoot.findViewById<Spinner>(R.id.sp_paper_width)?.adapter =
+            ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, papers)
+
+        val formats = BarcodeFormat.entries.map { it.wireValue }
+        styleRoot.findViewById<Spinner>(R.id.sp_barcode_fmt)?.adapter =
+            ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, formats)
+
+        val sizes = BarcodeSize.entries.map { it.wireValue }
+        styleRoot.findViewById<Spinner>(R.id.sp_barcode_size)?.adapter =
+            ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, sizes)
+
+        val qrModes = QrContentMode.entries.map { it.wireValue }
+        styleRoot.findViewById<Spinner>(R.id.sp_qr_content_mode)?.adapter =
+            ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, qrModes)
     }
 
-    private fun populateFromInitial() {
-        val base = initialEntryTemplate
+    private fun bindLogoActions() {
+        val logoRoot = tabContainers[1]
+        logoRoot.findViewById<MaterialButton>(R.id.btn_pick_logo)?.setOnClickListener {
+            pickLogoLauncher.launch("image/*")
+        }
+        logoRoot.findViewById<MaterialButton>(R.id.btn_clear_logo)?.setOnClickListener {
+            currentLogoUrl = ""
+            currentLogoFileId = ""
+            logoRoot.findViewById<SwitchMaterial>(R.id.sw_show_logo)?.isChecked = false
+            updateLogoPreviewUi()
+        }
+    }
+
+    private fun uploadSelectedLogo(uri: Uri) {
+        val logoRoot = tabContainers[1]
+        val btnPick = logoRoot.findViewById<MaterialButton>(R.id.btn_pick_logo)
+        val tvStatus = logoRoot.findViewById<TextView>(R.id.tv_logo_status)
+        val scopeKey = initialTemplate?.scopeKey ?: EntryTemplateKeys.SCOPE_GLOBAL
+
+        btnPick?.isEnabled = false
+        tvStatus?.text = "Mengupload logo..."
+
+        lifecycleScope.launch {
+            logoUploader.upload(uri, scopeKey)
+                .onSuccess { uploaded ->
+                    if (isFinishing || isDestroyed) return@onSuccess
+                    currentLogoUrl = uploaded.url
+                    currentLogoFileId = uploaded.fileId
+                    logoRoot.findViewById<SwitchMaterial>(R.id.sw_show_logo)?.isChecked = true
+                    updateLogoPreviewUi()
+                    Toast.makeText(this@TemplateEditorActivity, "Logo terupload", Toast.LENGTH_SHORT).show()
+                }
+                .onFailure { err ->
+                    if (isFinishing || isDestroyed) return@onFailure
+                    tvStatus?.text = err.message ?: "Gagal upload logo"
+                    Toast.makeText(this@TemplateEditorActivity, tvStatus?.text, Toast.LENGTH_SHORT).show()
+                }
+            btnPick?.isEnabled = true
+        }
+    }
+
+    private fun updateLogoPreviewUi() {
+        val logoRoot = tabContainers[1]
+        val tvStatus = logoRoot.findViewById<TextView>(R.id.tv_logo_status)
+        val ivLogo = logoRoot.findViewById<ImageView>(R.id.iv_logo_preview)
+
+        if (currentLogoUrl.isBlank()) {
+            tvStatus?.text = getString(R.string.tpl_logo_empty)
+            ivLogo?.setImageDrawable(null)
+            return
+        }
+
+        tvStatus?.text = getString(R.string.tpl_logo_selected, currentLogoUrl)
+        lifecycleScope.launch {
+            val bmp = withContext(Dispatchers.IO) {
+                runCatching {
+                    URL(currentLogoUrl).openStream().use { android.graphics.BitmapFactory.decodeStream(it) }
+                }.getOrNull()
+            }
+            if (!isFinishing && !isDestroyed && bmp != null) {
+                ivLogo?.setImageBitmap(bmp)
+            }
+        }
+    }
+
+    private fun populateForm() {
+        val base = initialTemplate
         val idRoot = tabContainers[0]
+        val logoRoot = tabContainers[1]
+        val styleRoot = tabContainers[2]
         val colRoot = tabContainers[3]
+
+        val etCode = idRoot.findViewById<EditText>(R.id.et_tpl_code)
+        etCode?.setText(base?.code.orEmpty())
+        etCode?.isEnabled = base == null || base.id.isBlank()
 
         idRoot.findViewById<EditText>(R.id.et_tpl_name)?.setText(base?.name.orEmpty())
         idRoot.findViewById<EditText>(R.id.et_header_text)?.setText(base?.headerTitle.orEmpty())
         idRoot.findViewById<EditText>(R.id.et_subheader_text)?.setText(base?.subtitle.orEmpty())
+        idRoot.findViewById<Spinner>(R.id.sp_header_align)?.setSelection(
+            HeaderAlign.entries.indexOf(base?.headerAlign ?: HeaderAlign.CENTER).coerceAtLeast(0)
+        )
 
-        val alignIdx = when (base?.headerAlign) {
-            HeaderAlign.LEFT -> 0
-            HeaderAlign.RIGHT -> 2
-            else -> 1
-        }
-        idRoot.findViewById<Spinner>(R.id.sp_header_align)?.setSelection(alignIdx)
+        currentLogoUrl = base?.logoUrl.orEmpty()
+        currentLogoFileId = base?.logoFileId.orEmpty()
+        logoRoot.findViewById<SwitchMaterial>(R.id.sw_show_logo)?.isChecked = base?.showLogo ?: false
+        updateLogoPreviewUi()
+
+        styleRoot.findViewById<Spinner>(R.id.sp_paper_width)?.setSelection(
+            if (base?.paperWidthMm == EntryTemplateKeys.PAPER_80) 1 else 0
+        )
+        styleRoot.findViewById<Spinner>(R.id.sp_barcode_fmt)?.setSelection(
+            BarcodeFormat.entries.indexOf(base?.barcodeFormat ?: BarcodeFormat.CODE_128).coerceAtLeast(0)
+        )
+        styleRoot.findViewById<Spinner>(R.id.sp_barcode_size)?.setSelection(
+            BarcodeSize.entries.indexOf(base?.barcodeSize ?: BarcodeSize.MEDIUM).coerceAtLeast(0)
+        )
+        styleRoot.findViewById<Spinner>(R.id.sp_qr_content_mode)?.setSelection(
+            QrContentMode.entries.indexOf(base?.qrContentMode ?: QrContentMode.TICKET_NO).coerceAtLeast(0)
+        )
+        styleRoot.findViewById<SwitchMaterial>(R.id.sw_compact_mode)?.isChecked = base?.compactMode ?: false
+        styleRoot.findViewById<SwitchMaterial>(R.id.sw_barcode_tall)?.isChecked = base?.barcodeTall ?: false
+        styleRoot.findViewById<EditText>(R.id.et_footer_lines)?.setText(
+            base?.footerLines.orEmpty().joinToString("\n")
+        )
 
         colRoot.findViewById<SwitchMaterial>(R.id.sw_col_header)?.isChecked = base != null
         colRoot.findViewById<SwitchMaterial>(R.id.sw_col_subheader)?.isChecked =
@@ -206,44 +321,119 @@ class TemplateEditorActivity : BaseActivity() {
         colRoot.findViewById<SwitchMaterial>(R.id.sw_col_plate)?.isChecked = base?.showPlate ?: true
     }
 
-    private fun buildEntryTemplateFromForm(): EntryTemplate {
-        val base = initialEntryTemplate
+    private fun buildFromForm(): EntryTemplate {
+        val base = initialTemplate
         val idRoot = tabContainers[0]
+        val logoRoot = tabContainers[1]
+        val styleRoot = tabContainers[2]
         val colRoot = tabContainers[3]
 
+        val rawCode = idRoot.findViewById<EditText>(R.id.et_tpl_code)?.text?.toString()?.trim()?.uppercase().orEmpty()
         val name = idRoot.findViewById<EditText>(R.id.et_tpl_name)?.text?.toString()?.trim().orEmpty()
         val header = idRoot.findViewById<EditText>(R.id.et_header_text)?.text?.toString()?.trim().orEmpty()
         val subheader = idRoot.findViewById<EditText>(R.id.et_subheader_text)?.text?.toString()?.trim().orEmpty()
-        val align = when (idRoot.findViewById<Spinner>(R.id.sp_header_align)?.selectedItemPosition) {
-            0 -> HeaderAlign.LEFT
-            2 -> HeaderAlign.RIGHT
-            else -> HeaderAlign.CENTER
-        }
 
-        return (base ?: EntryTemplate(
-            id = "",
-            scopeKey = EntryTemplateKeys.SCOPE_GLOBAL,
-            code = "",
-            name = "",
-            headerTitle = "",
-            barcodeFormat = BarcodeFormat.CODE_128,
-            barcodeSize = BarcodeSize.MEDIUM
-        )).copy(
-            name = name.ifEmpty { base?.name.orEmpty() },
-            headerTitle = header.ifEmpty { base?.headerTitle.orEmpty() },
+        val align = HeaderAlign.entries.getOrElse(
+            idRoot.findViewById<Spinner>(R.id.sp_header_align)?.selectedItemPosition ?: 1
+        ) { HeaderAlign.CENTER }
+
+        val paperWidth = if (styleRoot.findViewById<Spinner>(R.id.sp_paper_width)?.selectedItemPosition == 1) {
+            EntryTemplateKeys.PAPER_80
+        } else {
+            EntryTemplateKeys.PAPER_58
+        }
+        val fmt = BarcodeFormat.entries.getOrElse(
+            styleRoot.findViewById<Spinner>(R.id.sp_barcode_fmt)?.selectedItemPosition ?: 1
+        ) { BarcodeFormat.CODE_128 }
+        val size = BarcodeSize.entries.getOrElse(
+            styleRoot.findViewById<Spinner>(R.id.sp_barcode_size)?.selectedItemPosition ?: 1
+        ) { BarcodeSize.MEDIUM }
+        val qrMode = QrContentMode.entries.getOrElse(
+            styleRoot.findViewById<Spinner>(R.id.sp_qr_content_mode)?.selectedItemPosition ?: 0
+        ) { QrContentMode.TICKET_NO }
+
+        val footerLines = styleRoot.findViewById<EditText>(R.id.et_footer_lines)
+            ?.text?.toString()
+            ?.lines()
+            ?.map { it.trim() }
+            ?.filter { it.isNotEmpty() }
+            ?.take(8)
+            .orEmpty()
+
+        val showLogo = logoRoot.findViewById<SwitchMaterial>(R.id.sw_show_logo)?.isChecked ?: false
+
+        return EntryTemplate(
+            id = base?.id.orEmpty(),
+            scopeKey = base?.scopeKey ?: EntryTemplateKeys.SCOPE_GLOBAL,
+            code = if (base == null || base.id.isBlank()) rawCode else base.code,
+            name = name.ifEmpty { "Template Tiket Masuk" },
             subtitle = subheader,
+            headerTitle = header.ifEmpty { "TIKET PARKIR MASUK" },
             headerAlign = align,
+            paperWidthMm = paperWidth,
+            compactMode = styleRoot.findViewById<SwitchMaterial>(R.id.sw_compact_mode)?.isChecked ?: false,
+            showLogo = showLogo && currentLogoUrl.isNotBlank(),
+            logoUrl = currentLogoUrl,
+            logoFileId = if (currentLogoUrl.isBlank()) "" else currentLogoFileId,
             showAddress = colRoot.findViewById<SwitchMaterial>(R.id.sw_col_address)?.isChecked ?: false,
             showTicketNo = colRoot.findViewById<SwitchMaterial>(R.id.sw_col_ticket)?.isChecked ?: true,
             showGateOperator = colRoot.findViewById<SwitchMaterial>(R.id.sw_col_gate)?.isChecked ?: false,
-            showPlate = colRoot.findViewById<SwitchMaterial>(R.id.sw_col_plate)?.isChecked ?: true
+            showPlate = colRoot.findViewById<SwitchMaterial>(R.id.sw_col_plate)?.isChecked ?: true,
+            showVehicleType = base?.showVehicleType ?: true,
+            showEntryTime = base?.showEntryTime ?: true,
+            showMemberInfo = base?.showMemberInfo ?: false,
+            barcodeFormat = fmt,
+            barcodeSize = size,
+            qrContentMode = qrMode,
+            barcodeTall = styleRoot.findViewById<SwitchMaterial>(R.id.sw_barcode_tall)?.isChecked ?: false,
+            footerLines = footerLines,
+            isSystem = base?.isSystem ?: false,
+            isActive = base?.isActive ?: false,
+            isHidden = base?.isHidden ?: false,
+            version = base?.version ?: 1
         )
+    }
+
+    private fun renderPreview() {
+        val tpl = buildFromForm()
+        val sample = EntryTemplateLabels.fromContext(
+            context = this,
+            brandName = getString(R.string.header_pos_title),
+            address = operatorName,
+            ticketNo = "",
+            gateName = "",
+            operatorName = operatorName,
+            plateNumber = "",
+            vehicleType = "",
+            entryTimeFormatted = ""
+        )
+        val previewText = EntryTemplateFormatter.renderPreviewText(tpl, sample)
+        val previewRoot = tabContainers[4]
+        previewRoot.findViewById<TextView>(R.id.tv_preview_entry_paper)?.text = previewText
+
+        val ivPreviewLogo = previewRoot.findViewById<ImageView>(R.id.iv_preview_logo)
+        if (tpl.showLogo && tpl.logoUrl.isNotBlank()) {
+            ivPreviewLogo?.visibility = View.VISIBLE
+            lifecycleScope.launch {
+                val bmp = withContext(Dispatchers.IO) {
+                    runCatching {
+                        URL(tpl.logoUrl).openStream().use { android.graphics.BitmapFactory.decodeStream(it) }
+                    }.getOrNull()
+                }
+                if (!isFinishing && !isDestroyed && bmp != null) {
+                    ivPreviewLogo?.setImageBitmap(bmp)
+                }
+            }
+        } else {
+            ivPreviewLogo?.visibility = View.GONE
+        }
     }
 
     private fun switchTab(position: Int) {
         tabContainers.forEachIndexed { idx, container ->
             container.visibility = if (idx == position) View.VISIBLE else View.GONE
         }
+        if (position == 4) renderPreview()
         findViewById<View>(R.id.scroll_editor_content).scrollTo(0, 0)
     }
 
@@ -257,9 +447,10 @@ class TemplateEditorActivity : BaseActivity() {
                 Toast.makeText(this, getString(R.string.tpl_toast_save_ready, mode.name), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            val updated = buildEntryTemplateFromForm()
-            val isCreate = initialEntryTemplate == null || initialEntryTemplate?.id.isNullOrBlank()
+            val updated = buildFromForm()
+            val isCreate = initialTemplate == null || initialTemplate?.id.isNullOrBlank()
             btnSave.isEnabled = false
+
             lifecycleScope.launch {
                 val res = if (isCreate) {
                     repo.createCustom(updated)
@@ -268,6 +459,7 @@ class TemplateEditorActivity : BaseActivity() {
                 }
                 btnSave.isEnabled = true
                 if (isFinishing || isDestroyed) return@launch
+
                 res.onSuccess {
                     setResult(Activity.RESULT_OK)
                     finish()
@@ -285,12 +477,12 @@ class TemplateEditorActivity : BaseActivity() {
         }
 
         btnReset.setOnClickListener {
-            populateFromInitial()
+            populateForm()
             Toast.makeText(this, getString(R.string.tpl_toast_reset_draft, mode.name), Toast.LENGTH_SHORT).show()
         }
 
         btnTestPrint.setOnClickListener {
-            val tpl = buildEntryTemplateFromForm()
+            val tpl = buildFromForm()
             val sample = EntryTemplateLabels.fromContext(
                 context = this,
                 brandName = getString(R.string.header_pos_title),
@@ -303,9 +495,13 @@ class TemplateEditorActivity : BaseActivity() {
                 entryTimeFormatted = ""
             )
             val preview = EntryTemplateFormatter.renderPreviewText(tpl, sample)
-            Toast.makeText(this, preview.lines().firstOrNull().orEmpty().ifBlank {
-                getString(R.string.tpl_toast_test_print_ready, mode.name)
-            }, Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                this,
+                preview.lines().firstOrNull().orEmpty().ifBlank {
+                    getString(R.string.tpl_toast_test_print_ready, mode.name)
+                },
+                Toast.LENGTH_SHORT
+            ).show()
         }
     }
 
