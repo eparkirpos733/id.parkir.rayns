@@ -311,4 +311,82 @@
     <string name="entry_tpl_lbl_time">Masuk</string>
     <string name="entry_tpl_lbl_member">Member</string>
     <string name="entry_tpl_lbl_exp">s/d</string>
+        <!-- Template Editor (ENTRY & EXIT) -->
+    <string name="tpl_editor_title">Pengaturan Template</string>
+    <string name="tpl_editor_subtitle_default">Edit / Tambah Template</string>
+    <string name="tpl_editor_subtitle_mode_only">Edit / Tambah %1$s</string>
+    <string name="tpl_editor_subtitle_mode_operator">%1$s • %2$s</string>
+    <string name="tpl_editor_badge">EDITOR</string>
+    <string name="tpl_mode_entry">Tiket Masuk</string>
+    <string name="tpl_mode_exit">Struk Keluar</string>
+    <string name="tpl_mode_code_entry">ENTRY</string>
+    <string name="tpl_mode_code_exit">EXIT</string>
+
+    <string name="tpl_tab_identitas">Identitas</string>
+    <string name="tpl_tab_logo">Logo</string>
+    <string name="tpl_tab_tampilan">Tampilan</string>
+    <string name="tpl_tab_kolom">Kolom</string>
+    <string name="tpl_tab_preview">Preview</string>
+
+    <string name="tpl_btn_save">Simpan Template</string>
+    <string name="tpl_btn_reset">Reset</string>
+    <string name="tpl_btn_test_print">Test Print</string>
+
+    <string name="tpl_toast_save_ready">Siap dihubungkan ke simpan %1$s</string>
+    <string name="tpl_toast_reset_draft">Reset draft %1$s</string>
+    <string name="tpl_toast_test_print_ready">Siap dihubungkan ke Test Print %1$s</string>
+
+    <string name="tpl_align_left">Rata Kiri</string>
+    <string name="tpl_align_center">Tengah</string>
+    <string name="tpl_align_right">Rata Kanan</string>
+
+    <string name="tpl_identitas_section">Identitas &amp; Lokasi</string>
+    <string name="tpl_identitas_hint">Semua kolom terbuka • Mode Mall 3 (Sewa, Pajak &amp; Total) aktif.</string>
+    <string name="tpl_label_name">Nama Template</string>
+    <string name="tpl_hint_name">MALL TAMAN ANGGREK</string>
+    <string name="tpl_label_type">Jenis Template Struk</string>
+    <string name="tpl_label_header">Judul / Header Struk</string>
+    <string name="tpl_hint_header">Judul bagian atas struk</string>
+    <string name="tpl_label_header_align">Perataan Judul / Header</string>
+    <string name="tpl_label_subheader">Sub Header Struk (Opsional)</string>
+    <string name="tpl_hint_subheader">Mis. UNIT PARKIR / DIVISI OPERASIONAL</string>
+    <string name="tpl_label_subheader_align">Perataan Sub Header</string>
+    <string name="tpl_label_address">Alamat Gedung / Lokasi</string>
+    <string name="tpl_hint_address">Alamat lengkap gedung atau lokasi (opsional)</string>
+    <string name="tpl_label_doc_subtitle">Sub-Judul / Label Dokumen (Opsional)</string>
+    <string name="tpl_hint_doc_subtitle">Mis. BUKTI PEMBAYARAN / STRUK PEMBAYARAN</string>
+    <string name="tpl_label_gate_in_out">Kode / Nama Gate (Masuk &amp; Keluar)</string>
+    <string name="tpl_hint_gate_in">GATE-IN</string>
+    <string name="tpl_hint_gate_out">GATE-OUT</string>
+    <string name="tpl_label_sample_plate">Plat Nomor Sampel (Preview)</string>
+    <string name="tpl_hint_sample_plate">B 1234 XYZ</string>
+
+    <string name="tpl_kolom_section">Kolom Struk, Metode Bayar &amp; Label</string>
+    <string name="tpl_col_header">Tampilkan Judul / Header</string>
+    <string name="tpl_col_subheader">Tampilkan Sub Header</string>
+    <string name="tpl_col_location">Tampilkan Lokasi / Gedung</string>
+    <string name="tpl_col_address">Tampilkan Alamat</string>
+    <string name="tpl_col_doc_sub">Tampilkan Sub-Judul Dokumen</string>
+    <string name="tpl_col_ticket">Tampilkan Kode / ID Tiket</string>
+    <string name="tpl_col_gate">Tampilkan Gate Masuk / Keluar</string>
+    <string name="tpl_col_operator">Tampilkan Operator / Kasir</string>
+    <string name="tpl_col_plate">Tampilkan Plat Nomor / Kendaraan</string>
+    <string name="tpl_col_duration">Tampilkan Durasi Parkir</string>
+    <string name="tpl_col_card">Tampilkan Info Kartu / Saldo e-Money</string>
+    <string name="tpl_col_footer">Tampilkan Footer Struk</string>
+
+    <string name="tpl_payment_section">Metode Pembayaran</string>
+    <string name="tpl_pay_cash">Aktifkan Pembayaran Tunai</string>
+    <string name="tpl_label_cash">Tunai</string>
+    <string name="tpl_pay_qris">Aktifkan Pembayaran QRIS</string>
+    <string name="tpl_label_qris">QRIS</string>
+
+    <string name="tpl_label_operator">Kasir</string>
+    <string name="tpl_label_in">Masuk</string>
+    <string name="tpl_label_out">Keluar</string>
+    <string name="tpl_label_gate_in">Gate In</string>
+    <string name="tpl_label_gate_out">Gate Out</string>
+    <string name="tpl_label_duration">Durasi</string>
+    <string name="tpl_label_fee">Biaya Parkir</string>
+
 </resources>
