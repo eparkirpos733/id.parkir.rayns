@@ -226,10 +226,7 @@ class TemplateEditorActivity : BaseActivity() {
         if (mode == TemplateMode.EXIT) return
 
         val idRoot = tabContainers[0]
-        val colRoot = tabContainers[3]
-
         removeViewWithLabelAbove(idRoot, R.id.et_gate_in)
-        colRoot.findViewById<View>(R.id.et_lbl_in)?.let { (it.parent as? ViewGroup)?.removeView(it) }
     }
 
     private fun bindSpinners() {
@@ -532,8 +529,7 @@ class TemplateEditorActivity : BaseActivity() {
         val sampleOperator = colRoot.findViewById<EditText>(R.id.et_sample_operator)
             ?.text?.toString()?.trim().orEmpty()
             .ifBlank { operatorName.ifBlank { "Operator" } }
-        val lblIn = colRoot.findViewById<EditText>(R.id.et_lbl_in)
-            ?.text?.toString()?.trim().orEmpty().ifBlank { "Masuk" }
+        val lblIn = "Masuk"
         val lblGateIn = colRoot.findViewById<EditText>(R.id.et_lbl_gate_in)
             ?.text?.toString()?.trim().orEmpty().ifBlank { tpl.code.ifBlank { "GATE-1" } }
         val lblTicket = colRoot.findViewById<EditText>(R.id.et_lbl_ticket)
