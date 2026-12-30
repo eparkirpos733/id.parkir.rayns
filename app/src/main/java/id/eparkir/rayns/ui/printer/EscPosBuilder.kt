@@ -9,6 +9,17 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.max
 
+enum class PrintColorMode(val wireValue: String) {
+    AUTO("AUTO"),
+    BLACK("BLACK"),
+    SECONDARY_COLOR("SECONDARY_COLOR");
+
+    companion object {
+        fun fromWire(raw: String?): PrintColorMode =
+            entries.firstOrNull { it.wireValue.equals(raw?.trim(), ignoreCase = true) } ?: AUTO
+    }
+}
+
 data class EscPosPayload(
     val bytes: ByteArray,
     val previewText: String
@@ -21,6 +32,8 @@ object EscPosBuilder {
     private val ALIGN_CENTER = byteArrayOf(0x1B, 0x61, 0x01)
     private val BOLD_ON = byteArrayOf(0x1B, 0x45, 0x01)
     private val BOLD_OFF = byteArrayOf(0x1B, 0x45, 0x00)
+    private val COLOR_BLACK = byteArrayOf(0x1B, 0x72, 0x00)
+    private val COLOR_SECONDARY = byteArrayOf(0x1B, 0x72, 0x01)
     private val FEED_3 = byteArrayOf(0x1B, 0x64, 0x03)
     private val PARTIAL_CUT = byteArrayOf(0x1D, 0x56, 0x42, 0x00)
     private val LINE_BREAK = byteArrayOf(0x0A)
@@ -38,7 +51,8 @@ object EscPosBuilder {
         config: PrinterConfig,
         modeLabel: String = config.mode.name,
         testModeLabel: String = config.testPrintMode.name,
-        timestampMs: Long = System.currentTimeMillis()
+        timestampMs: Long = System.currentTimeMillis(),
+        colorMode: PrintColorMode = PrintColorMode.AUTO
     ): EscPosPayload {
         val cols = columnsForWidth(config.paperWidthMm)
         val divider = "-".repeat(cols)
@@ -62,6 +76,7 @@ object EscPosBuilder {
             add(row("OPR", sanitizeAscii(config.operatorDisplayName), cols))
             add(row("MODE", sanitizeAscii(modeLabel), cols))
             add(row("TEST", sanitizeAscii(testModeLabel), cols))
+            add(row("COLOR", colorMode.wireValue, cols))
             add(row("WIDTH", "${config.paperWidthMm}mm (${cols}c)", cols))
             add(row("TARGET", sanitizeAscii(targetSummary), cols))
 
@@ -79,18 +94,21 @@ object EscPosBuilder {
         val out = ByteArrayOutputStream()
 
         out.write(ESC_INIT)
+        applyColorCommand(out, colorMode, isHeaderOrLogo = true)
         out.write(ALIGN_CENTER)
         out.write(BOLD_ON)
         out.write(encode(lines.first()))
         out.write(LINE_BREAK)
         out.write(BOLD_OFF)
 
+        applyColorCommand(out, colorMode, isHeaderOrLogo = false)
         out.write(ALIGN_LEFT)
         for (i in 1 until lines.size) {
             out.write(encode(lines[i]))
             out.write(LINE_BREAK)
         }
 
+        out.write(COLOR_BLACK)
         out.write(FEED_3)
         if (config.autoCut) {
             out.write(PARTIAL_CUT)
@@ -108,24 +126,29 @@ object EscPosBuilder {
         previewText: String,
         logoBitmap: Bitmap? = null,
         qrBitmap: Bitmap? = null,
-        qrCaption: String = ""
+        qrCaption: String = "",
+        colorMode: PrintColorMode = PrintColorMode.AUTO
     ): EscPosPayload {
         val out = ByteArrayOutputStream()
         val maxPx = maxRasterWidthPx(paperWidthMm)
 
         out.write(ESC_INIT)
+        out.write(COLOR_BLACK)
 
         if (logoBitmap != null && !logoBitmap.isRecycled) {
             val maxLogoPx = (maxPx * 0.65f).toInt().coerceAtLeast(96)
             val rasterLogo = bitmapToGsVRaster(logoBitmap, maxLogoPx, threshold = 175)
             if (rasterLogo.isNotEmpty()) {
+                applyColorCommand(out, colorMode, isHeaderOrLogo = true)
                 out.write(ALIGN_CENTER)
                 out.write(rasterLogo)
                 out.write(LINE_BREAK)
+                out.write(COLOR_BLACK)
             }
         }
 
         if (previewText.isNotBlank()) {
+            out.write(COLOR_BLACK)
             out.write(ALIGN_LEFT)
             previewText.lines().forEach { line ->
                 out.write(encode(sanitizeAscii(line)))
@@ -138,6 +161,7 @@ object EscPosBuilder {
             val rasterQr = bitmapToGsVRaster(qrBitmap, maxQrPx, threshold = 140)
             if (rasterQr.isNotEmpty()) {
                 out.write(LINE_BREAK)
+                out.write(COLOR_BLACK)
                 out.write(ALIGN_CENTER)
                 out.write(rasterQr)
                 out.write(LINE_BREAK)
@@ -148,6 +172,7 @@ object EscPosBuilder {
             }
         }
 
+        out.write(COLOR_BLACK)
         out.write(FEED_3)
         if (autoCut) {
             out.write(PARTIAL_CUT)
@@ -205,6 +230,18 @@ object EscPosBuilder {
         out.write(byteArrayOf(0x1D, 0x76, 0x30, 0x00, xL, xH, yL, yH))
         out.write(raster)
         return out.toByteArray()
+    }
+
+    private fun applyColorCommand(
+        out: ByteArrayOutputStream,
+        colorMode: PrintColorMode,
+        isHeaderOrLogo: Boolean
+    ) {
+        when (colorMode) {
+            PrintColorMode.BLACK -> out.write(COLOR_BLACK)
+            PrintColorMode.SECONDARY_COLOR -> out.write(if (isHeaderOrLogo) COLOR_SECONDARY else COLOR_BLACK)
+            PrintColorMode.AUTO -> out.write(COLOR_BLACK)
+        }
     }
 
     private fun center(text: String, cols: Int): String {
