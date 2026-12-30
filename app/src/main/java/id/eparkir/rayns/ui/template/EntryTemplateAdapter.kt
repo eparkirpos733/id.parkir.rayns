@@ -54,6 +54,9 @@ class EntryTemplateAdapter(
         }
         holder.tvMeta.text = "${item.paperWidthMm}mm • ${item.barcodeFormat.name} • ${item.barcodeSize.name}"
         holder.tvPreview.text = EntryTemplateFormatter.renderPreviewText(item, sampleData)
+            .lines()
+            .filterNot { it.trim() in setOf("SMALL", "MEDIUM", "LARGE", "TKT-001") }
+            .joinToString("\n")
 
         holder.btnActivate.isEnabled = !item.isActive
         holder.btnActivate.text = ctx.getString(R.string.entry_tpl_activate)
