@@ -25,6 +25,27 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
+        android:text="@string/tpl_label_code"
+        android:textColor="#E2E8F0"
+        android:textSize="13sp" />
+
+    <EditText
+        android:id="@+id/et_tpl_code"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="6dp"
+        android:background="#101B33"
+        android:hint="@string/tpl_hint_code"
+        android:paddingHorizontal="14dp"
+        android:singleLine="true"
+        android:textColor="#F8FAFC"
+        android:textColorHint="#64748B"
+        android:textSize="14sp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
         android:text="@string/tpl_label_name"
         android:textColor="#E2E8F0"
         android:textSize="13sp" />
