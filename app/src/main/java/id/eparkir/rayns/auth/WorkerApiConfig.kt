@@ -23,6 +23,9 @@ object WorkerApiConfig {
     const val ENTRY_TEMPLATES_ACTIVE_PATH = "/api/entry-templates/active"
     const val ENTRY_TEMPLATES_AUDIT_PATH = "/api/entry-templates/audit"
 
+    const val LICENSE_STATUS_PATH = "/api/license/status"
+    const val LICENSE_CONSUME_PATH = "/api/license/consume"
+
     fun resolveBaseUrl(overrideBaseUrl: String? = null): String {
         val candidate = overrideBaseUrl?.trim().orEmpty()
         return if (candidate.startsWith("http://") || candidate.startsWith("https://")) {
