@@ -11,7 +11,6 @@ import android.os.Bundle
 import android.util.Base64
 import android.view.View
 import android.widget.ImageView
-import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -21,6 +20,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.button.MaterialButton
 import id.eparkir.rayns.BaseActivity
 import id.eparkir.rayns.PosHeaderController
 import id.eparkir.rayns.R
@@ -129,48 +129,48 @@ class MainActivity : BaseActivity() {
         if (licenseLockDialog?.isShowing == true) return
 
         val info = status.paymentInfo
-        val pad = dp(16)
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(pad, dp(8), pad, dp(4))
-        }
+        val dialogView = layoutInflater.inflate(R.layout.dialog_license_locked, null)
 
-        val tvMsg = TextView(this).apply {
-            text = buildString {
-                append(status.popup.message)
-                if (status.reason.isNotBlank()) {
-                    append("\nAlasan: ${status.reason}")
-                }
-                val bankLine = listOf(info.bankName, info.accountNumber, info.accountName)
-                    .filter { it.isNotBlank() }
-                    .joinToString(" • ")
-                if (bankLine.isNotBlank()) append("\nRekening: $bankLine")
-                if (info.whatsappAdmin.isNotBlank()) append("\nWA Admin: ${info.whatsappAdmin}")
-                if (info.supportEmail.isNotBlank()) append("\nEmail: ${info.supportEmail}")
-            }
-            setTextColor(Color.parseColor("#1E293B"))
-            textSize = 13f
-        }
-        container.addView(tvMsg)
+        val tvBadge = dialogView.findViewById<TextView>(R.id.tv_license_badge)
+        val tvTitle = dialogView.findViewById<TextView>(R.id.tv_license_title)
+        val tvMessage = dialogView.findViewById<TextView>(R.id.tv_license_message)
+        val tvMeta = dialogView.findViewById<TextView>(R.id.tv_license_meta)
+        val cardQris = dialogView.findViewById<View>(R.id.card_license_qris)
+        val ivQris = dialogView.findViewById<ImageView>(R.id.iv_license_qris)
+        val btnCopy = dialogView.findViewById<MaterialButton>(R.id.btn_license_copy)
+        val btnLogout = dialogView.findViewById<MaterialButton>(R.id.btn_license_logout)
+        val btnWa = dialogView.findViewById<MaterialButton>(R.id.btn_license_wa)
 
-        val ivQris = ImageView(this).apply {
-            visibility = View.GONE
-            adjustViewBounds = true
-            maxHeight = dp(240)
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            setPadding(0, dp(12), 0, 0)
+        tvBadge.text = status.reason.ifBlank { "LICENSE_LOCKED" }
+        tvTitle.text = status.popup.title
+        tvMessage.text = status.popup.message
+
+        val metaLines = buildList {
+            if (status.reason.isNotBlank()) add("Alasan: ${status.reason}")
+            val bankLine = listOf(info.bankName, info.accountNumber, info.accountName)
+                .filter { it.isNotBlank() }
+                .joinToString(" • ")
+            if (bankLine.isNotBlank()) add("Rekening: $bankLine")
+            if (info.whatsappAdmin.isNotBlank()) add("WA Admin: ${info.whatsappAdmin}")
+            if (info.supportEmail.isNotBlank()) add("Email: ${info.supportEmail}")
         }
-        container.addView(ivQris)
+        tvMeta.text = if (metaLines.isNotEmpty()) {
+            metaLines.joinToString("\n")
+        } else {
+            "Hubungi admin untuk info pembayaran."
+        }
 
         val qrisUrl = info.qrisImageUrl.trim()
         if (qrisUrl.startsWith("http://", true) || qrisUrl.startsWith("https://", true)) {
             val cacheFile = File(File(cacheDir, "billing_qris"), "qris_license.jpg")
             val cachedBmp = if (cacheFile.exists() && cacheFile.length() > 0L) {
                 BitmapFactory.decodeFile(cacheFile.absolutePath)
-            } else null
+            } else {
+                null
+            }
             if (cachedBmp != null) {
                 ivQris.setImageBitmap(cachedBmp)
-                ivQris.visibility = View.VISIBLE
+                cardQris.visibility = View.VISIBLE
             }
             lifecycleScope.launch {
                 val ok = withContext(Dispatchers.IO) {
@@ -180,39 +180,50 @@ class MainActivity : BaseActivity() {
                     val bmp = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(cacheFile.absolutePath) }
                     if (bmp != null) {
                         ivQris.setImageBitmap(bmp)
-                        ivQris.visibility = View.VISIBLE
+                        cardQris.visibility = View.VISIBLE
                     }
                 }
             }
         }
 
-        val builder = AlertDialog.Builder(this)
-            .setTitle(status.popup.title)
-            .setView(container)
+        val dialog = AlertDialog.Builder(this)
+            .setView(dialogView)
             .setCancelable(false)
+            .create()
 
-        if (info.accountNumber.isNotBlank()) {
-            builder.setNeutralButton("Salin Rek") { _, _ ->
-                val cm = getSystemService(CLIPBOARD_SERVICE) as? ClipboardManager
-                cm?.setPrimaryClip(ClipData.newPlainText("rekening", info.accountNumber))
-                Toast.makeText(this, "Nomor rekening disalin", Toast.LENGTH_SHORT).show()
-            }
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+
+        btnCopy.visibility = if (info.accountNumber.isNotBlank()) View.VISIBLE else View.GONE
+        btnCopy.setOnClickListener {
+            val cm = getSystemService(CLIPBOARD_SERVICE) as? ClipboardManager
+            cm?.setPrimaryClip(ClipData.newPlainText("rekening", info.accountNumber))
+            Toast.makeText(this, "Nomor rekening disalin", Toast.LENGTH_SHORT).show()
         }
 
         val waDigits = info.whatsappAdmin.replace(Regex("[^0-9]"), "")
         if (waDigits.isNotBlank()) {
             val waNormalized = if (waDigits.startsWith("0")) "62${waDigits.drop(1)}" else waDigits
-            builder.setPositiveButton("WA Admin") { _, _ ->
+            val currentUser = sessionStore.getUser()
+            val operatorLabel = namaOperatorAktif.ifBlank { currentUser?.fullName.orEmpty() }
+            val emailLabel = emailOperatorAktif.ifBlank { currentUser?.email.orEmpty() }
+            val prefillText = Uri.encode(
+                "Halo Admin E-Parkir, lisensi akun ${emailLabel.ifBlank { operatorLabel }} (${status.reason.ifBlank { "LOCKED" }}) terkunci. Mohon info aktivasi."
+            )
+            btnWa.text = "WA Admin"
+            btnWa.setOnClickListener {
                 runCatching {
-                    val uri = Uri.parse("https://wa.me/$waNormalized")
+                    val uri = Uri.parse("https://wa.me/$waNormalized?text=$prefillText")
                     startActivity(Intent(Intent.ACTION_VIEW, uri))
                 }
             }
         } else {
-            builder.setPositiveButton("Cek Ulang") { _, _ -> cekStatusLisensi() }
+            btnWa.text = "Cek Ulang"
+            btnWa.setOnClickListener { cekStatusLisensi() }
         }
 
-        builder.setNegativeButton("Keluar") { _, _ ->
+        btnLogout.setOnClickListener {
+            dialog.dismiss()
+            licenseLockDialog = null
             lifecycleScope.launch {
                 runCatching { authClient.logout() }
                 sessionStore.clearSession()
@@ -220,7 +231,7 @@ class MainActivity : BaseActivity() {
             }
         }
 
-        licenseLockDialog = builder.create().apply { show() }
+        licenseLockDialog = dialog.apply { show() }
     }
 
     private fun redirectToLogin() {
