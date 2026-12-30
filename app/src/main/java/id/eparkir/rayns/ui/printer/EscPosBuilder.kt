@@ -1,10 +1,13 @@
 package id.eparkir.rayns.ui.printer
 
+import android.graphics.Bitmap
+import android.graphics.Color
 import java.io.ByteArrayOutputStream
 import java.nio.charset.Charset
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.max
 
 data class EscPosPayload(
     val bytes: ByteArray,
@@ -27,6 +30,9 @@ object EscPosBuilder {
 
     fun columnsForWidth(paperWidthMm: Int): Int =
         if (paperWidthMm == 58) 32 else 48
+
+    fun maxRasterWidthPx(paperWidthMm: Int): Int =
+        if (paperWidthMm == 58) 384 else 576
 
     fun buildTestPrint(
         config: PrinterConfig,
@@ -94,6 +100,111 @@ object EscPosBuilder {
             bytes = out.toByteArray(),
             previewText = previewText
         )
+    }
+
+    fun buildTemplatePrint(
+        paperWidthMm: Int,
+        autoCut: Boolean,
+        previewText: String,
+        logoBitmap: Bitmap? = null,
+        qrBitmap: Bitmap? = null,
+        qrCaption: String = ""
+    ): EscPosPayload {
+        val out = ByteArrayOutputStream()
+        val maxPx = maxRasterWidthPx(paperWidthMm)
+
+        out.write(ESC_INIT)
+
+        if (logoBitmap != null && !logoBitmap.isRecycled) {
+            val maxLogoPx = (maxPx * 0.65f).toInt().coerceAtLeast(96)
+            val rasterLogo = bitmapToGsVRaster(logoBitmap, maxLogoPx, threshold = 175)
+            if (rasterLogo.isNotEmpty()) {
+                out.write(ALIGN_CENTER)
+                out.write(rasterLogo)
+                out.write(LINE_BREAK)
+            }
+        }
+
+        if (previewText.isNotBlank()) {
+            out.write(ALIGN_LEFT)
+            previewText.lines().forEach { line ->
+                out.write(encode(sanitizeAscii(line)))
+                out.write(LINE_BREAK)
+            }
+        }
+
+        if (qrBitmap != null && !qrBitmap.isRecycled) {
+            val maxQrPx = (maxPx * 0.55f).toInt().coerceAtLeast(128)
+            val rasterQr = bitmapToGsVRaster(qrBitmap, maxQrPx, threshold = 140)
+            if (rasterQr.isNotEmpty()) {
+                out.write(LINE_BREAK)
+                out.write(ALIGN_CENTER)
+                out.write(rasterQr)
+                out.write(LINE_BREAK)
+                if (qrCaption.isNotBlank()) {
+                    out.write(encode(sanitizeAscii(qrCaption)))
+                    out.write(LINE_BREAK)
+                }
+            }
+        }
+
+        out.write(FEED_3)
+        if (autoCut) {
+            out.write(PARTIAL_CUT)
+        }
+
+        return EscPosPayload(
+            bytes = out.toByteArray(),
+            previewText = previewText
+        )
+    }
+
+    fun bitmapToGsVRaster(
+        source: Bitmap,
+        maxWidthPx: Int = 384,
+        threshold: Int = 160
+    ): ByteArray {
+        if (source.isRecycled || source.width <= 0 || source.height <= 0) return ByteArray(0)
+
+        val targetW = minOf(source.width, maxWidthPx).coerceAtLeast(8)
+        val scale = targetW.toFloat() / source.width.toFloat()
+        val targetH = max(8, (source.height * scale).toInt())
+
+        val scaled = Bitmap.createScaledBitmap(source, targetW, targetH, true)
+        val widthBytes = (targetW + 7) / 8
+        val raster = ByteArray(widthBytes * targetH)
+        val pixels = IntArray(targetW * targetH)
+        scaled.getPixels(pixels, 0, targetW, 0, 0, targetW, targetH)
+
+        for (y in 0 until targetH) {
+            val rowOffset = y * targetW
+            val outOffset = y * widthBytes
+            for (x in 0 until targetW) {
+                val color = pixels[rowOffset + x]
+                val alpha = Color.alpha(color)
+                if (alpha < 64) continue
+                val lum = 0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color)
+                if (lum < threshold) {
+                    val byteIdx = outOffset + (x / 8)
+                    val bitMask = 0x80 ushr (x % 8)
+                    raster[byteIdx] = (raster[byteIdx].toInt() or bitMask).toByte()
+                }
+            }
+        }
+
+        if (scaled !== source) {
+            scaled.recycle()
+        }
+
+        val xL = (widthBytes and 0xFF).toByte()
+        val xH = ((widthBytes ushr 8) and 0xFF).toByte()
+        val yL = (targetH and 0xFF).toByte()
+        val yH = ((targetH ushr 8) and 0xFF).toByte()
+
+        val out = ByteArrayOutputStream(8 + raster.size)
+        out.write(byteArrayOf(0x1D, 0x76, 0x30, 0x00, xL, xH, yL, yH))
+        out.write(raster)
+        return out.toByteArray()
     }
 
     private fun center(text: String, cols: Int): String {
