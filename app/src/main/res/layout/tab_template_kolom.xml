@@ -89,30 +89,29 @@
         android:layout_marginTop="16dp"
         android:orientation="vertical">
 
-        <EditText
-            android:id="@+id/et_lbl_operator"
+        <TextView
             android:layout_width="match_parent"
-            android:layout_height="44dp"
-            android:background="#101B33"
-            android:hint="@string/tpl_label_operator"
-            android:paddingHorizontal="12dp"
-            android:textColor="#F8FAFC"
-            android:textColorHint="#64748B" />
+            android:layout_height="wrap_content"
+            android:text="@string/tpl_col_labels_section"
+            android:textColor="#38BDF8"
+            android:textSize="13sp"
+            android:textStyle="bold" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="6dp"
             android:orientation="horizontal">
 
             <EditText
-                android:id="@+id/et_lbl_in"
+                android:id="@+id/et_lbl_operator"
                 android:layout_width="0dp"
                 android:layout_height="44dp"
                 android:layout_weight="1"
                 android:background="#101B33"
-                android:hint="@string/tpl_label_in"
+                android:hint="@string/tpl_hint_label_operator"
                 android:paddingHorizontal="12dp"
+                android:singleLine="true"
                 android:textColor="#F8FAFC"
                 android:textColorHint="#64748B" />
 
@@ -125,6 +124,7 @@
                 android:background="#101B33"
                 android:hint="@string/tpl_label_gate_in"
                 android:paddingHorizontal="12dp"
+                android:singleLine="true"
                 android:textColor="#F8FAFC"
                 android:textColorHint="#64748B" />
         </LinearLayout>
@@ -132,7 +132,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="8dp"
             android:orientation="horizontal">
 
             <EditText
@@ -141,7 +141,7 @@
                 android:layout_height="44dp"
                 android:layout_weight="1"
                 android:background="#101B33"
-                android:hint="Label No. Tiket"
+                android:hint="@string/entry_tpl_lbl_ticket"
                 android:paddingHorizontal="12dp"
                 android:singleLine="true"
                 android:textColor="#F8FAFC"
@@ -154,7 +154,7 @@
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
                 android:background="#101B33"
-                android:hint="Label Plat"
+                android:hint="@string/entry_tpl_lbl_plate"
                 android:paddingHorizontal="12dp"
                 android:singleLine="true"
                 android:textColor="#F8FAFC"
@@ -173,7 +173,7 @@
                 android:layout_height="44dp"
                 android:layout_weight="1"
                 android:background="#101B33"
-                android:hint="Label Kendaraan"
+                android:hint="@string/entry_tpl_lbl_vehicle"
                 android:paddingHorizontal="12dp"
                 android:singleLine="true"
                 android:textColor="#F8FAFC"
@@ -186,7 +186,7 @@
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
                 android:background="#101B33"
-                android:hint="Label Member"
+                android:hint="@string/entry_tpl_lbl_member"
                 android:paddingHorizontal="12dp"
                 android:singleLine="true"
                 android:textColor="#F8FAFC"
@@ -197,7 +197,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:text="Nilai Sampel Preview"
+            android:text="@string/tpl_label_sample_plate"
             android:textColor="#38BDF8"
             android:textSize="13sp"
             android:textStyle="bold" />
@@ -209,12 +209,12 @@
             android:orientation="horizontal">
 
             <EditText
-                android:id="@+id/et_sample_ticket"
+                android:id="@+id/et_sample_operator"
                 android:layout_width="0dp"
                 android:layout_height="44dp"
                 android:layout_weight="1"
                 android:background="#101B33"
-                android:hint="TKT-001"
+                android:hint="@string/tpl_hint_sample_operator"
                 android:paddingHorizontal="12dp"
                 android:singleLine="true"
                 android:textColor="#F8FAFC"
@@ -227,7 +227,7 @@
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
                 android:background="#101B33"
-                android:hint="GATE-1"
+                android:hint="@string/tpl_hint_gate_in"
                 android:paddingHorizontal="12dp"
                 android:singleLine="true"
                 android:textColor="#F8FAFC"
@@ -241,29 +241,41 @@
             android:orientation="horizontal">
 
             <EditText
-                android:id="@+id/et_sample_vehicle"
+                android:id="@+id/et_sample_ticket"
                 android:layout_width="0dp"
                 android:layout_height="44dp"
                 android:layout_weight="1"
                 android:background="#101B33"
-                android:hint="MOTOR"
+                android:hint="@string/entry_tpl_lbl_ticket"
                 android:paddingHorizontal="12dp"
                 android:singleLine="true"
                 android:textColor="#F8FAFC"
                 android:textColorHint="#64748B" />
 
             <EditText
-                android:id="@+id/et_sample_time"
+                android:id="@+id/et_sample_vehicle"
                 android:layout_width="0dp"
                 android:layout_height="44dp"
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
                 android:background="#101B33"
-                android:hint="08:00"
+                android:hint="@string/tariff_vehicle_motor"
                 android:paddingHorizontal="12dp"
                 android:singleLine="true"
                 android:textColor="#F8FAFC"
                 android:textColorHint="#64748B" />
         </LinearLayout>
+
+        <EditText
+            android:id="@+id/et_sample_time"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginTop="8dp"
+            android:background="#101B33"
+            android:hint="08:00"
+            android:paddingHorizontal="12dp"
+            android:singleLine="true"
+            android:textColor="#F8FAFC"
+            android:textColorHint="#64748B" />
     </LinearLayout>
 </LinearLayout>
