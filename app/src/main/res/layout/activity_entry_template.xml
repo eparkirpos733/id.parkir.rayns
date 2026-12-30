@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root_entry_template"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#091120"
+    android:orientation="vertical">
+
+    <include
+        android:id="@+id/include_header"
+        layout="@layout/header_pos" />
+
+    <ProgressBar
+        android:id="@+id/progress_bar"
+        style="?android:attr/widgetStyle"
+        android:layout_width="match_parent"
+        android:layout_height="4dp"
+        android:indeterminate="true"
+        android:visibility="gone" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rv_templates"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:padding="12dp" />
+
+    <Button
+        android:id="@+id/btn_add_template"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_margin="12dp"
+        android:text="@string/entry_tpl_add" />
+</LinearLayout>
