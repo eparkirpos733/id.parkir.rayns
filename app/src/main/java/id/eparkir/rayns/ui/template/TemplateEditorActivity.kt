@@ -1,6 +1,7 @@
 package id.eparkir.rayns.ui.template
 
 import android.app.Activity
+import android.content.Context
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
@@ -57,6 +58,8 @@ class TemplateEditorActivity : BaseActivity() {
     private var operatorName: String = ""
     private var currentLogoUrl: String = ""
     private var currentLogoFileId: String = ""
+    private var currentBrandName: String = ""
+    private var currentLocationName: String = ""
 
     private val mode: TemplateMode by lazy {
         val raw = intent.getStringExtra(EXTRA_TEMPLATE_MODE).orEmpty().uppercase()
@@ -93,6 +96,16 @@ class TemplateEditorActivity : BaseActivity() {
     }
 
     private fun parseInitialTemplate() {
+        val prefs = getSharedPreferences(EntryTemplateActivity.PREFS_BRANDING, Context.MODE_PRIVATE)
+        currentBrandName = intent.getStringExtra(EntryTemplateActivity.EXTRA_BRAND_NAME)
+            ?.trim().orEmpty()
+            .ifBlank { prefs.getString(EntryTemplateActivity.KEY_BRAND_NAME, "").orEmpty().trim() }
+            .ifBlank { getString(R.string.header_pos_title) }
+
+        currentLocationName = intent.getStringExtra(EntryTemplateActivity.EXTRA_LOCATION_NAME)
+            ?.trim().orEmpty()
+            .ifBlank { prefs.getString(EntryTemplateActivity.KEY_LOCATION_NAME, "").orEmpty().trim() }
+
         val rawJson = intent.getStringExtra(EXTRA_ENTRY_TEMPLATE_JSON).orEmpty()
         if (rawJson.isNotBlank()) {
             runCatching {
@@ -105,6 +118,16 @@ class TemplateEditorActivity : BaseActivity() {
                 )
             }
         }
+    }
+
+    private fun persistBrandingPrefs(brandName: String, locationName: String) {
+        currentBrandName = brandName.trim().ifBlank { getString(R.string.header_pos_title) }
+        currentLocationName = locationName.trim()
+        getSharedPreferences(EntryTemplateActivity.PREFS_BRANDING, Context.MODE_PRIVATE)
+            .edit()
+            .putString(EntryTemplateActivity.KEY_BRAND_NAME, currentBrandName)
+            .putString(EntryTemplateActivity.KEY_LOCATION_NAME, currentLocationName)
+            .apply()
     }
 
     private fun setupInsets() {
@@ -279,6 +302,9 @@ class TemplateEditorActivity : BaseActivity() {
         val styleRoot = tabContainers[2]
         val colRoot = tabContainers[3]
 
+        idRoot.findViewById<EditText>(R.id.et_brand_name)?.setText(currentBrandName)
+        idRoot.findViewById<EditText>(R.id.et_location_name)?.setText(currentLocationName)
+
         val etCode = idRoot.findViewById<EditText>(R.id.et_tpl_code)
         etCode?.setText(base?.code.orEmpty())
         etCode?.isEnabled = base == null || base.id.isBlank()
@@ -286,6 +312,7 @@ class TemplateEditorActivity : BaseActivity() {
         idRoot.findViewById<EditText>(R.id.et_tpl_name)?.setText(base?.name.orEmpty())
         idRoot.findViewById<EditText>(R.id.et_header_text)?.setText(base?.headerTitle.orEmpty())
         idRoot.findViewById<EditText>(R.id.et_subheader_text)?.setText(base?.subtitle.orEmpty())
+        idRoot.findViewById<EditText>(R.id.et_address_text)?.setText(currentLocationName)
         idRoot.findViewById<Spinner>(R.id.sp_header_align)?.setSelection(
             HeaderAlign.entries.indexOf(base?.headerAlign ?: HeaderAlign.CENTER).coerceAtLeast(0)
         )
@@ -316,7 +343,8 @@ class TemplateEditorActivity : BaseActivity() {
         colRoot.findViewById<SwitchMaterial>(R.id.sw_col_header)?.isChecked = base != null
         colRoot.findViewById<SwitchMaterial>(R.id.sw_col_subheader)?.isChecked =
             base?.subtitle?.isNotBlank() == true
-        colRoot.findViewById<SwitchMaterial>(R.id.sw_col_address)?.isChecked = base?.showAddress == true
+        colRoot.findViewById<SwitchMaterial>(R.id.sw_col_address)?.isChecked =
+            base?.showAddress == true || currentLocationName.isNotBlank()
         colRoot.findViewById<SwitchMaterial>(R.id.sw_col_ticket)?.isChecked = base?.showTicketNo ?: true
         colRoot.findViewById<SwitchMaterial>(R.id.sw_col_gate)?.isChecked = base?.showGateOperator == true
         colRoot.findViewById<SwitchMaterial>(R.id.sw_col_plate)?.isChecked = base?.showPlate ?: true
@@ -337,6 +365,11 @@ class TemplateEditorActivity : BaseActivity() {
         val logoRoot = tabContainers[1]
         val styleRoot = tabContainers[2]
         val colRoot = tabContainers[3]
+
+        val brandInput = idRoot.findViewById<EditText>(R.id.et_brand_name)?.text?.toString()?.trim().orEmpty()
+        val locationInput = idRoot.findViewById<EditText>(R.id.et_location_name)?.text?.toString()?.trim().orEmpty()
+            .ifBlank { idRoot.findViewById<EditText>(R.id.et_address_text)?.text?.toString()?.trim().orEmpty() }
+        persistBrandingPrefs(brandInput, locationInput)
 
         val rawCode = idRoot.findViewById<EditText>(R.id.et_tpl_code)?.text?.toString()?.trim()?.uppercase().orEmpty()
         val name = idRoot.findViewById<EditText>(R.id.et_tpl_name)?.text?.toString()?.trim().orEmpty()
@@ -408,10 +441,19 @@ class TemplateEditorActivity : BaseActivity() {
         val idRoot = tabContainers[0]
         val colRoot = tabContainers[3]
 
+        val brandText = idRoot.findViewById<EditText>(R.id.et_brand_name)
+            ?.text?.toString()?.trim().orEmpty()
+            .ifBlank { currentBrandName.ifBlank { getString(R.string.header_pos_title) } }
+        val locationText = idRoot.findViewById<EditText>(R.id.et_location_name)
+            ?.text?.toString()?.trim().orEmpty()
+            .ifBlank {
+                idRoot.findViewById<EditText>(R.id.et_address_text)
+                    ?.text?.toString()?.trim().orEmpty()
+            }
+            .ifBlank { currentLocationName.ifBlank { operatorName } }
+
         val samplePlate = idRoot.findViewById<EditText>(R.id.et_sample_plate)
             ?.text?.toString()?.trim().orEmpty().ifBlank { "B 1234 XYZ" }
-        val addressText = idRoot.findViewById<EditText>(R.id.et_address_text)
-            ?.text?.toString()?.trim().orEmpty().ifBlank { operatorName }
 
         val lblOperator = colRoot.findViewById<EditText>(R.id.et_lbl_operator)
             ?.text?.toString()?.trim().orEmpty().ifBlank { operatorName.ifBlank { "Operator" } }
@@ -438,8 +480,8 @@ class TemplateEditorActivity : BaseActivity() {
             ?.text?.toString()?.trim().orEmpty().ifBlank { "08:00" }
 
         return EntryTemplatePrintData(
-            brandName = getString(R.string.header_pos_title),
-            address = addressText,
+            brandName = brandText,
+            address = locationText,
             ticketNo = sampleTicket,
             gateName = sampleGate,
             operatorName = lblOperator,
@@ -524,6 +566,11 @@ class TemplateEditorActivity : BaseActivity() {
 
         btnSave.setOnClickListener {
             if (mode == TemplateMode.EXIT) {
+                val idRoot = tabContainers[0]
+                val brandInput = idRoot.findViewById<EditText>(R.id.et_brand_name)?.text?.toString()?.trim().orEmpty()
+                val locationInput = idRoot.findViewById<EditText>(R.id.et_location_name)?.text?.toString()?.trim().orEmpty()
+                    .ifBlank { idRoot.findViewById<EditText>(R.id.et_address_text)?.text?.toString()?.trim().orEmpty() }
+                persistBrandingPrefs(brandInput, locationInput)
                 Toast.makeText(this, getString(R.string.tpl_toast_save_ready, mode.name), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
