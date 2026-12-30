@@ -1,10 +1,13 @@
 package id.eparkir.rayns.ui.template
 
+import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
 import android.widget.ProgressBar
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -15,20 +18,28 @@ import id.eparkir.rayns.auth.WorkerApiConfig
 import id.eparkir.rayns.data.auth.AuthSessionStore
 import id.eparkir.rayns.data.template.EntryTemplate
 import id.eparkir.rayns.data.template.EntryTemplateApiClient
-import id.eparkir.rayns.data.template.EntryTemplateKeys
 import id.eparkir.rayns.data.template.EntryTemplateRepository
 import id.eparkir.rayns.data.template.TemplateVersionConflictException
 import kotlinx.coroutines.launch
 
 class EntryTemplateActivity : BaseActivity() {
 
-    override fun applyTopInsetToContent(): Boolean = false
+    override fun applyTopInsetToContent(): Boolean = true
 
     private lateinit var headerCtrl: PosHeaderController
     private lateinit var progressBar: ProgressBar
     private lateinit var adapter: EntryTemplateAdapter
     private lateinit var repo: EntryTemplateRepository
     private var currentItems: List<EntryTemplate> = emptyList()
+    private var operatorName: String = ""
+
+    private val editorLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            loadTemplates()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -39,10 +50,10 @@ class EntryTemplateActivity : BaseActivity() {
             ?: findViewById<View>(android.R.id.content)
         headerCtrl = PosHeaderController(headerRoot)
 
-        val subtitle = intent.getStringExtra("NAMA_OPERATOR").orEmpty()
+        operatorName = intent.getStringExtra("NAMA_OPERATOR").orEmpty()
         headerCtrl.bind(
             title = getString(R.string.entry_tpl_title),
-            subtitle = subtitle,
+            subtitle = operatorName,
             badgeText = getString(R.string.entry_tpl_active_badge),
             isBackNavigation = true
         ) { finish() }
@@ -58,13 +69,13 @@ class EntryTemplateActivity : BaseActivity() {
         val sampleData = EntryTemplateLabels.fromContext(
             context = this,
             brandName = getString(R.string.header_pos_title),
-            address = subtitle,
-            ticketNo = "PKR-000124",
-            gateName = "GATE-01",
-            operatorName = subtitle,
-            plateNumber = "B 1234 XY",
-            vehicleType = "MOTOR",
-            entryTimeFormatted = "08:15"
+            address = operatorName,
+            ticketNo = "",
+            gateName = "",
+            operatorName = operatorName,
+            plateNumber = "",
+            vehicleType = "",
+            entryTimeFormatted = ""
         )
 
         adapter = EntryTemplateAdapter(
@@ -84,12 +95,18 @@ class EntryTemplateActivity : BaseActivity() {
     }
 
     private fun openEditor(initial: EntryTemplate?) {
-        EntryTemplateEditorDialog(initial) { updated, isCreate ->
-            mutate {
-                if (isCreate) repo.createCustom(updated)
-                else repo.updateTemplate(updated, updated.version)
+        val intent = Intent(this, TemplateEditorActivity::class.java).apply {
+            putExtra(TemplateEditorActivity.EXTRA_TEMPLATE_MODE, TemplateEditorActivity.TemplateMode.ENTRY.name)
+            putExtra("NAMA_OPERATOR", operatorName)
+            if (initial != null) {
+                putExtra(TemplateEditorActivity.EXTRA_ENTRY_TEMPLATE_JSON, initial.toJsonPayload())
+                putExtra(TemplateEditorActivity.EXTRA_ENTRY_TEMPLATE_ID, initial.id)
+                putExtra(TemplateEditorActivity.EXTRA_ENTRY_TEMPLATE_VERSION, initial.version)
+                putExtra(TemplateEditorActivity.EXTRA_ENTRY_TEMPLATE_IS_SYSTEM, initial.isSystem)
+                putExtra(TemplateEditorActivity.EXTRA_ENTRY_TEMPLATE_IS_ACTIVE, initial.isActive)
             }
-        }.show(supportFragmentManager, EntryTemplateKeys.K_ITEM)
+        }
+        editorLauncher.launch(intent)
     }
 
     private fun loadTemplates() {
