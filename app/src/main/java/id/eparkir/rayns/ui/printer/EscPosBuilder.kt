@@ -97,14 +97,14 @@ object EscPosBuilder {
         applyColorCommand(out, colorMode, isHeaderOrLogo = true)
         out.write(ALIGN_CENTER)
         out.write(BOLD_ON)
-        out.write(encode(lines.first()))
+        out.write(encode(lines.first().trim()))
         out.write(LINE_BREAK)
         out.write(BOLD_OFF)
 
         applyColorCommand(out, colorMode, isHeaderOrLogo = false)
         out.write(ALIGN_LEFT)
         for (i in 1 until lines.size) {
-            out.write(encode(lines[i]))
+            out.write(encode(sanitizeLinePreserveColumns(lines[i])))
             out.write(LINE_BREAK)
         }
 
@@ -129,6 +129,7 @@ object EscPosBuilder {
         qrCaption: String = "",
         colorMode: PrintColorMode = PrintColorMode.AUTO
     ): EscPosPayload {
+        val cols = columnsForWidth(paperWidthMm)
         val out = ByteArrayOutputStream()
         val maxPx = maxRasterWidthPx(paperWidthMm)
 
@@ -148,11 +149,36 @@ object EscPosBuilder {
         }
 
         if (previewText.isNotBlank()) {
-            out.write(COLOR_BLACK)
-            out.write(ALIGN_LEFT)
-            previewText.lines().forEach { line ->
-                out.write(encode(sanitizeAscii(line)))
-                out.write(LINE_BREAK)
+            val rawLines = previewText.lines()
+            var seenBody = false
+            rawLines.forEachIndexed { idx, line ->
+                val clean = sanitizeLinePreserveColumns(line)
+                val trimmed = clean.trim()
+                if (trimmed.isEmpty()) {
+                    out.write(ALIGN_LEFT)
+                    out.write(LINE_BREAK)
+                    seenBody = true
+                    return@forEachIndexed
+                }
+
+                val isTwoColumnRow = Regex("^.+\\s{2,}.+$").matches(clean)
+                val isHeaderBlock = !seenBody && !isTwoColumnRow && idx < 4
+
+                if (isHeaderBlock) {
+                    applyColorCommand(out, colorMode, isHeaderOrLogo = true)
+                    out.write(ALIGN_CENTER)
+                    if (idx == 0) out.write(BOLD_ON)
+                    out.write(encode(trimmed.take(cols)))
+                    if (idx == 0) out.write(BOLD_OFF)
+                    out.write(LINE_BREAK)
+                    out.write(COLOR_BLACK)
+                } else {
+                    seenBody = true
+                    out.write(COLOR_BLACK)
+                    out.write(ALIGN_LEFT)
+                    out.write(encode(clean.take(cols)))
+                    out.write(LINE_BREAK)
+                }
             }
         }
 
@@ -166,13 +192,16 @@ object EscPosBuilder {
                 out.write(rasterQr)
                 out.write(LINE_BREAK)
                 if (qrCaption.isNotBlank()) {
+                    out.write(BOLD_ON)
                     out.write(encode(sanitizeAscii(qrCaption)))
+                    out.write(BOLD_OFF)
                     out.write(LINE_BREAK)
                 }
             }
         }
 
         out.write(COLOR_BLACK)
+        out.write(ALIGN_LEFT)
         out.write(FEED_3)
         if (autoCut) {
             out.write(PARTIAL_CUT)
@@ -256,6 +285,9 @@ object EscPosBuilder {
         val avail = (cols - left.length).coerceAtLeast(1)
         return left + value.take(avail)
     }
+
+    private fun sanitizeLinePreserveColumns(raw: String): String =
+        raw.replace(Regex("[^\\x20-\\x7E]"), " ")
 
     private fun sanitizeAscii(raw: String): String =
         raw.trim()
