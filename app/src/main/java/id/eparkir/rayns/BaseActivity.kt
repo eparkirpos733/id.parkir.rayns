@@ -1,8 +1,11 @@
 package id.eparkir.rayns
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Rect
 import android.os.Bundle
+import android.util.Log
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -10,6 +13,7 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.AutoCompleteTextView
 import android.widget.EditText
 import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -22,8 +26,37 @@ open class BaseActivity : AppCompatActivity() {
     protected open val autoHideKeyboardOnOutsideTouch: Boolean = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        installCrashDialogHelper()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+    }
+
+    private fun installCrashDialogHelper() {
+        val prefs = getSharedPreferences("eparkir_debug_crash", MODE_PRIVATE)
+        val savedCrash = prefs.getString("last_crash", null)
+        if (!savedCrash.isNullOrBlank()) {
+            prefs.edit().remove("last_crash").apply()
+            window?.decorView?.post {
+                if (!isFinishing && !isDestroyed) {
+                    AlertDialog.Builder(this)
+                        .setTitle("Detail Error Terakhir")
+                        .setMessage(savedCrash.take(2500))
+                        .setPositiveButton("Salin") { _, _ ->
+                            val cm = getSystemService(CLIPBOARD_SERVICE) as? ClipboardManager
+                            cm?.setPrimaryClip(ClipData.newPlainText("crash", savedCrash))
+                        }
+                        .setNegativeButton("Tutup", null)
+                        .show()
+                }
+            }
+        }
+
+        val prev = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+            val trace = Log.getStackTraceString(throwable)
+            prefs.edit().putString("last_crash", "${thread.name}\n$trace").commit()
+            prev?.uncaughtException(thread, throwable)
+        }
     }
 
     override fun setContentView(view: View?) {
