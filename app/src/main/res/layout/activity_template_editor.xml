@@ -11,7 +11,6 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <!-- Header + safe top inset -->
         <LinearLayout
             android:id="@+id/header_editor_root"
             android:layout_width="match_parent"
@@ -57,7 +56,7 @@
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Pengaturan Template"
+                    android:text="@string/tpl_editor_title"
                     android:textColor="#F8FAFC"
                     android:textSize="17sp"
                     android:textStyle="bold" />
@@ -69,7 +68,7 @@
                     android:layout_marginTop="2dp"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Edit / Tambah Template"
+                    android:text="@string/tpl_editor_subtitle_default"
                     android:textColor="#94A3B8"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -81,13 +80,12 @@
                 android:background="#1E3A5F"
                 android:paddingHorizontal="12dp"
                 android:paddingVertical="6dp"
-                android:text="EDITOR"
+                android:text="@string/tpl_editor_badge"
                 android:textColor="#7DD3FC"
                 android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Tab strip 5 bagian -->
         <com.google.android.material.tabs.TabLayout
             android:id="@+id/tab_editor_sections"
             android:layout_width="match_parent"
@@ -106,7 +104,6 @@
             android:layout_height="1dp"
             android:background="#1E293B" />
 
-        <!-- Konten tab (scroll mandiri) -->
         <ScrollView
             android:id="@+id/scroll_editor_content"
             android:layout_width="match_parent"
@@ -118,38 +115,43 @@
             android:paddingTop="16dp"
             android:paddingBottom="24dp">
 
-            <FrameLayout
-                android:id="@+id/container_tab_identitas"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:visibility="visible" />
+                android:orientation="vertical">
 
-            <FrameLayout
-                android:id="@+id/container_tab_logo"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:visibility="gone" />
+                <FrameLayout
+                    android:id="@+id/container_tab_identitas"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:visibility="visible" />
 
-            <FrameLayout
-                android:id="@+id/container_tab_tampilan"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:visibility="gone" />
+                <FrameLayout
+                    android:id="@+id/container_tab_logo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:visibility="gone" />
 
-            <FrameLayout
-                android:id="@+id/container_tab_kolom"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:visibility="gone" />
+                <FrameLayout
+                    android:id="@+id/container_tab_tampilan"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:visibility="gone" />
 
-            <FrameLayout
-                android:id="@+id/container_tab_preview"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:visibility="gone" />
+                <FrameLayout
+                    android:id="@+id/container_tab_kolom"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:visibility="gone" />
+
+                <FrameLayout
+                    android:id="@+id/container_tab_preview"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:visibility="gone" />
+            </LinearLayout>
         </ScrollView>
 
-        <!-- Sticky bottom bar -->
         <LinearLayout
             android:id="@+id/bar_editor_actions"
             android:layout_width="match_parent"
@@ -169,7 +171,7 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:maxLines="1"
-                android:text="Simpan Template"
+                android:text="@string/tpl_btn_save"
                 android:textColor="#061224"
                 android:textSize="13sp"
                 android:textStyle="bold"
@@ -186,7 +188,7 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:maxLines="1"
-                android:text="Reset"
+                android:text="@string/tpl_btn_reset"
                 android:textColor="#E2E8F0"
                 android:textSize="13sp"
                 app:cornerRadius="12dp"
@@ -202,7 +204,7 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:maxLines="1"
-                android:text="Test Print"
+                android:text="@string/tpl_btn_test_print"
                 android:textColor="#7DD3FC"
                 android:textSize="13sp"
                 app:cornerRadius="12dp"
