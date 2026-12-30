@@ -150,6 +150,61 @@ class AuthMediaApiClient(
         parseAuthResponse(code, raw, saveToStore = false)
     }
 
+    suspend fun getLicenseStatus(): LicenseStatusResult = withContext(Dispatchers.IO) {
+        val (code, raw) = getJson(WorkerApiConfig.LICENSE_STATUS_PATH)
+        val json = runCatching { JSONObject(raw) }.getOrNull()
+        if (json == null) {
+            return@withContext LicenseStatusResult(
+                ok = false,
+                error = "Gagal memuat status lisensi (HTTP $code)"
+            )
+        }
+
+        val popupObj = json.optJSONObject("popup")
+        val paymentObj = json.optJSONObject("payment_info") ?: json.optJSONObject("billing")
+
+        val popup = LicensePopupInfo(
+            title = popupObj?.optString("title").orEmpty().ifBlank { "Lisensi E-Parkir Terkunci" },
+            message = popupObj?.optString("message").orEmpty().ifBlank {
+                json.optString("error").orEmpty().ifBlank {
+                    "Silakan selesaikan pembayaran lalu hubungi admin untuk aktivasi ulang."
+                }
+            }
+        )
+
+        val paymentInfo = LicensePaymentInfo(
+            bankName = paymentObj?.optString("bank_name").orEmpty(),
+            accountNumber = paymentObj?.optString("account_number").orEmpty(),
+            accountName = paymentObj?.optString("account_name").orEmpty(),
+            whatsappAdmin = paymentObj?.optString("whatsapp_admin").orEmpty(),
+            qrisImageUrl = paymentObj?.optString("qris_image_url").orEmpty(),
+            supportEmail = paymentObj?.optString("support_email").orEmpty()
+        )
+
+        val codeStr = json.optString("code", "")
+        val locked = json.optBoolean("locked", false) ||
+            json.optBoolean("effective_locked", false) ||
+            codeStr.equals("LICENSE_LOCKED", ignoreCase = true) ||
+            code == 403
+
+        val ok = (code in 200..299 || code == 403) &&
+            (json.optBoolean("ok", false) || locked)
+
+        LicenseStatusResult(
+            ok = ok,
+            locked = locked,
+            planType = json.optString("plan_type", "TRIAL"),
+            status = json.optString("license_status", json.optString("status", "ACTIVE")),
+            reason = json.optString("effective_reason", json.optString("reason", "")),
+            quotaBalance = json.optInt("quota_balance", 0),
+            trialEndsAt = json.optLong("trial_ends_at", 0L),
+            proExpiresAt = json.optLong("pro_expires_at", 0L),
+            popup = popup,
+            paymentInfo = paymentInfo,
+            error = if (ok) "" else json.optString("error").orEmpty().ifBlank { "HTTP $code" }
+        )
+    }
+
     suspend fun updateProfile(
         uid: String,
         email: String,
