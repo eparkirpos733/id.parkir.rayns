@@ -34,8 +34,7 @@ object EscPosBuilder {
     private val BOLD_OFF = byteArrayOf(0x1B, 0x45, 0x00)
     private val COLOR_BLACK = byteArrayOf(0x1B, 0x72, 0x00)
     private val COLOR_SECONDARY = byteArrayOf(0x1B, 0x72, 0x01)
-    private val FEED_3 = byteArrayOf(0x1B, 0x64, 0x03)
-    private val FEED_TEAR = byteArrayOf(0x1B, 0x64, 0x06)
+    private val FEED_TEAR = byteArrayOf(0x1B, 0x64, 0x03)
     private val PARTIAL_CUT = byteArrayOf(0x1D, 0x56, 0x42, 0x00)
     private val LINE_BREAK = byteArrayOf(0x0A)
 
@@ -95,7 +94,6 @@ object EscPosBuilder {
         val out = ByteArrayOutputStream()
 
         out.write(ESC_INIT)
-        out.write(LINE_BREAK)
         applyColorCommand(out, colorMode, isHeaderOrLogo = true)
         out.write(ALIGN_CENTER)
         out.write(BOLD_ON)
@@ -129,24 +127,23 @@ object EscPosBuilder {
         logoBitmap: Bitmap? = null,
         qrBitmap: Bitmap? = null,
         qrCaption: String = "",
-        colorMode: PrintColorMode = PrintColorMode.AUTO
+        colorMode: PrintColorMode = PrintColorMode.AUTO,
+        matchLogoTo80mm: Boolean = true
     ): EscPosPayload {
         val cols = columnsForWidth(paperWidthMm)
         val out = ByteArrayOutputStream()
         val maxPx = maxRasterWidthPx(paperWidthMm)
+        val logoMaxPx = if (matchLogoTo80mm) maxRasterWidthPx(80) else (maxPx * 0.65f).toInt().coerceAtLeast(96)
 
         out.write(ESC_INIT)
-        out.write(LINE_BREAK)
         out.write(COLOR_BLACK)
 
         if (logoBitmap != null && !logoBitmap.isRecycled) {
-            val maxLogoPx = (maxPx * 0.65f).toInt().coerceAtLeast(96)
-            val rasterLogo = bitmapToGsVRaster(logoBitmap, maxLogoPx, threshold = 175)
+            val rasterLogo = bitmapToGsVRaster(logoBitmap, logoMaxPx, threshold = 175)
             if (rasterLogo.isNotEmpty()) {
                 applyColorCommand(out, colorMode, isHeaderOrLogo = true)
                 out.write(ALIGN_CENTER)
                 out.write(rasterLogo)
-                out.write(LINE_BREAK)
                 out.write(COLOR_BLACK)
             }
         }
@@ -155,20 +152,22 @@ object EscPosBuilder {
             val rawLines = previewText.lines()
                 .dropLastWhile { it.isBlank() }
             var seenBody = false
+            var lastWasBlank = false
+
             rawLines.forEachIndexed { idx, line ->
                 val clean = sanitizeLinePreserveColumns(line)
                 val trimmed = clean.trim()
                 if (trimmed.isEmpty()) {
-                    // Cegah baris kosong berlebih sebelum QR/footer
-                    val nextNonBlank = rawLines.drop(idx + 1).firstOrNull { it.isNotBlank() }?.trim().orEmpty()
-                    if (nextNonBlank.isNotEmpty() && !nextNonBlank.startsWith("catatan", ignoreCase = true)) {
+                    if (!lastWasBlank) {
                         out.write(ALIGN_LEFT)
                         out.write(LINE_BREAK)
+                        lastWasBlank = true
                     }
                     seenBody = true
                     return@forEachIndexed
                 }
 
+                lastWasBlank = false
                 val isTwoColumnRow = Regex("^.+\\s{2,}.+$").matches(clean)
                 val isHeaderBlock = !seenBody && !isTwoColumnRow && idx < 4
 
@@ -191,13 +190,18 @@ object EscPosBuilder {
         }
 
         if (qrBitmap != null && !qrBitmap.isRecycled) {
-            val maxQrPx = (maxPx * 0.55f).toInt().coerceAtLeast(128)
+            val maxQrPx = (maxPx * 0.50f).toInt().coerceAtLeast(128)
             val rasterQr = bitmapToGsVRaster(qrBitmap, maxQrPx, threshold = 140)
             if (rasterQr.isNotEmpty()) {
                 out.write(COLOR_BLACK)
                 out.write(ALIGN_CENTER)
                 out.write(rasterQr)
-                out.write(LINE_BREAK)
+                if (qrCaption.isNotBlank()) {
+                    out.write(LINE_BREAK)
+                    out.write(BOLD_ON)
+                    out.write(encode(sanitizeAscii(qrCaption)))
+                    out.write(BOLD_OFF)
+                }
             }
         }
 
@@ -205,7 +209,6 @@ object EscPosBuilder {
         out.write(ALIGN_LEFT)
         out.write(FEED_TEAR)
         if (autoCut) {
-            out.write(FEED_3)
             out.write(PARTIAL_CUT)
         }
 
