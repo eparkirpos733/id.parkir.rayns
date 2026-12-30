@@ -1,13 +1,19 @@
 package id.eparkir.rayns.ui.dashboard
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
 import android.util.Base64
+import android.view.View
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.GravityCompat
@@ -21,12 +27,12 @@ import id.eparkir.rayns.R
 import id.eparkir.rayns.auth.WorkerApiConfig
 import id.eparkir.rayns.data.auth.AuthMediaApiClient
 import id.eparkir.rayns.data.auth.AuthSessionStore
+import id.eparkir.rayns.data.auth.LicenseStatusResult
 import id.eparkir.rayns.databinding.ActivityMainBinding
 import id.eparkir.rayns.navigation.DrawerPosController
 import id.eparkir.rayns.navigation.PosRouteRegistry
 import id.eparkir.rayns.storage.FotoStorageClient
 import id.eparkir.rayns.ui.auth.LoginActivity
-import id.eparkir.rayns.ui.profile.ProfilOperatorActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -39,6 +45,7 @@ class MainActivity : BaseActivity() {
     private lateinit var authClient: AuthMediaApiClient
     private var headerController: PosHeaderController? = null
     private var drawerController: DrawerPosController? = null
+    private var licenseLockDialog: AlertDialog? = null
 
     private var namaOperatorAktif = ""
     private var emailOperatorAktif = ""
@@ -60,6 +67,7 @@ class MainActivity : BaseActivity() {
                 fotoUrl = data?.getStringExtra("FOTO_PROFIL_URL").orEmpty()
             )
             muatProfilDariD1()
+            cekStatusLisensi()
         }
     }
 
@@ -85,6 +93,7 @@ class MainActivity : BaseActivity() {
         setupFilterPlaceholders()
         muatIdentitasAwal()
         muatProfilDariD1()
+        cekStatusLisensi()
     }
 
     override fun onResume() {
@@ -94,6 +103,124 @@ class MainActivity : BaseActivity() {
             return
         }
         muatProfilDariD1()
+        cekStatusLisensi()
+    }
+
+    override fun onDestroy() {
+        licenseLockDialog?.dismiss()
+        licenseLockDialog = null
+        super.onDestroy()
+    }
+
+    private fun cekStatusLisensi() {
+        lifecycleScope.launch {
+            val status = runCatching { authClient.getLicenseStatus() }.getOrNull() ?: return@launch
+            if (isFinishing || isDestroyed || !status.ok) return@launch
+            if (status.locked) {
+                tampilkanDialogLisensiTerkunci(status)
+            } else {
+                licenseLockDialog?.dismiss()
+                licenseLockDialog = null
+            }
+        }
+    }
+
+    private fun tampilkanDialogLisensiTerkunci(status: LicenseStatusResult) {
+        if (licenseLockDialog?.isShowing == true) return
+
+        val info = status.paymentInfo
+        val pad = dp(16)
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, dp(8), pad, dp(4))
+        }
+
+        val tvMsg = TextView(this).apply {
+            text = buildString {
+                append(status.popup.message)
+                if (status.reason.isNotBlank()) {
+                    append("\nAlasan: ${status.reason}")
+                }
+                val bankLine = listOf(info.bankName, info.accountNumber, info.accountName)
+                    .filter { it.isNotBlank() }
+                    .joinToString(" • ")
+                if (bankLine.isNotBlank()) append("\nRekening: $bankLine")
+                if (info.whatsappAdmin.isNotBlank()) append("\nWA Admin: ${info.whatsappAdmin}")
+                if (info.supportEmail.isNotBlank()) append("\nEmail: ${info.supportEmail}")
+            }
+            setTextColor(Color.parseColor("#1E293B"))
+            textSize = 13f
+        }
+        container.addView(tvMsg)
+
+        val ivQris = ImageView(this).apply {
+            visibility = View.GONE
+            adjustViewBounds = true
+            maxHeight = dp(240)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setPadding(0, dp(12), 0, 0)
+        }
+        container.addView(ivQris)
+
+        val qrisUrl = info.qrisImageUrl.trim()
+        if (qrisUrl.startsWith("http://", true) || qrisUrl.startsWith("https://", true)) {
+            val cacheFile = File(File(cacheDir, "billing_qris"), "qris_license.jpg")
+            val cachedBmp = if (cacheFile.exists() && cacheFile.length() > 0L) {
+                BitmapFactory.decodeFile(cacheFile.absolutePath)
+            } else null
+            if (cachedBmp != null) {
+                ivQris.setImageBitmap(cachedBmp)
+                ivQris.visibility = View.VISIBLE
+            }
+            lifecycleScope.launch {
+                val ok = withContext(Dispatchers.IO) {
+                    FotoStorageClient.downloadKeFile(qrisUrl, cacheFile)
+                }
+                if (!isFinishing && !isDestroyed && ok && cacheFile.exists() && cacheFile.length() > 0L) {
+                    val bmp = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(cacheFile.absolutePath) }
+                    if (bmp != null) {
+                        ivQris.setImageBitmap(bmp)
+                        ivQris.visibility = View.VISIBLE
+                    }
+                }
+            }
+        }
+
+        val builder = AlertDialog.Builder(this)
+            .setTitle(status.popup.title)
+            .setView(container)
+            .setCancelable(false)
+
+        if (info.accountNumber.isNotBlank()) {
+            builder.setNeutralButton("Salin Rek") { _, _ ->
+                val cm = getSystemService(CLIPBOARD_SERVICE) as? ClipboardManager
+                cm?.setPrimaryClip(ClipData.newPlainText("rekening", info.accountNumber))
+                Toast.makeText(this, "Nomor rekening disalin", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        val waDigits = info.whatsappAdmin.replace(Regex("[^0-9]"), "")
+        if (waDigits.isNotBlank()) {
+            val waNormalized = if (waDigits.startsWith("0")) "62${waDigits.drop(1)}" else waDigits
+            builder.setPositiveButton("WA Admin") { _, _ ->
+                runCatching {
+                    val uri = Uri.parse("https://wa.me/$waNormalized")
+                    startActivity(Intent(Intent.ACTION_VIEW, uri))
+                }
+            }
+        } else {
+            builder.setPositiveButton("Cek Ulang") { _, _ -> cekStatusLisensi() }
+        }
+
+        builder.setNegativeButton("Keluar") { _, _ ->
+            lifecycleScope.launch {
+                runCatching { authClient.logout() }
+                sessionStore.clearSession()
+                redirectToLogin()
+            }
+        }
+
+        licenseLockDialog = builder.create().apply { show() }
     }
 
     private fun redirectToLogin() {
@@ -124,6 +251,7 @@ class MainActivity : BaseActivity() {
                 isBackNavigation = false,
                 onNavClick = {
                     muatProfilDariD1()
+                    cekStatusLisensi()
                     binding.drawerLayout.openDrawer(GravityCompat.START)
                 }
             )
