@@ -88,7 +88,9 @@ class TemplateEditorActivity : BaseActivity() {
         bindHeader()
         bindTabs()
         inflateTabs()
+        applyModeVisibility()
         bindSpinners()
+        bindTicketGenerator()
         bindLogoActions()
         populateForm()
         bindBottomBar()
@@ -120,13 +122,20 @@ class TemplateEditorActivity : BaseActivity() {
         }
     }
 
-    private fun persistBrandingPrefs(brandName: String, locationName: String) {
+    private fun persistBrandingPrefs(
+        brandName: String,
+        locationName: String,
+        ticketPrefix: String,
+        sampleTicket: String
+    ) {
         currentBrandName = brandName.trim().ifBlank { getString(R.string.header_pos_title) }
         currentLocationName = locationName.trim()
         getSharedPreferences(EntryTemplateActivity.PREFS_BRANDING, Context.MODE_PRIVATE)
             .edit()
             .putString(EntryTemplateActivity.KEY_BRAND_NAME, currentBrandName)
             .putString(EntryTemplateActivity.KEY_LOCATION_NAME, currentLocationName)
+            .putString(KEY_TICKET_PREFIX, ticketPrefix.trim().uppercase().take(6))
+            .putString(KEY_SAMPLE_TICKET, TicketCodeGenerator.sanitizeManual(sampleTicket, ticketPrefix))
             .apply()
     }
 
@@ -193,13 +202,21 @@ class TemplateEditorActivity : BaseActivity() {
         layoutInflater.inflate(R.layout.tab_template_tampilan, tabContainers[2], true)
         layoutInflater.inflate(R.layout.tab_template_kolom, tabContainers[3], true)
         layoutInflater.inflate(R.layout.tab_template_preview, tabContainers[4], true)
+    }
 
+    private fun applyModeVisibility() {
         val isExit = mode == TemplateMode.EXIT
-        tabContainers[3].findViewById<View>(R.id.section_payment_methods)?.visibility =
+        val idRoot = tabContainers[0]
+        val colRoot = tabContainers[3]
+
+        idRoot.findViewById<View>(R.id.et_gate_out)?.visibility =
             if (isExit) View.VISIBLE else View.GONE
-        tabContainers[3].findViewById<View>(R.id.sw_col_duration)?.visibility =
+
+        colRoot.findViewById<View>(R.id.section_payment_methods)?.visibility =
             if (isExit) View.VISIBLE else View.GONE
-        tabContainers[3].findViewById<View>(R.id.sw_col_card)?.visibility =
+        colRoot.findViewById<View>(R.id.sw_col_duration)?.visibility =
+            if (isExit) View.VISIBLE else View.GONE
+        colRoot.findViewById<View>(R.id.sw_col_card)?.visibility =
             if (isExit) View.VISIBLE else View.GONE
     }
 
@@ -212,6 +229,13 @@ class TemplateEditorActivity : BaseActivity() {
             ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, alignLabels)
         idRoot.findViewById<Spinner>(R.id.sp_subheader_align)?.adapter =
             ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, alignLabels)
+
+        idRoot.findViewById<Spinner>(R.id.sp_ticket_gen_mode)?.adapter =
+            ArrayAdapter(
+                this,
+                android.R.layout.simple_spinner_dropdown_item,
+                TicketCodeGenerator.Mode.entries.map { it.label }
+            )
 
         val papers = listOf("58mm", "80mm")
         styleRoot.findViewById<Spinner>(R.id.sp_paper_width)?.adapter =
@@ -228,6 +252,22 @@ class TemplateEditorActivity : BaseActivity() {
         val qrModes = QrContentMode.entries.map { it.wireValue }
         styleRoot.findViewById<Spinner>(R.id.sp_qr_content_mode)?.adapter =
             ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, qrModes)
+    }
+
+    private fun bindTicketGenerator() {
+        val idRoot = tabContainers[0]
+        val colRoot = tabContainers[3]
+
+        idRoot.findViewById<MaterialButton>(R.id.btn_generate_ticket)?.setOnClickListener {
+            val prefix = idRoot.findViewById<EditText>(R.id.et_ticket_prefix)?.text?.toString().orEmpty()
+            val modeIdx = idRoot.findViewById<Spinner>(R.id.sp_ticket_gen_mode)?.selectedItemPosition ?: 0
+            val genMode = TicketCodeGenerator.Mode.entries.getOrElse(modeIdx) {
+                TicketCodeGenerator.Mode.ALPHANUMERIC
+            }
+            val code = TicketCodeGenerator.generate(prefix, genMode)
+            colRoot.findViewById<EditText>(R.id.et_sample_ticket)?.setText(code)
+            Toast.makeText(this, "Tiket digenerate: $code", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun bindLogoActions() {
@@ -296,6 +336,10 @@ class TemplateEditorActivity : BaseActivity() {
     }
 
     private fun populateForm() {
+        val prefs = getSharedPreferences(EntryTemplateActivity.PREFS_BRANDING, Context.MODE_PRIVATE)
+        val savedPrefix = prefs.getString(KEY_TICKET_PREFIX, "TKT").orEmpty().ifBlank { "TKT" }
+        val savedTicket = prefs.getString(KEY_SAMPLE_TICKET, "").orEmpty()
+
         val base = initialTemplate
         val idRoot = tabContainers[0]
         val logoRoot = tabContainers[1]
@@ -304,6 +348,7 @@ class TemplateEditorActivity : BaseActivity() {
 
         idRoot.findViewById<EditText>(R.id.et_brand_name)?.setText(currentBrandName)
         idRoot.findViewById<EditText>(R.id.et_location_name)?.setText(currentLocationName)
+        idRoot.findViewById<EditText>(R.id.et_ticket_prefix)?.setText(savedPrefix)
 
         val etCode = idRoot.findViewById<EditText>(R.id.et_tpl_code)
         etCode?.setText(base?.code.orEmpty())
@@ -353,7 +398,11 @@ class TemplateEditorActivity : BaseActivity() {
         colRoot.findViewById<EditText>(R.id.et_lbl_plate)?.setText("Plat")
         colRoot.findViewById<EditText>(R.id.et_lbl_vehicle)?.setText("Kendaraan")
         colRoot.findViewById<EditText>(R.id.et_lbl_member)?.setText("Member")
-        colRoot.findViewById<EditText>(R.id.et_sample_ticket)?.setText("TKT-001")
+
+        val initialTicket = savedTicket.ifBlank {
+            TicketCodeGenerator.generate(savedPrefix, TicketCodeGenerator.Mode.ALPHANUMERIC)
+        }
+        colRoot.findViewById<EditText>(R.id.et_sample_ticket)?.setText(initialTicket)
         colRoot.findViewById<EditText>(R.id.et_sample_gate)?.setText(base?.code?.ifBlank { "GATE-1" } ?: "GATE-1")
         colRoot.findViewById<EditText>(R.id.et_sample_vehicle)?.setText("MOTOR")
         colRoot.findViewById<EditText>(R.id.et_sample_time)?.setText("08:00")
@@ -369,7 +418,9 @@ class TemplateEditorActivity : BaseActivity() {
         val brandInput = idRoot.findViewById<EditText>(R.id.et_brand_name)?.text?.toString()?.trim().orEmpty()
         val locationInput = idRoot.findViewById<EditText>(R.id.et_location_name)?.text?.toString()?.trim().orEmpty()
             .ifBlank { idRoot.findViewById<EditText>(R.id.et_address_text)?.text?.toString()?.trim().orEmpty() }
-        persistBrandingPrefs(brandInput, locationInput)
+        val ticketPrefix = idRoot.findViewById<EditText>(R.id.et_ticket_prefix)?.text?.toString()?.trim().orEmpty()
+        val sampleTicket = colRoot.findViewById<EditText>(R.id.et_sample_ticket)?.text?.toString()?.trim().orEmpty()
+        persistBrandingPrefs(brandInput, locationInput, ticketPrefix, sampleTicket)
 
         val rawCode = idRoot.findViewById<EditText>(R.id.et_tpl_code)?.text?.toString()?.trim()?.uppercase().orEmpty()
         val name = idRoot.findViewById<EditText>(R.id.et_tpl_name)?.text?.toString()?.trim().orEmpty()
@@ -395,23 +446,30 @@ class TemplateEditorActivity : BaseActivity() {
             styleRoot.findViewById<Spinner>(R.id.sp_qr_content_mode)?.selectedItemPosition ?: 0
         ) { QrContentMode.TICKET_NO }
 
-        val footerLines = styleRoot.findViewById<EditText>(R.id.et_footer_lines)
-            ?.text?.toString()
-            ?.lines()
-            ?.map { it.trim() }
-            ?.filter { it.isNotEmpty() }
-            ?.take(8)
-            .orEmpty()
+        val showFooter = colRoot.findViewById<SwitchMaterial>(R.id.sw_col_footer)?.isChecked ?: true
+        val footerLines = if (showFooter) {
+            styleRoot.findViewById<EditText>(R.id.et_footer_lines)
+                ?.text?.toString()
+                ?.lines()
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() }
+                ?.take(8)
+                .orEmpty()
+        } else {
+            emptyList()
+        }
 
         val showLogo = logoRoot.findViewById<SwitchMaterial>(R.id.sw_show_logo)?.isChecked ?: false
+        val showHeader = colRoot.findViewById<SwitchMaterial>(R.id.sw_col_header)?.isChecked ?: true
+        val showSubheader = colRoot.findViewById<SwitchMaterial>(R.id.sw_col_subheader)?.isChecked ?: true
 
         return EntryTemplate(
             id = base?.id.orEmpty(),
             scopeKey = base?.scopeKey ?: EntryTemplateKeys.SCOPE_GLOBAL,
             code = if (base == null || base.id.isBlank()) rawCode else base.code,
             name = name.ifEmpty { "Template Tiket Masuk" },
-            subtitle = subheader,
-            headerTitle = header.ifEmpty { "TIKET PARKIR MASUK" },
+            subtitle = if (showSubheader) subheader else "",
+            headerTitle = if (showHeader) header.ifEmpty { "TIKET PARKIR MASUK" } else "",
             headerAlign = align,
             paperWidthMm = paperWidth,
             compactMode = styleRoot.findViewById<SwitchMaterial>(R.id.sw_compact_mode)?.isChecked ?: false,
@@ -455,8 +513,9 @@ class TemplateEditorActivity : BaseActivity() {
         val samplePlate = idRoot.findViewById<EditText>(R.id.et_sample_plate)
             ?.text?.toString()?.trim().orEmpty().ifBlank { "B 1234 XYZ" }
 
-        val lblOperator = colRoot.findViewById<EditText>(R.id.et_lbl_operator)
-            ?.text?.toString()?.trim().orEmpty().ifBlank { operatorName.ifBlank { "Operator" } }
+        val operatorText = colRoot.findViewById<EditText>(R.id.et_lbl_operator)
+            ?.text?.toString()?.trim().orEmpty()
+            .ifBlank { operatorName.ifBlank { "Operator" } }
         val lblIn = colRoot.findViewById<EditText>(R.id.et_lbl_in)
             ?.text?.toString()?.trim().orEmpty().ifBlank { "Masuk" }
         val lblGateIn = colRoot.findViewById<EditText>(R.id.et_lbl_gate_in)
@@ -470,8 +529,9 @@ class TemplateEditorActivity : BaseActivity() {
         val lblMember = colRoot.findViewById<EditText>(R.id.et_lbl_member)
             ?.text?.toString()?.trim().orEmpty().ifBlank { "Member" }
 
-        val sampleTicket = colRoot.findViewById<EditText>(R.id.et_sample_ticket)
-            ?.text?.toString()?.trim().orEmpty().ifBlank { "TKT-001" }
+        val prefix = idRoot.findViewById<EditText>(R.id.et_ticket_prefix)?.text?.toString().orEmpty()
+        val rawTicket = colRoot.findViewById<EditText>(R.id.et_sample_ticket)?.text?.toString().orEmpty()
+        val sampleTicket = TicketCodeGenerator.sanitizeManual(rawTicket, prefix)
         val sampleGate = colRoot.findViewById<EditText>(R.id.et_sample_gate)
             ?.text?.toString()?.trim().orEmpty().ifBlank { lblGateIn }
         val sampleVehicle = colRoot.findViewById<EditText>(R.id.et_sample_vehicle)
@@ -484,7 +544,7 @@ class TemplateEditorActivity : BaseActivity() {
             address = locationText,
             ticketNo = sampleTicket,
             gateName = sampleGate,
-            operatorName = lblOperator,
+            operatorName = operatorText,
             plateNumber = samplePlate,
             vehicleType = sampleVehicle,
             entryTimeFormatted = sampleTime,
@@ -498,10 +558,22 @@ class TemplateEditorActivity : BaseActivity() {
         )
     }
 
+    private fun stripBarcodePlaceholderLines(raw: String): String {
+        val ignored = setOf("SMALL", "MEDIUM", "LARGE", "TKT-001")
+        return raw.lines()
+            .filterNot { line ->
+                val trimmed = line.trim()
+                trimmed in ignored || (trimmed.startsWith("/") && trimmed.endsWith("/"))
+            }
+            .joinToString("\n")
+    }
+
     private fun renderPreview() {
         val tpl = buildFromForm()
         val sample = buildPrintData(tpl)
-        val previewText = EntryTemplateFormatter.renderPreviewText(tpl, sample)
+        val previewText = stripBarcodePlaceholderLines(
+            EntryTemplateFormatter.renderPreviewText(tpl, sample)
+        )
         val previewRoot = tabContainers[4]
         previewRoot.findViewById<TextView>(R.id.tv_preview_entry_paper)?.text = previewText
 
@@ -539,12 +611,10 @@ class TemplateEditorActivity : BaseActivity() {
                 }
                 ivQr?.setImageBitmap(qrBmp)
                 ivQr?.visibility = View.VISIBLE
-                tvQrCaption?.text = payload
-                tvQrCaption?.visibility = View.VISIBLE
             } else {
                 ivQr?.visibility = View.GONE
-                tvQrCaption?.visibility = View.GONE
             }
+            tvQrCaption?.visibility = View.GONE
         } else {
             ivQr?.visibility = View.GONE
             tvQrCaption?.visibility = View.GONE
@@ -567,10 +637,13 @@ class TemplateEditorActivity : BaseActivity() {
         btnSave.setOnClickListener {
             if (mode == TemplateMode.EXIT) {
                 val idRoot = tabContainers[0]
+                val colRoot = tabContainers[3]
                 val brandInput = idRoot.findViewById<EditText>(R.id.et_brand_name)?.text?.toString()?.trim().orEmpty()
                 val locationInput = idRoot.findViewById<EditText>(R.id.et_location_name)?.text?.toString()?.trim().orEmpty()
                     .ifBlank { idRoot.findViewById<EditText>(R.id.et_address_text)?.text?.toString()?.trim().orEmpty() }
-                persistBrandingPrefs(brandInput, locationInput)
+                val ticketPrefix = idRoot.findViewById<EditText>(R.id.et_ticket_prefix)?.text?.toString()?.trim().orEmpty()
+                val sampleTicket = colRoot.findViewById<EditText>(R.id.et_sample_ticket)?.text?.toString()?.trim().orEmpty()
+                persistBrandingPrefs(brandInput, locationInput, ticketPrefix, sampleTicket)
                 Toast.makeText(this, getString(R.string.tpl_toast_save_ready, mode.name), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
@@ -629,5 +702,7 @@ class TemplateEditorActivity : BaseActivity() {
         const val EXTRA_ENTRY_TEMPLATE_VERSION = "EXTRA_ENTRY_TEMPLATE_VERSION"
         const val EXTRA_ENTRY_TEMPLATE_IS_SYSTEM = "EXTRA_ENTRY_TEMPLATE_IS_SYSTEM"
         const val EXTRA_ENTRY_TEMPLATE_IS_ACTIVE = "EXTRA_ENTRY_TEMPLATE_IS_ACTIVE"
+        private const val KEY_TICKET_PREFIX = "ticket_prefix"
+        private const val KEY_SAMPLE_TICKET = "sample_ticket"
     }
 }
