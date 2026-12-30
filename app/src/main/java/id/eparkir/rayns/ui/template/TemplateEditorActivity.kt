@@ -32,6 +32,7 @@ import id.eparkir.rayns.data.template.EntryTemplateApiClientParser
 import id.eparkir.rayns.data.template.EntryTemplateFormatter
 import id.eparkir.rayns.data.template.EntryTemplateKeys
 import id.eparkir.rayns.data.template.EntryTemplateLogoUploader
+import id.eparkir.rayns.data.template.EntryTemplatePrintData
 import id.eparkir.rayns.data.template.EntryTemplateRepository
 import id.eparkir.rayns.data.template.HeaderAlign
 import id.eparkir.rayns.data.template.QrContentMode
@@ -319,6 +320,15 @@ class TemplateEditorActivity : BaseActivity() {
         colRoot.findViewById<SwitchMaterial>(R.id.sw_col_ticket)?.isChecked = base?.showTicketNo ?: true
         colRoot.findViewById<SwitchMaterial>(R.id.sw_col_gate)?.isChecked = base?.showGateOperator == true
         colRoot.findViewById<SwitchMaterial>(R.id.sw_col_plate)?.isChecked = base?.showPlate ?: true
+
+        colRoot.findViewById<EditText>(R.id.et_lbl_ticket)?.setText("No. Tiket")
+        colRoot.findViewById<EditText>(R.id.et_lbl_plate)?.setText("Plat")
+        colRoot.findViewById<EditText>(R.id.et_lbl_vehicle)?.setText("Kendaraan")
+        colRoot.findViewById<EditText>(R.id.et_lbl_member)?.setText("Member")
+        colRoot.findViewById<EditText>(R.id.et_sample_ticket)?.setText("TKT-001")
+        colRoot.findViewById<EditText>(R.id.et_sample_gate)?.setText(base?.code?.ifBlank { "GATE-1" } ?: "GATE-1")
+        colRoot.findViewById<EditText>(R.id.et_sample_vehicle)?.setText("MOTOR")
+        colRoot.findViewById<EditText>(R.id.et_sample_time)?.setText("08:00")
     }
 
     private fun buildFromForm(): EntryTemplate {
@@ -394,19 +404,61 @@ class TemplateEditorActivity : BaseActivity() {
         )
     }
 
+    private fun buildPrintData(tpl: EntryTemplate): EntryTemplatePrintData {
+        val idRoot = tabContainers[0]
+        val colRoot = tabContainers[3]
+
+        val samplePlate = idRoot.findViewById<EditText>(R.id.et_sample_plate)
+            ?.text?.toString()?.trim().orEmpty().ifBlank { "B 1234 XYZ" }
+        val addressText = idRoot.findViewById<EditText>(R.id.et_address_text)
+            ?.text?.toString()?.trim().orEmpty().ifBlank { operatorName }
+
+        val lblOperator = colRoot.findViewById<EditText>(R.id.et_lbl_operator)
+            ?.text?.toString()?.trim().orEmpty().ifBlank { operatorName.ifBlank { "Operator" } }
+        val lblIn = colRoot.findViewById<EditText>(R.id.et_lbl_in)
+            ?.text?.toString()?.trim().orEmpty().ifBlank { "Masuk" }
+        val lblGateIn = colRoot.findViewById<EditText>(R.id.et_lbl_gate_in)
+            ?.text?.toString()?.trim().orEmpty().ifBlank { tpl.code.ifBlank { "GATE-1" } }
+        val lblTicket = colRoot.findViewById<EditText>(R.id.et_lbl_ticket)
+            ?.text?.toString()?.trim().orEmpty().ifBlank { "No. Tiket" }
+        val lblPlate = colRoot.findViewById<EditText>(R.id.et_lbl_plate)
+            ?.text?.toString()?.trim().orEmpty().ifBlank { "Plat" }
+        val lblVehicle = colRoot.findViewById<EditText>(R.id.et_lbl_vehicle)
+            ?.text?.toString()?.trim().orEmpty().ifBlank { "Kendaraan" }
+        val lblMember = colRoot.findViewById<EditText>(R.id.et_lbl_member)
+            ?.text?.toString()?.trim().orEmpty().ifBlank { "Member" }
+
+        val sampleTicket = colRoot.findViewById<EditText>(R.id.et_sample_ticket)
+            ?.text?.toString()?.trim().orEmpty().ifBlank { "TKT-001" }
+        val sampleGate = colRoot.findViewById<EditText>(R.id.et_sample_gate)
+            ?.text?.toString()?.trim().orEmpty().ifBlank { lblGateIn }
+        val sampleVehicle = colRoot.findViewById<EditText>(R.id.et_sample_vehicle)
+            ?.text?.toString()?.trim().orEmpty().ifBlank { "MOTOR" }
+        val sampleTime = colRoot.findViewById<EditText>(R.id.et_sample_time)
+            ?.text?.toString()?.trim().orEmpty().ifBlank { "08:00" }
+
+        return EntryTemplatePrintData(
+            brandName = getString(R.string.header_pos_title),
+            address = addressText,
+            ticketNo = sampleTicket,
+            gateName = sampleGate,
+            operatorName = lblOperator,
+            plateNumber = samplePlate,
+            vehicleType = sampleVehicle,
+            entryTimeFormatted = sampleTime,
+            labelTicket = lblTicket,
+            labelGate = lblGateIn,
+            labelOperator = "Operator",
+            labelPlate = lblPlate,
+            labelVehicle = lblVehicle,
+            labelEntryTime = lblIn,
+            labelMember = lblMember
+        )
+    }
+
     private fun renderPreview() {
         val tpl = buildFromForm()
-        val sample = EntryTemplateLabels.fromContext(
-            context = this,
-            brandName = getString(R.string.header_pos_title),
-            address = operatorName,
-            ticketNo = "",
-            gateName = "",
-            operatorName = operatorName,
-            plateNumber = "",
-            vehicleType = "",
-            entryTimeFormatted = ""
-        )
+        val sample = buildPrintData(tpl)
         val previewText = EntryTemplateFormatter.renderPreviewText(tpl, sample)
         val previewRoot = tabContainers[4]
         previewRoot.findViewById<TextView>(R.id.tv_preview_entry_paper)?.text = previewText
@@ -483,17 +535,7 @@ class TemplateEditorActivity : BaseActivity() {
 
         btnTestPrint.setOnClickListener {
             val tpl = buildFromForm()
-            val sample = EntryTemplateLabels.fromContext(
-                context = this,
-                brandName = getString(R.string.header_pos_title),
-                address = operatorName,
-                ticketNo = "",
-                gateName = "",
-                operatorName = operatorName,
-                plateNumber = "",
-                vehicleType = "",
-                entryTimeFormatted = ""
-            )
+            val sample = buildPrintData(tpl)
             val preview = EntryTemplateFormatter.renderPreviewText(tpl, sample)
             Toast.makeText(
                 this,
