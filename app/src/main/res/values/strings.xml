@@ -406,4 +406,8 @@
     <string name="tpl_label_gate_out">Gate Out</string>
     <string name="tpl_label_duration">Durasi</string>
     <string name="tpl_label_fee">Biaya Parkir</string>
+    <string name="tpl_col_labels_section">Label Kolom (Bisa Diubah)</string>
+    <string name="tpl_hint_label_operator">Label Operator (mis. Petugas)</string>
+    <string name="tpl_hint_sample_operator">Nama Petugas / Shift</string>
+    
 </resources>
