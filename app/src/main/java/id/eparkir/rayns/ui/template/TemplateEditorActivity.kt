@@ -127,7 +127,9 @@ class TemplateEditorActivity : BaseActivity() {
         brandName: String,
         locationName: String,
         ticketPrefix: String,
-        sampleTicket: String
+        sampleTicket: String,
+        operatorLabel: String,
+        sampleOperator: String
     ) {
         currentBrandName = brandName.trim().ifBlank { getString(R.string.header_pos_title) }
         currentLocationName = locationName.trim()
@@ -137,6 +139,8 @@ class TemplateEditorActivity : BaseActivity() {
             .putString(EntryTemplateActivity.KEY_LOCATION_NAME, currentLocationName)
             .putString(KEY_TICKET_PREFIX, ticketPrefix.trim().uppercase().take(6))
             .putString(KEY_SAMPLE_TICKET, TicketCodeGenerator.sanitizeManual(sampleTicket, ticketPrefix))
+            .putString(KEY_OPERATOR_LABEL, operatorLabel.trim().ifBlank { "Operator" })
+            .putString(KEY_SAMPLE_OPERATOR, sampleOperator.trim())
             .apply()
     }
 
@@ -347,6 +351,10 @@ class TemplateEditorActivity : BaseActivity() {
         val prefs = getSharedPreferences(EntryTemplateActivity.PREFS_BRANDING, Context.MODE_PRIVATE)
         val savedPrefix = prefs.getString(KEY_TICKET_PREFIX, "TKT").orEmpty().ifBlank { "TKT" }
         val savedTicket = prefs.getString(KEY_SAMPLE_TICKET, "").orEmpty()
+        val savedOperatorLabel = prefs.getString(KEY_OPERATOR_LABEL, "Operator").orEmpty().ifBlank { "Operator" }
+        val savedSampleOperator = prefs.getString(KEY_SAMPLE_OPERATOR, "")
+            .orEmpty()
+            .ifBlank { operatorName.ifBlank { "Operator" } }
 
         val base = initialTemplate
         val idRoot = tabContainers[0]
@@ -399,6 +407,8 @@ class TemplateEditorActivity : BaseActivity() {
         colRoot.findViewById<SwitchMaterial>(R.id.sw_col_gate)?.isChecked = base?.showGateOperator == true
         colRoot.findViewById<SwitchMaterial>(R.id.sw_col_plate)?.isChecked = base?.showPlate ?: true
 
+        colRoot.findViewById<EditText>(R.id.et_lbl_operator)?.setText(savedOperatorLabel)
+        colRoot.findViewById<EditText>(R.id.et_lbl_gate_in)?.setText(base?.code?.ifBlank { "Gate" } ?: "Gate")
         colRoot.findViewById<EditText>(R.id.et_lbl_ticket)?.setText("No. Tiket")
         colRoot.findViewById<EditText>(R.id.et_lbl_plate)?.setText("Plat")
         colRoot.findViewById<EditText>(R.id.et_lbl_vehicle)?.setText("Kendaraan")
@@ -407,6 +417,7 @@ class TemplateEditorActivity : BaseActivity() {
         val initialTicket = savedTicket.ifBlank {
             TicketCodeGenerator.generate(savedPrefix, TicketCodeGenerator.Mode.ALPHANUMERIC)
         }
+        colRoot.findViewById<EditText>(R.id.et_sample_operator)?.setText(savedSampleOperator)
         colRoot.findViewById<EditText>(R.id.et_sample_ticket)?.setText(initialTicket)
         colRoot.findViewById<EditText>(R.id.et_sample_gate)?.setText(base?.code?.ifBlank { "GATE-1" } ?: "GATE-1")
         colRoot.findViewById<EditText>(R.id.et_sample_vehicle)?.setText("MOTOR")
@@ -424,7 +435,9 @@ class TemplateEditorActivity : BaseActivity() {
         val locationInput = idRoot.findViewById<EditText>(R.id.et_location_name)?.text?.toString()?.trim().orEmpty()
         val ticketPrefix = idRoot.findViewById<EditText>(R.id.et_ticket_prefix)?.text?.toString()?.trim().orEmpty()
         val sampleTicket = colRoot.findViewById<EditText>(R.id.et_sample_ticket)?.text?.toString()?.trim().orEmpty()
-        persistBrandingPrefs(brandInput, locationInput, ticketPrefix, sampleTicket)
+        val operatorLabel = colRoot.findViewById<EditText>(R.id.et_lbl_operator)?.text?.toString()?.trim().orEmpty()
+        val sampleOperator = colRoot.findViewById<EditText>(R.id.et_sample_operator)?.text?.toString()?.trim().orEmpty()
+        persistBrandingPrefs(brandInput, locationInput, ticketPrefix, sampleTicket, operatorLabel, sampleOperator)
 
         val rawCode = idRoot.findViewById<EditText>(R.id.et_tpl_code)?.text?.toString()?.trim()?.uppercase().orEmpty()
         val name = idRoot.findViewById<EditText>(R.id.et_tpl_name)?.text?.toString()?.trim().orEmpty()
@@ -513,7 +526,10 @@ class TemplateEditorActivity : BaseActivity() {
         val samplePlate = idRoot.findViewById<EditText>(R.id.et_sample_plate)
             ?.text?.toString()?.trim().orEmpty().ifBlank { "B 1234 XYZ" }
 
-        val operatorText = colRoot.findViewById<EditText>(R.id.et_lbl_operator)
+        val lblOperator = colRoot.findViewById<EditText>(R.id.et_lbl_operator)
+            ?.text?.toString()?.trim().orEmpty()
+            .ifBlank { "Operator" }
+        val sampleOperator = colRoot.findViewById<EditText>(R.id.et_sample_operator)
             ?.text?.toString()?.trim().orEmpty()
             .ifBlank { operatorName.ifBlank { "Operator" } }
         val lblIn = colRoot.findViewById<EditText>(R.id.et_lbl_in)
@@ -545,13 +561,13 @@ class TemplateEditorActivity : BaseActivity() {
             address = locationText,
             ticketNo = sampleTicket,
             gateName = sampleGate,
-            operatorName = operatorText,
+            operatorName = sampleOperator,
             plateNumber = samplePlate,
             vehicleType = sampleVehicle,
             entryTimeFormatted = sampleTime,
             labelTicket = lblTicket,
             labelGate = lblGateIn,
-            labelOperator = "Operator",
+            labelOperator = lblOperator,
             labelPlate = lblPlate,
             labelVehicle = lblVehicle,
             labelEntryTime = lblIn,
@@ -643,7 +659,9 @@ class TemplateEditorActivity : BaseActivity() {
                 val locationInput = idRoot.findViewById<EditText>(R.id.et_location_name)?.text?.toString()?.trim().orEmpty()
                 val ticketPrefix = idRoot.findViewById<EditText>(R.id.et_ticket_prefix)?.text?.toString()?.trim().orEmpty()
                 val sampleTicket = colRoot.findViewById<EditText>(R.id.et_sample_ticket)?.text?.toString()?.trim().orEmpty()
-                persistBrandingPrefs(brandInput, locationInput, ticketPrefix, sampleTicket)
+                val operatorLabel = colRoot.findViewById<EditText>(R.id.et_lbl_operator)?.text?.toString()?.trim().orEmpty()
+                val sampleOperator = colRoot.findViewById<EditText>(R.id.et_sample_operator)?.text?.toString()?.trim().orEmpty()
+                persistBrandingPrefs(brandInput, locationInput, ticketPrefix, sampleTicket, operatorLabel, sampleOperator)
                 Toast.makeText(this, getString(R.string.tpl_toast_save_ready, mode.name), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
@@ -704,5 +722,7 @@ class TemplateEditorActivity : BaseActivity() {
         const val EXTRA_ENTRY_TEMPLATE_IS_ACTIVE = "EXTRA_ENTRY_TEMPLATE_IS_ACTIVE"
         private const val KEY_TICKET_PREFIX = "ticket_prefix"
         private const val KEY_SAMPLE_TICKET = "sample_ticket"
+        private const val KEY_OPERATOR_LABEL = "operator_label"
+        private const val KEY_SAMPLE_OPERATOR = "sample_operator"
     }
 }
