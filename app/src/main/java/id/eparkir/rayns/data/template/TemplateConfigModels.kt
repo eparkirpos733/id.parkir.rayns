@@ -1,9 +1,12 @@
 package id.eparkir.rayns.data.template
 
-enum class TemplateAlign(val label: String) {
-    LEFT("Rata Kiri"),
-    CENTER("Tengah"),
-    RIGHT("Rata Kanan")
+import androidx.annotation.StringRes
+import id.eparkir.rayns.R
+
+enum class TemplateAlign(@StringRes val labelRes: Int) {
+    LEFT(R.string.tpl_align_left),
+    CENTER(R.string.tpl_align_center),
+    RIGHT(R.string.tpl_align_right)
 }
 
 data class TemplateColumnsConfig(
@@ -16,30 +19,30 @@ data class TemplateColumnsConfig(
     val showGateInOut: Boolean = true,
     val showOperator: Boolean = true,
     val showPlateAndVehicle: Boolean = true,
-    val showDuration: Boolean = true,
-    val showCardInfo: Boolean = true,
+    val showDuration: Boolean = false,
+    val showCardInfo: Boolean = false,
     val showFooter: Boolean = true
 )
 
 data class TemplateLabelsConfig(
-    val operatorLabel: String = "Kasir",
-    val entryTimeLabel: String = "Masuk",
-    val exitTimeLabel: String = "Keluar",
-    val gateInLabel: String = "Gate In",
-    val gateOutLabel: String = "Gate Out",
-    val plateLabel: String = "No. Polisi",
-    val durationLabel: String = "Durasi",
-    val feeLabel: String = "Biaya Parkir",
-    val penaltyLabel: String = "Denda",
-    val penaltyNoteHint: String = "Catatan Denda / Verifikasi",
-    val cashLabel: String = "Tunai",
-    val qrisLabel: String = "QRIS"
+    val operatorLabel: String = "",
+    val entryTimeLabel: String = "",
+    val exitTimeLabel: String = "",
+    val gateInLabel: String = "",
+    val gateOutLabel: String = "",
+    val plateLabel: String = "",
+    val durationLabel: String = "",
+    val feeLabel: String = "",
+    val penaltyLabel: String = "",
+    val penaltyNoteHint: String = "",
+    val cashLabel: String = "",
+    val qrisLabel: String = ""
 )
 
 data class TemplatePaymentConfig(
-    val cashEnabled: Boolean = true,
+    val cashEnabled: Boolean = false,
     val cashSampleReceived: String = "",
-    val qrisEnabled: Boolean = true,
+    val qrisEnabled: Boolean = false,
     val qrisSampleMerchant: String = "",
     val cardSampleInitialBalance: String = "",
     val cardSampleDeducted: String = ""
@@ -58,16 +61,16 @@ data class TemplateStyleConfig(
     val boldHeader: Boolean = true,
     val boldBody: Boolean = false,
     val showDivider: Boolean = false,
-    val dividerAfterLocation: Boolean = true,
-    val dividerAfterDuration: Boolean = true,
+    val dividerAfterLocation: Boolean = false,
+    val dividerAfterDuration: Boolean = false,
     val showLogo: Boolean = true,
     val logoUri: String = ""
 )
 
 data class TemplateEditorConfig(
-    val mode: String = "EXIT", // "ENTRY" | "EXIT"
+    val mode: String = "ENTRY",
     val templateName: String = "",
-    val templateType: String = "Mall 3 (Sewa, Pajak & Total)",
+    val templateType: String = "",
     val headerText: String = "",
     val headerAlign: TemplateAlign = TemplateAlign.CENTER,
     val subHeaderText: String = "",
@@ -75,17 +78,14 @@ data class TemplateEditorConfig(
     val locationAlign: TemplateAlign = TemplateAlign.CENTER,
     val addressText: String = "",
     val addressAlign: TemplateAlign = TemplateAlign.CENTER,
-    val docSubtitleText: String = "STRUK PEMBAYARAN",
+    val docSubtitleText: String = "",
     val docSubtitleAlign: TemplateAlign = TemplateAlign.LEFT,
-    val gateInText: String = "GATE-IN",
-    val gateOutText: String = "GATE-OUT",
-    val samplePlate: String = "B 1234 XYZ",
+    val gateInText: String = "",
+    val gateOutText: String = "",
+    val samplePlate: String = "",
     val footerText: String = "",
     val style: TemplateStyleConfig = TemplateStyleConfig(),
-    val columns: TemplateColumnsConfig = TemplateColumnsConfig(
-        showDuration = false,
-        showCardInfo = false
-    ),
+    val columns: TemplateColumnsConfig = TemplateColumnsConfig(),
     val labels: TemplateLabelsConfig = TemplateLabelsConfig(),
     val payment: TemplatePaymentConfig = TemplatePaymentConfig()
 )
