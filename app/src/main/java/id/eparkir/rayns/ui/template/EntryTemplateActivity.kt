@@ -8,6 +8,7 @@ import android.widget.Button
 import android.widget.ProgressBar
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -36,7 +37,7 @@ class EntryTemplateActivity : BaseActivity() {
     private val editorLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
+        if (result.resultCode == Activity.RESULT_OK && !isFinishing && !isDestroyed) {
             loadTemplates()
         }
     }
@@ -82,8 +83,8 @@ class EntryTemplateActivity : BaseActivity() {
             sampleData = sampleData,
             onActivate = { item -> mutate { repo.activateTemplate(item.id) } },
             onEdit = { item -> openEditor(item) },
-            onReset = { item -> mutate { repo.resetSystemTemplate(item.id) } },
-            onDelete = { item -> mutate { repo.deleteOrHide(item.id) } }
+            onReset = { item -> confirmReset(item) },
+            onDelete = { item -> confirmDelete(item) }
         )
 
         rv.layoutManager = LinearLayoutManager(this)
@@ -92,6 +93,28 @@ class EntryTemplateActivity : BaseActivity() {
         btnAdd.setOnClickListener { openEditor(null) }
 
         loadTemplates()
+    }
+
+    private fun confirmReset(item: EntryTemplate) {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.entry_tpl_reset)
+            .setMessage(getString(R.string.tpl_toast_reset_draft, item.code.ifBlank { item.name }))
+            .setNegativeButton(R.string.entry_tpl_cancel, null)
+            .setPositiveButton(R.string.entry_tpl_reset) { _, _ ->
+                mutate { repo.resetSystemTemplate(item.id) }
+            }
+            .show()
+    }
+
+    private fun confirmDelete(item: EntryTemplate) {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.entry_tpl_delete)
+            .setMessage("${item.code.ifBlank { item.name }} — ${item.name}")
+            .setNegativeButton(R.string.entry_tpl_cancel, null)
+            .setPositiveButton(R.string.entry_tpl_delete) { _, _ ->
+                mutate { repo.deleteOrHide(item.id) }
+            }
+            .show()
     }
 
     private fun openEditor(initial: EntryTemplate?) {
@@ -117,12 +140,12 @@ class EntryTemplateActivity : BaseActivity() {
                     if (isFinishing || isDestroyed) return@onSuccess
                     currentItems = res.items
                     adapter.submitList(res.items)
-                    res.activeId?.let { activeId ->
-                        val activeCode = res.items.firstOrNull { it.id == activeId }?.code
-                        if (!activeCode.isNullOrBlank()) {
-                            headerCtrl.updateBadge(activeCode)
-                        }
-                    }
+
+                    val activeItem = res.items.firstOrNull { it.id == res.activeId }
+                        ?: res.items.firstOrNull { it.isActive }
+                    val badgeText = activeItem?.code?.takeIf { it.isNotBlank() }
+                        ?: getString(R.string.entry_tpl_active_badge)
+                    headerCtrl.updateBadge(badgeText)
                 }
                 .onFailure { err ->
                     if (!isFinishing && !isDestroyed) showError(err)
@@ -138,7 +161,9 @@ class EntryTemplateActivity : BaseActivity() {
             progressBar.visibility = View.VISIBLE
             block()
                 .onSuccess {
-                    if (!isFinishing || !isDestroyed) loadTemplates()
+                    if (!isFinishing && !isDestroyed) {
+                        loadTemplates()
+                    }
                 }
                 .onFailure { err ->
                     if (!isFinishing && !isDestroyed) {
