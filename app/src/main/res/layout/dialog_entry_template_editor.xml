@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:padding="16dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <EditText
+            android:id="@+id/et_name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Nama" />
+
+        <EditText
+            android:id="@+id/et_header"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="Header" />
+
+        <Spinner
+            android:id="@+id/sp_paper"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" />
+
+        <Spinner
+            android:id="@+id/sp_align"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" />
+
+        <Spinner
+            android:id="@+id/sp_barcode_fmt"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" />
+
+        <Spinner
+            android:id="@+id/sp_barcode_size"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" />
+
+        <Spinner
+            android:id="@+id/sp_qr_mode"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" />
+
+        <CheckBox
+            android:id="@+id/cb_address"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Alamat" />
+
+        <CheckBox
+            android:id="@+id/cb_ticket_no"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="No. Tiket" />
+
+        <CheckBox
+            android:id="@+id/cb_gate_op"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Gate &amp; Operator" />
+
+        <CheckBox
+            android:id="@+id/cb_member"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Member" />
+
+        <CheckBox
+            android:id="@+id/cb_compact"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Compact" />
+
+        <EditText
+            android:id="@+id/et_footer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="top"
+            android:hint="Footer"
+            android:inputType="textMultiLine"
+            android:minLines="2" />
+    </LinearLayout>
+</ScrollView>
