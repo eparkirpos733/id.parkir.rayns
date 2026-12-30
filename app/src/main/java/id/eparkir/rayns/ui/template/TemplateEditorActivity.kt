@@ -219,26 +219,13 @@ class TemplateEditorActivity : BaseActivity() {
     }
 
     private fun applyModeVisibility() {
-        val isExit = mode == TemplateMode.EXIT
-        if (isExit) return
+        if (mode == TemplateMode.EXIT) return
 
         val idRoot = tabContainers[0]
         val colRoot = tabContainers[3]
 
-        // Hapus total field identitas & keluar yang tidak dipakai pada template masuk
-        removeViewWithLabelAbove(idRoot, R.id.sp_tpl_type)
-        removeViewWithLabelAbove(idRoot, R.id.et_address_text)
-        removeViewWithLabelAbove(idRoot, R.id.et_doc_subtitle)
-        removeViewWithLabelAbove(idRoot, R.id.et_gate_out)
-
-        // Hapus total switch & label khusus struk keluar di tab Kolom
-        colRoot.findViewById<View>(R.id.section_payment_methods)?.let { (it.parent as? ViewGroup)?.removeView(it) }
-        colRoot.findViewById<View>(R.id.sw_col_duration)?.let { (it.parent as? ViewGroup)?.removeView(it) }
-        colRoot.findViewById<View>(R.id.sw_col_card)?.let { (it.parent as? ViewGroup)?.removeView(it) }
-        colRoot.findViewById<View>(R.id.et_lbl_out)?.let { (it.parent as? ViewGroup)?.removeView(it) }
-        colRoot.findViewById<View>(R.id.et_lbl_gate_out)?.let { (it.parent as? ViewGroup)?.removeView(it) }
-        colRoot.findViewById<View>(R.id.et_lbl_duration)?.let { (it.parent as? ViewGroup)?.removeView(it) }
-        colRoot.findViewById<View>(R.id.et_lbl_fee)?.let { (it.parent as? ViewGroup)?.removeView(it) }
+        removeViewWithLabelAbove(idRoot, R.id.et_gate_in)
+        colRoot.findViewById<View>(R.id.et_lbl_in)?.let { (it.parent as? ViewGroup)?.removeView(it) }
     }
 
     private fun bindSpinners() {
@@ -378,7 +365,6 @@ class TemplateEditorActivity : BaseActivity() {
         idRoot.findViewById<EditText>(R.id.et_tpl_name)?.setText(base?.name.orEmpty())
         idRoot.findViewById<EditText>(R.id.et_header_text)?.setText(base?.headerTitle.orEmpty())
         idRoot.findViewById<EditText>(R.id.et_subheader_text)?.setText(base?.subtitle.orEmpty())
-        idRoot.findViewById<EditText>(R.id.et_gate_in)?.setText(base?.code.orEmpty())
         idRoot.findViewById<Spinner>(R.id.sp_header_align)?.setSelection(
             HeaderAlign.entries.indexOf(base?.headerAlign ?: HeaderAlign.CENTER).coerceAtLeast(0)
         )
@@ -409,8 +395,6 @@ class TemplateEditorActivity : BaseActivity() {
         colRoot.findViewById<SwitchMaterial>(R.id.sw_col_header)?.isChecked = base != null
         colRoot.findViewById<SwitchMaterial>(R.id.sw_col_subheader)?.isChecked =
             base?.subtitle?.isNotBlank() == true
-        colRoot.findViewById<SwitchMaterial>(R.id.sw_col_address)?.isChecked =
-            base?.showAddress == true || currentLocationName.isNotBlank()
         colRoot.findViewById<SwitchMaterial>(R.id.sw_col_ticket)?.isChecked = base?.showTicketNo ?: true
         colRoot.findViewById<SwitchMaterial>(R.id.sw_col_gate)?.isChecked = base?.showGateOperator == true
         colRoot.findViewById<SwitchMaterial>(R.id.sw_col_plate)?.isChecked = base?.showPlate ?: true
@@ -496,7 +480,7 @@ class TemplateEditorActivity : BaseActivity() {
             showLogo = showLogo && currentLogoUrl.isNotBlank(),
             logoUrl = currentLogoUrl,
             logoFileId = if (currentLogoUrl.isBlank()) "" else currentLogoFileId,
-            showAddress = colRoot.findViewById<SwitchMaterial>(R.id.sw_col_address)?.isChecked ?: false,
+            showAddress = locationInput.isNotBlank(),
             showTicketNo = colRoot.findViewById<SwitchMaterial>(R.id.sw_col_ticket)?.isChecked ?: true,
             showGateOperator = colRoot.findViewById<SwitchMaterial>(R.id.sw_col_gate)?.isChecked ?: false,
             showPlate = colRoot.findViewById<SwitchMaterial>(R.id.sw_col_plate)?.isChecked ?: true,
@@ -548,10 +532,9 @@ class TemplateEditorActivity : BaseActivity() {
         val prefix = idRoot.findViewById<EditText>(R.id.et_ticket_prefix)?.text?.toString().orEmpty()
         val rawTicket = colRoot.findViewById<EditText>(R.id.et_sample_ticket)?.text?.toString().orEmpty()
         val sampleTicket = TicketCodeGenerator.sanitizeManual(rawTicket, prefix)
-        val gateInInput = idRoot.findViewById<EditText>(R.id.et_gate_in)?.text?.toString()?.trim().orEmpty()
         val sampleGate = colRoot.findViewById<EditText>(R.id.et_sample_gate)
             ?.text?.toString()?.trim().orEmpty()
-            .ifBlank { gateInInput.ifBlank { lblGateIn } }
+            .ifBlank { lblGateIn }
         val sampleVehicle = colRoot.findViewById<EditText>(R.id.et_sample_vehicle)
             ?.text?.toString()?.trim().orEmpty().ifBlank { "MOTOR" }
         val sampleTime = colRoot.findViewById<EditText>(R.id.et_sample_time)
