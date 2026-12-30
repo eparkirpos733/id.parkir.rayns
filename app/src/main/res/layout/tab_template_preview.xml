@@ -36,5 +36,28 @@
             android:textColor="#0F172A"
             android:textSize="12sp"
             android:typeface="monospace" />
+
+        <ImageView
+            android:id="@+id/iv_preview_qr"
+            android:layout_width="164dp"
+            android:layout_height="164dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="10dp"
+            android:background="#FFFFFF"
+            android:contentDescription="@string/tpl_style_barcode_fmt"
+            android:padding="6dp"
+            android:scaleType="fitCenter"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/tv_preview_qr_caption"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:textColor="#0F172A"
+            android:textSize="12sp"
+            android:typeface="monospace"
+            android:visibility="gone" />
     </LinearLayout>
 </LinearLayout>
