@@ -11,6 +11,14 @@ data class EntryTemplatePrintData(
     val plateNumber: String,
     val vehicleType: String,
     val entryTimeFormatted: String,
+    val labelTicket: String = "No. Tiket",
+    val labelGate: String = "Gate",
+    val labelOperator: String = "Operator",
+    val labelPlate: String = "Plat",
+    val labelVehicle: String = "Kendaraan",
+    val labelEntryTime: String = "Masuk",
+    val labelMember: String = "Member",
+    val labelMemberExp: String = "s/d",
     val memberId: String? = null,
     val memberName: String? = null,
     val memberExpiredAt: String? = null,
@@ -26,11 +34,15 @@ object EntryTemplateFormatter {
         val baseCode = if (template.showMemberInfo && !data.memberId.isNullOrBlank()) {
             data.memberId
         } else {
-            data.ticketNo
+            data.ticketNo.ifBlank { "TKT-001" }
         }
         return when (template.qrContentMode) {
             QrContentMode.TICKET_NO -> baseCode
-            QrContentMode.PLATE_AND_TIME -> "$baseCode$SEP_PIPE${data.plateNumber}$SEP_PIPE${data.entryTimeFormatted}"
+            QrContentMode.PLATE_AND_TIME -> {
+                val plate = data.plateNumber.ifBlank { "B 1234 XYZ" }
+                val time = data.entryTimeFormatted.ifBlank { "08:00" }
+                "$baseCode$SEP_PIPE$plate$SEP_PIPE$time"
+            }
             QrContentMode.URL_CHECKIN -> {
                 val enc = URLEncoder.encode(baseCode, EntryTemplateKeys.CHARSET)
                 "${data.checkInBaseUrl.trimEnd('/')}$SEP_SLASH$enc"
@@ -63,24 +75,48 @@ object EntryTemplateFormatter {
             return l + " ".repeat(spaces) + r
         }
 
+        val brand = data.brandName.ifBlank { "E-Parkir POS" }
+        val address = data.address.ifBlank { "Lokasi Parkir" }
+        val ticket = data.ticketNo.ifBlank { "TKT-001" }
+        val gate = data.gateName.ifBlank { template.code.ifBlank { "GATE-1" } }
+        val operator = data.operatorName.ifBlank { "Operator" }
+        val plate = data.plateNumber.ifBlank { "B 1234 XYZ" }
+        val vehicle = data.vehicleType.ifBlank { "MOTOR" }
+        val entryTime = data.entryTimeFormatted.ifBlank { "08:00" }
+
+        val lblTicket = data.labelTicket.ifBlank { "No. Tiket" }
+        val lblGate = data.labelGate.ifBlank { "Gate" }
+        val lblOperator = data.labelOperator.ifBlank { "Operator" }
+        val lblPlate = data.labelPlate.ifBlank { "Plat" }
+        val lblVehicle = data.labelVehicle.ifBlank { "Kendaraan" }
+        val lblEntryTime = data.labelEntryTime.ifBlank { "Masuk" }
+        val lblMember = data.labelMember.ifBlank { "Member" }
+        val lblMemberExp = data.labelMemberExp.ifBlank { "s/d" }
+
         if (template.compactMode && template.headerAlign == HeaderAlign.LEFT_RIGHT) {
-            lines += leftRight(data.brandName, data.entryTimeFormatted)
-            lines += leftRight("${data.plateNumber} (${data.vehicleType})", data.ticketNo)
+            lines += leftRight(brand, entryTime)
+            lines += leftRight("$plate ($vehicle)", ticket)
         } else {
-            lines += center(data.brandName)
-            if (template.showAddress) lines += center(data.address)
+            lines += center(brand)
+            if (template.showAddress) lines += center(address)
             lines += center(template.headerTitle)
             if (!template.compactMode) lines += ""
 
             if (template.showMemberInfo) {
-                data.memberId?.let { lines += leftRight(it, data.memberName.orEmpty()) }
-                if (template.showPlate) lines += leftRight(data.plateNumber, data.vehicleType)
-                data.memberExpiredAt?.let { lines += leftRight(it, data.entryTimeFormatted) }
+                lines += leftRight(lblMember, data.memberName.orEmpty().ifBlank { data.memberId ?: "MBR-01" })
+                if (template.showPlate) lines += leftRight(lblPlate, plate)
+                lines += leftRight(lblMemberExp, data.memberExpiredAt.orEmpty().ifBlank { entryTime })
             } else {
-                if (template.showTicketNo) lines += leftRight(data.ticketNo, template.code)
-                if (template.showGateOperator) lines += leftRight(data.gateName, data.operatorName)
-                if (template.showPlate) lines += leftRight(data.plateNumber, data.vehicleType)
-                if (template.showEntryTime) lines += leftRight(template.code, data.entryTimeFormatted)
+                if (template.showTicketNo) lines += leftRight(lblTicket, ticket)
+                if (template.showGateOperator) {
+                    lines += leftRight(lblGate, gate)
+                    lines += leftRight(lblOperator, operator)
+                }
+                if (template.showPlate) {
+                    lines += leftRight(lblPlate, plate)
+                    lines += leftRight(lblVehicle, vehicle)
+                }
+                if (template.showEntryTime) lines += leftRight(lblEntryTime, entryTime)
             }
         }
 
