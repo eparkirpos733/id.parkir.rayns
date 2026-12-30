@@ -1,6 +1,7 @@
 package id.eparkir.rayns.ui.template
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
@@ -67,22 +68,28 @@ class EntryTemplateActivity : BaseActivity() {
         val api = EntryTemplateApiClient(WorkerApiConfig.BASE_URL, sessionStore)
         repo = EntryTemplateRepository(api)
 
+        val prefs = getSharedPreferences(PREFS_BRANDING, Context.MODE_PRIVATE)
+        val savedBrand = prefs.getString(KEY_BRAND_NAME, "").orEmpty()
+            .ifBlank { getString(R.string.header_pos_title) }
+        val savedLocation = prefs.getString(KEY_LOCATION_NAME, "").orEmpty()
+            .ifBlank { operatorName }
+
         val sampleData = EntryTemplateLabels.fromContext(
             context = this,
-            brandName = getString(R.string.header_pos_title),
-            address = operatorName,
-            ticketNo = "",
-            gateName = "",
-            operatorName = operatorName,
-            plateNumber = "",
-            vehicleType = "",
-            entryTimeFormatted = ""
+            brandName = savedBrand,
+            address = savedLocation,
+            ticketNo = "TKT-001",
+            gateName = "GATE-1",
+            operatorName = operatorName.ifBlank { "Operator" },
+            plateNumber = "B 1234 XYZ",
+            vehicleType = "MOTOR",
+            entryTimeFormatted = "08:00"
         )
 
         adapter = EntryTemplateAdapter(
             sampleData = sampleData,
             onActivate = { item -> mutate { repo.activateTemplate(item.id) } },
-            onEdit = { item -> openEditor(item) },
+            onEdit = { item -> openEditor(item, savedBrand, savedLocation) },
             onReset = { item -> confirmReset(item) },
             onDelete = { item -> confirmDelete(item) }
         )
@@ -90,7 +97,7 @@ class EntryTemplateActivity : BaseActivity() {
         rv.layoutManager = LinearLayoutManager(this)
         rv.adapter = adapter
 
-        btnAdd.setOnClickListener { openEditor(null) }
+        btnAdd.setOnClickListener { openEditor(null, savedBrand, savedLocation) }
 
         loadTemplates()
     }
@@ -117,10 +124,12 @@ class EntryTemplateActivity : BaseActivity() {
             .show()
     }
 
-    private fun openEditor(initial: EntryTemplate?) {
+    private fun openEditor(initial: EntryTemplate?, brandName: String, locationName: String) {
         val intent = Intent(this, TemplateEditorActivity::class.java).apply {
             putExtra(TemplateEditorActivity.EXTRA_TEMPLATE_MODE, TemplateEditorActivity.TemplateMode.ENTRY.name)
             putExtra("NAMA_OPERATOR", operatorName)
+            putExtra(EXTRA_BRAND_NAME, brandName)
+            putExtra(EXTRA_LOCATION_NAME, locationName)
             if (initial != null) {
                 putExtra(TemplateEditorActivity.EXTRA_ENTRY_TEMPLATE_JSON, initial.toJsonPayload())
                 putExtra(TemplateEditorActivity.EXTRA_ENTRY_TEMPLATE_ID, initial.id)
@@ -186,5 +195,13 @@ class EntryTemplateActivity : BaseActivity() {
         if (msg.isNotBlank()) {
             Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
         }
+    }
+
+    companion object {
+        const val PREFS_BRANDING = "eparkir_template_branding"
+        const val KEY_BRAND_NAME = "brand_name"
+        const val KEY_LOCATION_NAME = "location_name"
+        const val EXTRA_BRAND_NAME = "EXTRA_BRAND_NAME"
+        const val EXTRA_LOCATION_NAME = "EXTRA_LOCATION_NAME"
     }
 }
