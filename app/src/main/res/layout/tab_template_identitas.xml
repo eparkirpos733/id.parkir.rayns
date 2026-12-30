@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical">
@@ -291,4 +292,57 @@
         android:textColor="#F8FAFC"
         android:textColorHint="#64748B"
         android:textSize="14sp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:text="Prefix / Nama Tiket (Contoh: TKT)"
+        android:textColor="#E2E8F0"
+        android:textSize="13sp" />
+
+    <EditText
+        android:id="@+id/et_ticket_prefix"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="6dp"
+        android:background="#101B33"
+        android:hint="TKT"
+        android:maxLength="6"
+        android:paddingHorizontal="14dp"
+        android:singleLine="true"
+        android:textColor="#F8FAFC"
+        android:textColorHint="#64748B"
+        android:textSize="14sp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:text="Generate Tiket (Max 12 Karakter)"
+        android:textColor="#E2E8F0"
+        android:textSize="13sp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:orientation="horizontal">
+
+        <Spinner
+            android:id="@+id/sp_ticket_gen_mode"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:background="#101B33"
+            android:paddingHorizontal="10dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_generate_ticket"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:text="Generate"
+            app:backgroundTint="#38BDF8" />
+    </LinearLayout>
 </LinearLayout>
