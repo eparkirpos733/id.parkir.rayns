@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -204,20 +205,40 @@ class TemplateEditorActivity : BaseActivity() {
         layoutInflater.inflate(R.layout.tab_template_preview, tabContainers[4], true)
     }
 
+    private fun removeViewWithLabelAbove(root: View, viewId: Int) {
+        val target = root.findViewById<View>(viewId) ?: return
+        val parent = target.parent as? ViewGroup ?: return
+        val idx = parent.indexOfChild(target)
+        if (idx > 0) {
+            val prev = parent.getChildAt(idx - 1)
+            if (prev is TextView) {
+                parent.removeView(prev)
+            }
+        }
+        parent.removeView(target)
+    }
+
     private fun applyModeVisibility() {
         val isExit = mode == TemplateMode.EXIT
+        if (isExit) return
+
         val idRoot = tabContainers[0]
         val colRoot = tabContainers[3]
 
-        idRoot.findViewById<View>(R.id.et_gate_out)?.visibility =
-            if (isExit) View.VISIBLE else View.GONE
+        // Hapus total field identitas & keluar yang tidak dipakai pada template masuk
+        removeViewWithLabelAbove(idRoot, R.id.sp_tpl_type)
+        removeViewWithLabelAbove(idRoot, R.id.et_address_text)
+        removeViewWithLabelAbove(idRoot, R.id.et_doc_subtitle)
+        removeViewWithLabelAbove(idRoot, R.id.et_gate_out)
 
-        colRoot.findViewById<View>(R.id.section_payment_methods)?.visibility =
-            if (isExit) View.VISIBLE else View.GONE
-        colRoot.findViewById<View>(R.id.sw_col_duration)?.visibility =
-            if (isExit) View.VISIBLE else View.GONE
-        colRoot.findViewById<View>(R.id.sw_col_card)?.visibility =
-            if (isExit) View.VISIBLE else View.GONE
+        // Hapus total switch & label khusus struk keluar di tab Kolom
+        colRoot.findViewById<View>(R.id.section_payment_methods)?.let { (it.parent as? ViewGroup)?.removeView(it) }
+        colRoot.findViewById<View>(R.id.sw_col_duration)?.let { (it.parent as? ViewGroup)?.removeView(it) }
+        colRoot.findViewById<View>(R.id.sw_col_card)?.let { (it.parent as? ViewGroup)?.removeView(it) }
+        colRoot.findViewById<View>(R.id.et_lbl_out)?.let { (it.parent as? ViewGroup)?.removeView(it) }
+        colRoot.findViewById<View>(R.id.et_lbl_gate_out)?.let { (it.parent as? ViewGroup)?.removeView(it) }
+        colRoot.findViewById<View>(R.id.et_lbl_duration)?.let { (it.parent as? ViewGroup)?.removeView(it) }
+        colRoot.findViewById<View>(R.id.et_lbl_fee)?.let { (it.parent as? ViewGroup)?.removeView(it) }
     }
 
     private fun bindSpinners() {
@@ -357,7 +378,7 @@ class TemplateEditorActivity : BaseActivity() {
         idRoot.findViewById<EditText>(R.id.et_tpl_name)?.setText(base?.name.orEmpty())
         idRoot.findViewById<EditText>(R.id.et_header_text)?.setText(base?.headerTitle.orEmpty())
         idRoot.findViewById<EditText>(R.id.et_subheader_text)?.setText(base?.subtitle.orEmpty())
-        idRoot.findViewById<EditText>(R.id.et_address_text)?.setText(currentLocationName)
+        idRoot.findViewById<EditText>(R.id.et_gate_in)?.setText(base?.code.orEmpty())
         idRoot.findViewById<Spinner>(R.id.sp_header_align)?.setSelection(
             HeaderAlign.entries.indexOf(base?.headerAlign ?: HeaderAlign.CENTER).coerceAtLeast(0)
         )
@@ -417,7 +438,6 @@ class TemplateEditorActivity : BaseActivity() {
 
         val brandInput = idRoot.findViewById<EditText>(R.id.et_brand_name)?.text?.toString()?.trim().orEmpty()
         val locationInput = idRoot.findViewById<EditText>(R.id.et_location_name)?.text?.toString()?.trim().orEmpty()
-            .ifBlank { idRoot.findViewById<EditText>(R.id.et_address_text)?.text?.toString()?.trim().orEmpty() }
         val ticketPrefix = idRoot.findViewById<EditText>(R.id.et_ticket_prefix)?.text?.toString()?.trim().orEmpty()
         val sampleTicket = colRoot.findViewById<EditText>(R.id.et_sample_ticket)?.text?.toString()?.trim().orEmpty()
         persistBrandingPrefs(brandInput, locationInput, ticketPrefix, sampleTicket)
@@ -504,10 +524,6 @@ class TemplateEditorActivity : BaseActivity() {
             .ifBlank { currentBrandName.ifBlank { getString(R.string.header_pos_title) } }
         val locationText = idRoot.findViewById<EditText>(R.id.et_location_name)
             ?.text?.toString()?.trim().orEmpty()
-            .ifBlank {
-                idRoot.findViewById<EditText>(R.id.et_address_text)
-                    ?.text?.toString()?.trim().orEmpty()
-            }
             .ifBlank { currentLocationName.ifBlank { operatorName } }
 
         val samplePlate = idRoot.findViewById<EditText>(R.id.et_sample_plate)
@@ -532,8 +548,10 @@ class TemplateEditorActivity : BaseActivity() {
         val prefix = idRoot.findViewById<EditText>(R.id.et_ticket_prefix)?.text?.toString().orEmpty()
         val rawTicket = colRoot.findViewById<EditText>(R.id.et_sample_ticket)?.text?.toString().orEmpty()
         val sampleTicket = TicketCodeGenerator.sanitizeManual(rawTicket, prefix)
+        val gateInInput = idRoot.findViewById<EditText>(R.id.et_gate_in)?.text?.toString()?.trim().orEmpty()
         val sampleGate = colRoot.findViewById<EditText>(R.id.et_sample_gate)
-            ?.text?.toString()?.trim().orEmpty().ifBlank { lblGateIn }
+            ?.text?.toString()?.trim().orEmpty()
+            .ifBlank { gateInInput.ifBlank { lblGateIn } }
         val sampleVehicle = colRoot.findViewById<EditText>(R.id.et_sample_vehicle)
             ?.text?.toString()?.trim().orEmpty().ifBlank { "MOTOR" }
         val sampleTime = colRoot.findViewById<EditText>(R.id.et_sample_time)
@@ -640,7 +658,6 @@ class TemplateEditorActivity : BaseActivity() {
                 val colRoot = tabContainers[3]
                 val brandInput = idRoot.findViewById<EditText>(R.id.et_brand_name)?.text?.toString()?.trim().orEmpty()
                 val locationInput = idRoot.findViewById<EditText>(R.id.et_location_name)?.text?.toString()?.trim().orEmpty()
-                    .ifBlank { idRoot.findViewById<EditText>(R.id.et_address_text)?.text?.toString()?.trim().orEmpty() }
                 val ticketPrefix = idRoot.findViewById<EditText>(R.id.et_ticket_prefix)?.text?.toString()?.trim().orEmpty()
                 val sampleTicket = colRoot.findViewById<EditText>(R.id.et_sample_ticket)?.text?.toString()?.trim().orEmpty()
                 persistBrandingPrefs(brandInput, locationInput, ticketPrefix, sampleTicket)
