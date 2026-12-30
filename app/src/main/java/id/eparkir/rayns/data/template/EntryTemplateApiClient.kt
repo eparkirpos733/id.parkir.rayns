@@ -34,7 +34,7 @@ class EntryTemplateApiClient(
         WorkerApiAuth.applyHeaders(
             conn = conn,
             includeJsonContentType = method == "POST",
-            source = "eparkir-android-entry-templates",
+            source = EntryTemplateKeys.SOURCE,
             bearerToken = token,
             sessionToken = token
         )
@@ -48,25 +48,24 @@ class EntryTemplateApiClient(
     }
 
     suspend fun listTemplates(
-        scopeKey: String = "GLOBAL",
+        scopeKey: String = EntryTemplateKeys.SCOPE_GLOBAL,
         includeHidden: Boolean = false
     ): EntryTemplateListResponse = withContext(Dispatchers.IO) {
-        val qScope = URLEncoder.encode(scopeKey, "UTF-8")
+        val qScope = URLEncoder.encode(scopeKey, EntryTemplateKeys.CHARSET)
         val hidden = if (includeHidden) "1" else "0"
-        val path = "${WorkerApiConfig.ENTRY_TEMPLATES_PATH}?scope_key=$qScope&include_hidden=$hidden"
+        val path = "${WorkerApiConfig.ENTRY_TEMPLATES_PATH}?${EntryTemplateKeys.Q_SCOPE}=$qScope&${EntryTemplateKeys.Q_INCLUDE_HIDDEN}=$hidden"
         val conn = openConn(path, "GET")
         try {
-            val raw = readBody(conn)
-            val json = JSONObject(raw.ifBlank { "{}" })
-            if (conn.responseCode !in 200..299 || !json.optBoolean("ok", false)) {
-                error(json.optString("error", "Gagal memuat template (HTTP ${conn.responseCode})"))
+            val json = JSONObject(readBody(conn).ifBlank { EntryTemplateKeys.EMPTY_OBJECT })
+            if (conn.responseCode !in 200..299 || !json.optBoolean(EntryTemplateKeys.K_OK, false)) {
+                error(json.optString(EntryTemplateKeys.K_ERROR, conn.responseCode.toString()))
             }
-            val arr = json.optJSONArray("items") ?: JSONArray()
+            val arr = json.optJSONArray(EntryTemplateKeys.K_ITEMS) ?: JSONArray()
             val items = (0 until arr.length()).map { EntryTemplateApiClientParser.parse(arr.getJSONObject(it)) }
             EntryTemplateListResponse(
-                scopeKey = json.optString("scope_key", scopeKey),
-                version = json.optInt("version", 0),
-                activeId = json.optString("active_id").takeIf { it.isNotBlank() },
+                scopeKey = json.optString(EntryTemplateKeys.K_SCOPE, scopeKey),
+                version = json.optInt(EntryTemplateKeys.K_VERSION, 0),
+                activeId = json.optString(EntryTemplateKeys.K_ACTIVE_ID).takeIf { it.isNotBlank() },
                 items = items
             )
         } finally {
@@ -74,53 +73,52 @@ class EntryTemplateApiClient(
         }
     }
 
-    suspend fun getActiveTemplate(scopeKey: String = "GLOBAL"): EntryTemplate? =
+    suspend fun getActiveTemplate(scopeKey: String = EntryTemplateKeys.SCOPE_GLOBAL): EntryTemplate? =
         withContext(Dispatchers.IO) {
-            val qScope = URLEncoder.encode(scopeKey, "UTF-8")
-            val path = "${WorkerApiConfig.ENTRY_TEMPLATES_ACTIVE_PATH}?scope_key=$qScope"
+            val qScope = URLEncoder.encode(scopeKey, EntryTemplateKeys.CHARSET)
+            val path = "${WorkerApiConfig.ENTRY_TEMPLATES_ACTIVE_PATH}?${EntryTemplateKeys.Q_SCOPE}=$qScope"
             val conn = openConn(path, "GET")
             try {
-                val raw = readBody(conn)
-                val json = JSONObject(raw.ifBlank { "{}" })
-                if (conn.responseCode !in 200..299 || !json.optBoolean("ok", false)) {
-                    error(json.optString("error", "Gagal memuat template aktif"))
+                val json = JSONObject(readBody(conn).ifBlank { EntryTemplateKeys.EMPTY_OBJECT })
+                if (conn.responseCode !in 200..299 || !json.optBoolean(EntryTemplateKeys.K_OK, false)) {
+                    error(json.optString(EntryTemplateKeys.K_ERROR, conn.responseCode.toString()))
                 }
-                val itemObj = json.optJSONObject("item") ?: return@withContext null
-                EntryTemplateApiClientParser.parse(itemObj)
+                json.optJSONObject(EntryTemplateKeys.K_ITEM)?.let { EntryTemplateApiClientParser.parse(it) }
             } finally {
                 conn.disconnect()
             }
         }
 
-    suspend fun listAuditLogs(scopeKey: String = "GLOBAL", limit: Int = 25): List<EntryTemplateAuditLog> =
-        withContext(Dispatchers.IO) {
-            val qScope = URLEncoder.encode(scopeKey, "UTF-8")
-            val path = "${WorkerApiConfig.ENTRY_TEMPLATES_AUDIT_PATH}?scope_key=$qScope&limit=$limit"
-            val conn = openConn(path, "GET")
-            try {
-                val raw = readBody(conn)
-                val json = JSONObject(raw.ifBlank { "{}" })
-                if (conn.responseCode !in 200..299 || !json.optBoolean("ok", false)) {
-                    error(json.optString("error", "Gagal memuat audit log template"))
-                }
-                val arr = json.optJSONArray("items") ?: JSONArray()
-                (0 until arr.length()).map { i ->
-                    val o = arr.getJSONObject(i)
-                    EntryTemplateAuditLog(
-                        id = o.optLong("id", 0L),
-                        scopeKey = o.optString("scope_key", scopeKey),
-                        templateId = o.optString("template_id", ""),
-                        version = o.optInt("version", 1),
-                        action = o.optString("action", ""),
-                        changedByName = o.optString("changed_by_name", ""),
-                        payloadJson = o.optString("payload_json", "{}"),
-                        createdAt = o.optString("created_at", "")
-                    )
-                }
-            } finally {
-                conn.disconnect()
+    suspend fun listAuditLogs(
+        scopeKey: String = EntryTemplateKeys.SCOPE_GLOBAL,
+        limit: Int = 25
+    ): List<EntryTemplateAuditLog> = withContext(Dispatchers.IO) {
+        val qScope = URLEncoder.encode(scopeKey, EntryTemplateKeys.CHARSET)
+        val path = "${WorkerApiConfig.ENTRY_TEMPLATES_AUDIT_PATH}?${EntryTemplateKeys.Q_SCOPE}=$qScope&${EntryTemplateKeys.Q_LIMIT}=$limit"
+        val conn = openConn(path, "GET")
+        try {
+            val json = JSONObject(readBody(conn).ifBlank { EntryTemplateKeys.EMPTY_OBJECT })
+            if (conn.responseCode !in 200..299 || !json.optBoolean(EntryTemplateKeys.K_OK, false)) {
+                error(json.optString(EntryTemplateKeys.K_ERROR, conn.responseCode.toString()))
             }
+            val arr = json.optJSONArray(EntryTemplateKeys.K_ITEMS) ?: JSONArray()
+            (0 until arr.length()).map { i ->
+                val o = arr.getJSONObject(i)
+                EntryTemplateAuditLog(
+                    id = o.optLong(EntryTemplateKeys.K_LOG_ID, 0L),
+                    scopeKey = o.optString(EntryTemplateKeys.K_SCOPE, scopeKey),
+                    templateId = o.optString(EntryTemplateKeys.K_LOG_TEMPLATE_ID),
+                    version = o.optInt(EntryTemplateKeys.K_VERSION, 1),
+                    action = o.optString(EntryTemplateKeys.K_LOG_ACTION),
+                    changedByName = o.optString(EntryTemplateKeys.K_LOG_BY),
+                    payloadJson = o.optString(EntryTemplateKeys.K_LOG_PAYLOAD, EntryTemplateKeys.EMPTY_OBJECT),
+                    createdAt = o.optString(EntryTemplateKeys.K_LOG_CREATED)
+                )
+            }
+        } finally {
+            conn.disconnect()
         }
+    }
 
     suspend fun postTemplateAction(payloadJson: String): EntryTemplate? =
         withContext(Dispatchers.IO) {
@@ -131,18 +129,17 @@ class EntryTemplateApiClient(
                     it.write(payloadJson)
                     it.flush()
                 }
-                val raw = readBody(conn)
-                val json = JSONObject(raw.ifBlank { "{}" })
-                val errMsg = json.optString("error", "")
+                val json = JSONObject(readBody(conn).ifBlank { EntryTemplateKeys.EMPTY_OBJECT })
+                val errMsg = json.optString(EntryTemplateKeys.K_ERROR)
 
-                if (conn.responseCode == 409 && errMsg == "VERSION_CONFLICT") {
-                    val cur = json.optJSONObject("current")?.let { EntryTemplateApiClientParser.parse(it) }
+                if (conn.responseCode == EntryTemplateKeys.HTTP_CONFLICT && errMsg == EntryTemplateKeys.ERR_VERSION_CONFLICT) {
+                    val cur = json.optJSONObject(EntryTemplateKeys.K_CURRENT)?.let { EntryTemplateApiClientParser.parse(it) }
                     throw TemplateVersionConflictException(cur)
                 }
-                if (conn.responseCode !in 200..299 || !json.optBoolean("ok", false)) {
-                    error(errMsg.ifBlank { "Operasi template gagal (HTTP ${conn.responseCode})" })
+                if (conn.responseCode !in 200..299 || !json.optBoolean(EntryTemplateKeys.K_OK, false)) {
+                    error(errMsg.ifBlank { conn.responseCode.toString() })
                 }
-                json.optJSONObject("item")?.let { EntryTemplateApiClientParser.parse(it) }
+                json.optJSONObject(EntryTemplateKeys.K_ITEM)?.let { EntryTemplateApiClientParser.parse(it) }
             } finally {
                 conn.disconnect()
             }
@@ -151,56 +148,58 @@ class EntryTemplateApiClient(
 
 object EntryTemplateApiClientParser {
     fun parse(obj: JSONObject): EntryTemplate {
-        val footerRaw = obj.optString("footer_lines_json", "[]")
+        val footerRaw = obj.optString(EntryTemplateKeys.K_FOOTER_JSON, EntryTemplateKeys.EMPTY_ARRAY)
         val footerList = runCatching {
             val arr = JSONArray(footerRaw)
             (0 until arr.length()).map { arr.optString(it) }.filter { it.isNotBlank() }
         }.getOrDefault(emptyList())
 
         val align = runCatching {
-            HeaderAlign.valueOf(obj.optString("header_align", "CENTER").uppercase())
+            HeaderAlign.valueOf(obj.optString(EntryTemplateKeys.K_HEADER_ALIGN, HeaderAlign.CENTER.name).uppercase())
         }.getOrDefault(HeaderAlign.CENTER)
 
         val format = runCatching {
-            BarcodeFormat.valueOf(obj.optString("barcode_format", "CODE_128").uppercase())
+            BarcodeFormat.valueOf(obj.optString(EntryTemplateKeys.K_BARCODE_FMT, BarcodeFormat.CODE_128.name).uppercase())
         }.getOrDefault(BarcodeFormat.CODE_128)
 
         val size = runCatching {
-            BarcodeSize.valueOf(obj.optString("barcode_size", "MEDIUM").uppercase())
+            BarcodeSize.valueOf(obj.optString(EntryTemplateKeys.K_BARCODE_SIZE, BarcodeSize.MEDIUM.name).uppercase())
         }.getOrDefault(BarcodeSize.MEDIUM)
 
         val qrMode = runCatching {
-            QrContentMode.valueOf(obj.optString("qr_content_mode", "TICKET_NO").uppercase())
+            QrContentMode.valueOf(obj.optString(EntryTemplateKeys.K_QR_MODE, QrContentMode.TICKET_NO.name).uppercase())
         }.getOrDefault(QrContentMode.TICKET_NO)
 
+        val paper = obj.optInt(EntryTemplateKeys.K_PAPER_WIDTH, EntryTemplateKeys.PAPER_58)
+
         return EntryTemplate(
-            id = obj.optString("id"),
-            scopeKey = obj.optString("scope_key", "GLOBAL"),
-            code = obj.optString("code"),
-            name = obj.optString("name"),
-            subtitle = obj.optString("subtitle", ""),
-            headerTitle = obj.optString("header_title", "TIKET PARKIR MASUK"),
+            id = obj.optString(EntryTemplateKeys.K_ID),
+            scopeKey = obj.optString(EntryTemplateKeys.K_SCOPE, EntryTemplateKeys.SCOPE_GLOBAL),
+            code = obj.optString(EntryTemplateKeys.K_CODE),
+            name = obj.optString(EntryTemplateKeys.K_NAME),
+            subtitle = obj.optString(EntryTemplateKeys.K_SUBTITLE),
+            headerTitle = obj.optString(EntryTemplateKeys.K_HEADER_TITLE),
             headerAlign = align,
-            paperWidthMm = if (obj.optInt("paper_width_mm", 58) == 80) 80 else 58,
-            compactMode = obj.optInt("compact_mode", 0) == 1,
-            showAddress = obj.optInt("show_address", 0) == 1,
-            showTicketNo = obj.optInt("show_ticket_no", 1) == 1,
-            showGateOperator = obj.optInt("show_gate_operator", 0) == 1,
-            showPlate = obj.optInt("show_plate", 1) == 1,
-            showVehicleType = obj.optInt("show_vehicle_type", 1) == 1,
-            showEntryTime = obj.optInt("show_entry_time", 1) == 1,
-            showMemberInfo = obj.optInt("show_member_info", 0) == 1,
+            paperWidthMm = if (paper == EntryTemplateKeys.PAPER_80) EntryTemplateKeys.PAPER_80 else EntryTemplateKeys.PAPER_58,
+            compactMode = obj.optInt(EntryTemplateKeys.K_COMPACT_MODE, 0) == 1,
+            showAddress = obj.optInt(EntryTemplateKeys.K_SHOW_ADDRESS, 0) == 1,
+            showTicketNo = obj.optInt(EntryTemplateKeys.K_SHOW_TICKET_NO, 1) == 1,
+            showGateOperator = obj.optInt(EntryTemplateKeys.K_SHOW_GATE_OP, 0) == 1,
+            showPlate = obj.optInt(EntryTemplateKeys.K_SHOW_PLATE, 1) == 1,
+            showVehicleType = obj.optInt(EntryTemplateKeys.K_SHOW_VEHICLE, 1) == 1,
+            showEntryTime = obj.optInt(EntryTemplateKeys.K_SHOW_ENTRY_TIME, 1) == 1,
+            showMemberInfo = obj.optInt(EntryTemplateKeys.K_SHOW_MEMBER, 0) == 1,
             barcodeFormat = format,
             barcodeSize = size,
             qrContentMode = qrMode,
-            barcodeTall = obj.optInt("barcode_tall", 0) == 1,
+            barcodeTall = obj.optInt(EntryTemplateKeys.K_BARCODE_TALL, 0) == 1,
             footerLines = footerList,
-            isSystem = obj.optInt("is_system", 0) == 1,
-            isActive = obj.optInt("is_active", 0) == 1,
-            isHidden = obj.optInt("is_hidden", 0) == 1,
-            version = obj.optInt("version", 1),
-            updatedByName = obj.optString("updated_by_name", ""),
-            updatedAt = obj.optString("updated_at", "")
+            isSystem = obj.optInt(EntryTemplateKeys.K_IS_SYSTEM, 0) == 1,
+            isActive = obj.optInt(EntryTemplateKeys.K_IS_ACTIVE, 0) == 1,
+            isHidden = obj.optInt(EntryTemplateKeys.K_IS_HIDDEN, 0) == 1,
+            version = obj.optInt(EntryTemplateKeys.K_VERSION, 1),
+            updatedByName = obj.optString(EntryTemplateKeys.K_UPDATED_BY),
+            updatedAt = obj.optString(EntryTemplateKeys.K_UPDATED_AT)
         )
     }
 }
