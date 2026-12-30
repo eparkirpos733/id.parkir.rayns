@@ -292,6 +292,7 @@
     <string name="tariff_status_offline">Status: Tersimpan di cache lokal (menunggu koneksi)</string>
     <string name="tariff_status_conflict">Status: Konflik versi — data terbaru telah dimuat</string>
 
+    <!-- Entry Template List -->
     <string name="entry_tpl_title">Template Tiket Masuk</string>
     <string name="entry_tpl_add">Tambah</string>
     <string name="entry_tpl_activate">Pakai</string>
@@ -311,7 +312,8 @@
     <string name="entry_tpl_lbl_time">Masuk</string>
     <string name="entry_tpl_lbl_member">Member</string>
     <string name="entry_tpl_lbl_exp">s/d</string>
-        <!-- Template Editor (ENTRY & EXIT) -->
+
+    <!-- Template Editor (ENTRY & EXIT) -->
     <string name="tpl_editor_title">Pengaturan Template</string>
     <string name="tpl_editor_subtitle_default">Edit / Tambah Template</string>
     <string name="tpl_editor_subtitle_mode_only">Edit / Tambah %1$s</string>
@@ -332,9 +334,9 @@
     <string name="tpl_btn_reset">Reset</string>
     <string name="tpl_btn_test_print">Test Print</string>
 
-    <string name="tpl_toast_save_ready">Siap dihubungkan ke simpan %1$s</string>
-    <string name="tpl_toast_reset_draft">Reset draft %1$s</string>
-    <string name="tpl_toast_test_print_ready">Siap dihubungkan ke Test Print %1$s</string>
+    <string name="tpl_toast_save_ready">Menyimpan %1$s</string>
+    <string name="tpl_toast_reset_draft">Mereset %1$s</string>
+    <string name="tpl_toast_test_print_ready">Mencetak uji %1$s</string>
 
     <string name="tpl_align_left">Rata Kiri</string>
     <string name="tpl_align_center">Tengah</string>
@@ -342,6 +344,9 @@
 
     <string name="tpl_identitas_section">Identitas &amp; Lokasi</string>
     <string name="tpl_identitas_hint">Semua kolom terbuka • Mode Mall 3 (Sewa, Pajak &amp; Total) aktif.</string>
+    <string name="tpl_identitas_hint_entry">Konfigurasi header, gate, dan teks tiket masuk.</string>
+    <string name="tpl_label_code">Kode Template</string>
+    <string name="tpl_hint_code">IN-06 / GATE-A</string>
     <string name="tpl_label_name">Nama Template</string>
     <string name="tpl_hint_name">MALL TAMAN ANGGREK</string>
     <string name="tpl_label_type">Jenis Template Struk</string>
@@ -360,6 +365,19 @@
     <string name="tpl_hint_gate_out">GATE-OUT</string>
     <string name="tpl_label_sample_plate">Plat Nomor Sampel (Preview)</string>
     <string name="tpl_hint_sample_plate">B 1234 XYZ</string>
+
+    <string name="tpl_logo_show">Tampilkan Logo / Foto</string>
+    <string name="tpl_logo_empty">Belum ada logo dipilih</string>
+    <string name="tpl_logo_selected">Logo: %1$s</string>
+    <string name="tpl_logo_pick">Pilih Logo</string>
+    <string name="tpl_logo_clear">Hapus</string>
+
+    <string name="tpl_style_paper_width">Lebar Kertas Thermal</string>
+    <string name="tpl_style_barcode_fmt">Format Barcode / QR</string>
+    <string name="tpl_style_barcode_size">Ukuran Barcode / QR</string>
+    <string name="tpl_style_compact">Mode Ringkas (Compact)</string>
+    <string name="tpl_style_barcode_tall">Barcode Tinggi</string>
+    <string name="tpl_preview_title_entry">Preview Tiket Masuk</string>
 
     <string name="tpl_kolom_section">Kolom Struk, Metode Bayar &amp; Label</string>
     <string name="tpl_col_header">Tampilkan Judul / Header</string>
@@ -388,6 +406,4 @@
     <string name="tpl_label_gate_out">Gate Out</string>
     <string name="tpl_label_duration">Durasi</string>
     <string name="tpl_label_fee">Biaya Parkir</string>
-    <string name="tpl_identitas_hint_entry">Konfigurasi header, gate, dan teks tiket masuk.</string>
-    
 </resources>
