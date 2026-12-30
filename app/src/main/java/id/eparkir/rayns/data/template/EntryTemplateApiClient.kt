@@ -134,7 +134,10 @@ class EntryTemplateApiClient(
 
                 if (conn.responseCode == EntryTemplateKeys.HTTP_CONFLICT && errMsg == EntryTemplateKeys.ERR_VERSION_CONFLICT) {
                     val cur = json.optJSONObject(EntryTemplateKeys.K_CURRENT)?.let { EntryTemplateApiClientParser.parse(it) }
-                    throw TemplateVersionConflictException(cur)
+                    throw TemplateVersionConflictException(
+                        message = errMsg.ifBlank { EntryTemplateKeys.ERR_VERSION_CONFLICT },
+                        current = cur
+                    )
                 }
                 if (conn.responseCode !in 200..299 || !json.optBoolean(EntryTemplateKeys.K_OK, false)) {
                     error(errMsg.ifBlank { conn.responseCode.toString() })
@@ -182,6 +185,9 @@ object EntryTemplateApiClientParser {
             headerAlign = align,
             paperWidthMm = if (paper == EntryTemplateKeys.PAPER_80) EntryTemplateKeys.PAPER_80 else EntryTemplateKeys.PAPER_58,
             compactMode = obj.optInt(EntryTemplateKeys.K_COMPACT_MODE, 0) == 1,
+            showLogo = obj.optInt("show_logo", 0) == 1,
+            logoUrl = obj.optString("logo_url"),
+            logoFileId = obj.optString("logo_file_id"),
             showAddress = obj.optInt(EntryTemplateKeys.K_SHOW_ADDRESS, 0) == 1,
             showTicketNo = obj.optInt(EntryTemplateKeys.K_SHOW_TICKET_NO, 1) == 1,
             showGateOperator = obj.optInt(EntryTemplateKeys.K_SHOW_GATE_OP, 0) == 1,
