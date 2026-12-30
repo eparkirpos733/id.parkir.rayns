@@ -479,6 +479,34 @@ class TemplateEditorActivity : BaseActivity() {
         } else {
             ivPreviewLogo?.visibility = View.GONE
         }
+
+        val ivQr = previewRoot.findViewById<ImageView>(R.id.iv_preview_qr)
+        val tvQrCaption = previewRoot.findViewById<TextView>(R.id.tv_preview_qr_caption)
+        if (tpl.barcodeFormat == BarcodeFormat.QR_CODE) {
+            val payload = EntryTemplateFormatter.buildScanPayload(tpl, sample)
+            val qrSize = when (tpl.barcodeSize) {
+                BarcodeSize.SMALL -> 132
+                BarcodeSize.MEDIUM -> 176
+                BarcodeSize.LARGE -> 224
+            }
+            val qrBmp = QrPreviewGenerator.generateBitmap(payload, qrSize)
+            if (qrBmp != null) {
+                ivQr?.layoutParams = ivQr?.layoutParams?.apply {
+                    width = qrSize
+                    height = qrSize
+                }
+                ivQr?.setImageBitmap(qrBmp)
+                ivQr?.visibility = View.VISIBLE
+                tvQrCaption?.text = payload
+                tvQrCaption?.visibility = View.VISIBLE
+            } else {
+                ivQr?.visibility = View.GONE
+                tvQrCaption?.visibility = View.GONE
+            }
+        } else {
+            ivQr?.visibility = View.GONE
+            tvQrCaption?.visibility = View.GONE
+        }
     }
 
     private fun switchTab(position: Int) {
