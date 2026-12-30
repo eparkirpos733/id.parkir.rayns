@@ -24,6 +24,7 @@ class EntryTemplateActivity : BaseActivity() {
 
     override fun applyTopInsetToContent(): Boolean = false
 
+    private lateinit var headerCtrl: PosHeaderController
     private lateinit var progressBar: ProgressBar
     private lateinit var adapter: EntryTemplateAdapter
     private lateinit var repo: EntryTemplateRepository
@@ -34,7 +35,10 @@ class EntryTemplateActivity : BaseActivity() {
         setContentView(R.layout.activity_entry_template)
 
         val headerRoot = findViewById<View>(R.id.headerPosRoot)
-        val headerCtrl = PosHeaderController(headerRoot)
+            ?: findViewById<View>(R.id.include_header)
+            ?: findViewById<View>(android.R.id.content)
+        headerCtrl = PosHeaderController(headerRoot)
+
         val subtitle = intent.getStringExtra("NAMA_OPERATOR").orEmpty()
         headerCtrl.bind(
             title = getString(R.string.entry_tpl_title),
@@ -93,17 +97,22 @@ class EntryTemplateActivity : BaseActivity() {
             progressBar.visibility = View.VISIBLE
             repo.loadTemplates()
                 .onSuccess { res ->
+                    if (isFinishing || isDestroyed) return@onSuccess
                     currentItems = res.items
                     adapter.submitList(res.items)
                     res.activeId?.let { activeId ->
                         val activeCode = res.items.firstOrNull { it.id == activeId }?.code
                         if (!activeCode.isNullOrBlank()) {
-                            PosHeaderController(findViewById(R.id.headerPosRoot)).updateBadge(activeCode)
+                            headerCtrl.updateBadge(activeCode)
                         }
                     }
                 }
-                .onFailure { showError(it) }
-            progressBar.visibility = View.GONE
+                .onFailure { err ->
+                    if (!isFinishing && !isDestroyed) showError(err)
+                }
+            if (!isFinishing && !isDestroyed) {
+                progressBar.visibility = View.GONE
+            }
         }
     }
 
@@ -111,10 +120,14 @@ class EntryTemplateActivity : BaseActivity() {
         lifecycleScope.launch {
             progressBar.visibility = View.VISIBLE
             block()
-                .onSuccess { loadTemplates() }
+                .onSuccess {
+                    if (!isFinishing || !isDestroyed) loadTemplates()
+                }
                 .onFailure { err ->
-                    progressBar.visibility = View.GONE
-                    showError(err)
+                    if (!isFinishing && !isDestroyed) {
+                        progressBar.visibility = View.GONE
+                        showError(err)
+                    }
                 }
         }
     }
