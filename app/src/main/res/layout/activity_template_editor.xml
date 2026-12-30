@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/root_template_editor"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#091120">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <!-- Header + safe top inset -->
+        <LinearLayout
+            android:id="@+id/header_editor_root"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#0D182E"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="12dp">
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                app:cardBackgroundColor="#132342"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp"
+                app:strokeColor="#3338BDF8"
+                app:strokeWidth="1dp">
+
+                <ImageButton
+                    android:id="@+id/btn_back_editor"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/header_nav_desc"
+                    android:padding="9dp"
+                    android:scaleType="centerInside"
+                    android:src="@android:drawable/ic_menu_revert"
+                    app:tint="#F8FAFC" />
+            </com.google.android.material.card.MaterialCardView>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_marginEnd="10dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tv_editor_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Pengaturan Template"
+                    android:textColor="#F8FAFC"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_editor_subtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Edit / Tambah Template"
+                    android:textColor="#94A3B8"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tv_editor_mode_badge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="#1E3A5F"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="6dp"
+                android:text="EDITOR"
+                android:textColor="#7DD3FC"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Tab strip 5 bagian -->
+        <com.google.android.material.tabs.TabLayout
+            android:id="@+id/tab_editor_sections"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#0B1426"
+            app:tabGravity="fill"
+            app:tabIndicatorColor="#38BDF8"
+            app:tabIndicatorHeight="3dp"
+            app:tabMode="fixed"
+            app:tabSelectedTextColor="#38BDF8"
+            app:tabTextAppearance="@style/TextAppearance.Material3.LabelSmall"
+            app:tabTextColor="#94A3B8" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#1E293B" />
+
+        <!-- Konten tab (scroll mandiri) -->
+        <ScrollView
+            android:id="@+id/scroll_editor_content"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:fillViewport="true"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="16dp"
+            android:paddingBottom="24dp">
+
+            <FrameLayout
+                android:id="@+id/container_tab_identitas"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="visible" />
+
+            <FrameLayout
+                android:id="@+id/container_tab_logo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone" />
+
+            <FrameLayout
+                android:id="@+id/container_tab_tampilan"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone" />
+
+            <FrameLayout
+                android:id="@+id/container_tab_kolom"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone" />
+
+            <FrameLayout
+                android:id="@+id/container_tab_preview"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone" />
+        </ScrollView>
+
+        <!-- Sticky bottom bar -->
+        <LinearLayout
+            android:id="@+id/bar_editor_actions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#0D182E"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="14dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="12dp">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_save_template"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1.35"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:maxLines="1"
+                android:text="Simpan Template"
+                android:textColor="#061224"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                app:backgroundTint="#38BDF8"
+                app:cornerRadius="12dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_reset_template"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="0.8"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:maxLines="1"
+                android:text="Reset"
+                android:textColor="#E2E8F0"
+                android:textSize="13sp"
+                app:cornerRadius="12dp"
+                app:strokeColor="#334155" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_test_print_template"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="0.95"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:maxLines="1"
+                android:text="Test Print"
+                android:textColor="#7DD3FC"
+                android:textSize="13sp"
+                app:cornerRadius="12dp"
+                app:strokeColor="#0284C7" />
+        </LinearLayout>
+    </LinearLayout>
+</androidx.coordinatorlayout.widget.CoordinatorLayout>
