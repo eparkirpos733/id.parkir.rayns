@@ -90,6 +90,11 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".ui.template.TemplateEditorActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".ui.payment.PaymentMethodsActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
