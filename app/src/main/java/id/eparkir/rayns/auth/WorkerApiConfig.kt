@@ -19,6 +19,10 @@ object WorkerApiConfig {
     const val PAYMENTS_PATH = "/api/payments"
     const val PAYMENTS_AUDIT_PATH = "/api/payments/audit"
 
+    const val ENTRY_TEMPLATES_PATH = "/api/entry-templates"
+    const val ENTRY_TEMPLATES_ACTIVE_PATH = "/api/entry-templates/active"
+    const val ENTRY_TEMPLATES_AUDIT_PATH = "/api/entry-templates/audit"
+
 
     fun resolveBaseUrl(overrideBaseUrl: String? = null): String {
         val candidate = overrideBaseUrl?.trim().orEmpty()
