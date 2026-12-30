@@ -36,7 +36,7 @@
     <string name="nav_laporan_periode">Laporan Harian / Periode</string>
     <string name="nav_group_master_akun">Master Tarif, Perangkat &amp; Akun</string>
     <string name="nav_master_tarif">Master Tarif &amp; Aturan Parkir</string>
-    <string name="nav_template_struk">Template Struk Keluar</string>
+    <string name="nav_template_struk">Template Tiket Masuk</string>
     <string name="nav_pengaturan_pembayaran">Metode Pembayaran &amp; QRIS</string>
     <string name="nav_perangkat_printer">Perangkat POS &amp; Printer Thermal</string>
     <string name="nav_profil_operator">Profil Operator</string>
@@ -343,24 +343,24 @@
     <string name="tpl_align_right">Rata Kanan</string>
 
     <string name="tpl_identitas_section">Identitas &amp; Lokasi</string>
-    <string name="tpl_identitas_hint">Semua kolom terbuka • Mode Mall 3 (Sewa, Pajak &amp; Total) aktif.</string>
+    <string name="tpl_identitas_hint">Konfigurasi template tiket masuk.</string>
     <string name="tpl_identitas_hint_entry">Konfigurasi header, gate, dan teks tiket masuk.</string>
     <string name="tpl_label_code">Kode Template</string>
     <string name="tpl_hint_code">IN-06 / GATE-A</string>
     <string name="tpl_label_name">Nama Template</string>
-    <string name="tpl_hint_name">MALL TAMAN ANGGREK</string>
-    <string name="tpl_label_type">Jenis Template Struk</string>
-    <string name="tpl_label_header">Judul / Header Struk</string>
-    <string name="tpl_hint_header">Judul bagian atas struk</string>
+    <string name="tpl_hint_name">TIKET MASUK UTAMA</string>
+    <string name="tpl_label_type">Jenis Template</string>
+    <string name="tpl_label_header">Judul / Header Tiket</string>
+    <string name="tpl_hint_header">Judul bagian atas tiket masuk</string>
     <string name="tpl_label_header_align">Perataan Judul / Header</string>
-    <string name="tpl_label_subheader">Sub Header Struk (Opsional)</string>
+    <string name="tpl_label_subheader">Sub Header Tiket (Opsional)</string>
     <string name="tpl_hint_subheader">Mis. UNIT PARKIR / DIVISI OPERASIONAL</string>
     <string name="tpl_label_subheader_align">Perataan Sub Header</string>
-    <string name="tpl_label_address">Alamat Gedung / Lokasi</string>
-    <string name="tpl_hint_address">Alamat lengkap gedung atau lokasi (opsional)</string>
-    <string name="tpl_label_doc_subtitle">Sub-Judul / Label Dokumen (Opsional)</string>
-    <string name="tpl_hint_doc_subtitle">Mis. BUKTI PEMBAYARAN / STRUK PEMBAYARAN</string>
-    <string name="tpl_label_gate_in_out">Kode / Nama Gate (Masuk &amp; Keluar)</string>
+    <string name="tpl_label_address">Lokasi / Area</string>
+    <string name="tpl_hint_address">Nama lokasi atau area parkir (opsional)</string>
+    <string name="tpl_label_doc_subtitle">Label Dokumen (Opsional)</string>
+    <string name="tpl_hint_doc_subtitle">Mis. KARCIS MASUK PARKIR</string>
+    <string name="tpl_label_gate_in_out">Kode / Nama Gate Masuk</string>
     <string name="tpl_hint_gate_in">GATE-IN</string>
     <string name="tpl_hint_gate_out">GATE-OUT</string>
     <string name="tpl_label_sample_plate">Plat Nomor Sampel (Preview)</string>
@@ -379,19 +379,19 @@
     <string name="tpl_style_barcode_tall">Barcode Tinggi</string>
     <string name="tpl_preview_title_entry">Preview Tiket Masuk</string>
 
-    <string name="tpl_kolom_section">Kolom Struk, Metode Bayar &amp; Label</string>
+    <string name="tpl_kolom_section">Kolom &amp; Label Tiket Masuk</string>
     <string name="tpl_col_header">Tampilkan Judul / Header</string>
     <string name="tpl_col_subheader">Tampilkan Sub Header</string>
-    <string name="tpl_col_location">Tampilkan Lokasi / Gedung</string>
-    <string name="tpl_col_address">Tampilkan Alamat</string>
-    <string name="tpl_col_doc_sub">Tampilkan Sub-Judul Dokumen</string>
+    <string name="tpl_col_location">Tampilkan Lokasi / Area</string>
+    <string name="tpl_col_address">Tampilkan Lokasi</string>
+    <string name="tpl_col_doc_sub">Tampilkan Label Dokumen</string>
     <string name="tpl_col_ticket">Tampilkan Kode / ID Tiket</string>
-    <string name="tpl_col_gate">Tampilkan Gate Masuk / Keluar</string>
-    <string name="tpl_col_operator">Tampilkan Operator / Kasir</string>
+    <string name="tpl_col_gate">Tampilkan Gate Masuk</string>
+    <string name="tpl_col_operator">Tampilkan Operator</string>
     <string name="tpl_col_plate">Tampilkan Plat Nomor / Kendaraan</string>
-    <string name="tpl_col_duration">Tampilkan Durasi Parkir</string>
-    <string name="tpl_col_card">Tampilkan Info Kartu / Saldo e-Money</string>
-    <string name="tpl_col_footer">Tampilkan Footer Struk</string>
+    <string name="tpl_col_duration">Tampilkan Durasi</string>
+    <string name="tpl_col_card">Tampilkan Info Member</string>
+    <string name="tpl_col_footer">Tampilkan Footer Tiket</string>
 
     <string name="tpl_payment_section">Metode Pembayaran</string>
     <string name="tpl_pay_cash">Aktifkan Pembayaran Tunai</string>
@@ -399,10 +399,10 @@
     <string name="tpl_pay_qris">Aktifkan Pembayaran QRIS</string>
     <string name="tpl_label_qris">QRIS</string>
 
-    <string name="tpl_label_operator">Kasir</string>
+    <string name="tpl_label_operator">Operator</string>
     <string name="tpl_label_in">Masuk</string>
     <string name="tpl_label_out">Keluar</string>
-    <string name="tpl_label_gate_in">Gate In</string>
+    <string name="tpl_label_gate_in">Gate</string>
     <string name="tpl_label_gate_out">Gate Out</string>
     <string name="tpl_label_duration">Durasi</string>
     <string name="tpl_label_fee">Biaya Parkir</string>
