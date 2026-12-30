@@ -33,3 +33,31 @@ data class UploadFotoResult(
     val folder: String = "",
     val error: String = ""
 )
+
+data class LicensePopupInfo(
+    val title: String = "Lisensi E-Parkir Terkunci",
+    val message: String = "Silakan selesaikan pembayaran lalu hubungi admin untuk aktivasi ulang."
+)
+
+data class LicensePaymentInfo(
+    val bankName: String = "",
+    val accountNumber: String = "",
+    val accountName: String = "",
+    val whatsappAdmin: String = "",
+    val qrisImageUrl: String = "",
+    val supportEmail: String = ""
+)
+
+data class LicenseStatusResult(
+    val ok: Boolean,
+    val locked: Boolean = false,
+    val planType: String = "TRIAL",
+    val status: String = "ACTIVE",
+    val reason: String = "",
+    val quotaBalance: Int = 0,
+    val trialEndsAt: Long = 0L,
+    val proExpiresAt: Long = 0L,
+    val popup: LicensePopupInfo = LicensePopupInfo(),
+    val paymentInfo: LicensePaymentInfo = LicensePaymentInfo(),
+    val error: String = ""
+)
