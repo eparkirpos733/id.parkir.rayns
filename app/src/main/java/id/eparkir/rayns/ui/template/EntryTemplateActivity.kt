@@ -73,12 +73,13 @@ class EntryTemplateActivity : BaseActivity() {
             .ifBlank { getString(R.string.header_pos_title) }
         val savedLocation = prefs.getString(KEY_LOCATION_NAME, "").orEmpty()
             .ifBlank { operatorName }
+        val savedTicket = prefs.getString(KEY_SAMPLE_TICKET, "").orEmpty()
 
         val sampleData = EntryTemplateLabels.fromContext(
             context = this,
             brandName = savedBrand,
             address = savedLocation,
-            ticketNo = "TKT-001",
+            ticketNo = savedTicket,
             gateName = "GATE-1",
             operatorName = operatorName.ifBlank { "Operator" },
             plateNumber = "B 1234 XYZ",
@@ -201,6 +202,7 @@ class EntryTemplateActivity : BaseActivity() {
         const val PREFS_BRANDING = "eparkir_template_branding"
         const val KEY_BRAND_NAME = "brand_name"
         const val KEY_LOCATION_NAME = "location_name"
+        const val KEY_SAMPLE_TICKET = "sample_ticket"
         const val EXTRA_BRAND_NAME = "EXTRA_BRAND_NAME"
         const val EXTRA_LOCATION_NAME = "EXTRA_LOCATION_NAME"
     }
