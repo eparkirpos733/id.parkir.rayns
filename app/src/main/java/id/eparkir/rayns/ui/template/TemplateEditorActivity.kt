@@ -49,6 +49,7 @@ import id.eparkir.rayns.ui.printer.BluetoothPrinterClient
 import id.eparkir.rayns.ui.printer.EscPosBuilder
 import id.eparkir.rayns.ui.printer.LanPrinterClient
 import id.eparkir.rayns.ui.printer.OperatorIdentity
+import id.eparkir.rayns.ui.printer.PrintColorMode
 import id.eparkir.rayns.ui.printer.PrintFailureReason
 import id.eparkir.rayns.ui.printer.PrintResult
 import id.eparkir.rayns.ui.printer.PrinterConfigStore
@@ -777,7 +778,8 @@ class TemplateEditorActivity : BaseActivity() {
                     previewText = preview,
                     logoBitmap = logoBitmap,
                     qrBitmap = qrBitmap,
-                    qrCaption = if (qrBitmap != null) sample.ticketNo else ""
+                    qrCaption = if (qrBitmap != null) sample.ticketNo else "",
+                    colorMode = PrintColorMode.AUTO
                 )
 
                 val nowMs = System.currentTimeMillis()
