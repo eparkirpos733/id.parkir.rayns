@@ -291,4 +291,24 @@
     <string name="tariff_status_synced">Status: Tersinkron dengan server global</string>
     <string name="tariff_status_offline">Status: Tersimpan di cache lokal (menunggu koneksi)</string>
     <string name="tariff_status_conflict">Status: Konflik versi — data terbaru telah dimuat</string>
+
+    <string name="entry_tpl_title">Template Tiket Masuk</string>
+    <string name="entry_tpl_add">Tambah</string>
+    <string name="entry_tpl_activate">Pakai</string>
+    <string name="entry_tpl_active_badge">AKTIF</string>
+    <string name="entry_tpl_system_badge">BAWAAN</string>
+    <string name="entry_tpl_edit">Edit</string>
+    <string name="entry_tpl_reset">Reset</string>
+    <string name="entry_tpl_delete">Hapus</string>
+    <string name="entry_tpl_save">Simpan</string>
+    <string name="entry_tpl_cancel">Batal</string>
+    <string name="entry_tpl_conflict">Versi berubah, muat ulang</string>
+    <string name="entry_tpl_lbl_ticket">No. Tiket</string>
+    <string name="entry_tpl_lbl_gate">Gate</string>
+    <string name="entry_tpl_lbl_operator">Operator</string>
+    <string name="entry_tpl_lbl_plate">Plat</string>
+    <string name="entry_tpl_lbl_vehicle">Kendaraan</string>
+    <string name="entry_tpl_lbl_time">Masuk</string>
+    <string name="entry_tpl_lbl_member">Member</string>
+    <string name="entry_tpl_lbl_exp">s/d</string>
 </resources>
