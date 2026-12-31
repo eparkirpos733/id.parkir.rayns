@@ -99,12 +99,12 @@ class PrinterConfigController(
         }
     }
 
-    fun selectMode(mode: PrinterConnectionMode) {
+    fun selectMode(mode: PrinterConnectionMode, usbPermissionAction: String? = null) {
         updateConfig { current ->
             current.copy(
                 mode = mode,
-                targetAddress = "",
-                deviceName = ""
+                targetAddress = if (mode == PrinterConnectionMode.USB) current.targetAddress else "",
+                deviceName = if (mode == PrinterConnectionMode.USB) current.deviceName else ""
             )
         }
         _uiState.update { state ->
@@ -116,6 +116,52 @@ class PrinterConfigController(
                 lastErrorDetail = ""
             )
         }
+        if (mode == PrinterConnectionMode.USB) {
+            autoDetectUsbIfNeeded(usbPermissionAction)
+        }
+    }
+
+    fun autoDetectUsbIfNeeded(usbPermissionAction: String? = null) {
+        val current = _uiState.value.config
+        if (current.mode != PrinterConnectionMode.USB) return
+
+        val usbDevices = usbClient.listDevices()
+        if (usbDevices.isEmpty()) {
+            val nextState = if (current.hasTargetConfigured()) {
+                PrinterConnectionState.SIAP
+            } else {
+                PrinterConnectionState.BELUM_TERHUBUNG
+            }
+            _uiState.update {
+                it.copy(
+                    devices = emptyList(),
+                    connectionState = nextState,
+                    statusCode = nextState.code
+                )
+            }
+            return
+        }
+
+        _uiState.update { it.copy(devices = usbDevices) }
+
+        val matched = usbDevices.firstOrNull { it.addressOrPort == current.targetAddress }
+            ?: usbDevices.firstOrNull()
+            ?: return
+
+        if (!matched.isPaired && usbPermissionAction != null) {
+            if (usbClient.requestPermission(matched, usbPermissionAction)) {
+                _uiState.update {
+                    it.copy(
+                        pendingUsbDevice = matched,
+                        connectionState = PrinterConnectionState.MENUNGGU_IZIN_USB,
+                        statusCode = PrinterConnectionState.MENUNGGU_IZIN_USB.code
+                    )
+                }
+            }
+            return
+        }
+
+        selectDevice(matched.copy(isPaired = true))
     }
 
     fun updateTarget(address: String, deviceName: String = "", lanPort: Int? = null) {
