@@ -6,10 +6,12 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.util.Base64
 import android.view.View
+import android.widget.Button
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
@@ -20,7 +22,6 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.button.MaterialButton
 import id.eparkir.rayns.BaseActivity
 import id.eparkir.rayns.PosHeaderController
 import id.eparkir.rayns.R
@@ -125,21 +126,63 @@ class MainActivity : BaseActivity() {
         }
     }
 
+    private fun shapeBg(
+        fillColor: Int,
+        radiusDp: Float,
+        strokeColor: Int? = null,
+        strokeWidthDp: Int = 0
+    ): GradientDrawable =
+        GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            setColor(fillColor)
+            cornerRadius = radiusDp * resources.displayMetrics.density
+            if (strokeColor != null && strokeWidthDp > 0) {
+                setStroke((strokeWidthDp * resources.displayMetrics.density).toInt(), strokeColor)
+            }
+        }
+
     private fun tampilkanDialogLisensiTerkunci(status: LicenseStatusResult) {
         if (licenseLockDialog?.isShowing == true) return
 
         val info = status.paymentInfo
         val dialogView = layoutInflater.inflate(R.layout.dialog_license_locked, null)
 
+        val rootLayout = dialogView.findViewById<View>(R.id.layout_license_root)
         val tvBadge = dialogView.findViewById<TextView>(R.id.tv_license_badge)
         val tvTitle = dialogView.findViewById<TextView>(R.id.tv_license_title)
         val tvMessage = dialogView.findViewById<TextView>(R.id.tv_license_message)
+        val metaLayout = dialogView.findViewById<View>(R.id.layout_license_meta)
         val tvMeta = dialogView.findViewById<TextView>(R.id.tv_license_meta)
         val cardQris = dialogView.findViewById<View>(R.id.card_license_qris)
         val ivQris = dialogView.findViewById<ImageView>(R.id.iv_license_qris)
-        val btnCopy = dialogView.findViewById<MaterialButton>(R.id.btn_license_copy)
-        val btnLogout = dialogView.findViewById<MaterialButton>(R.id.btn_license_logout)
-        val btnWa = dialogView.findViewById<MaterialButton>(R.id.btn_license_wa)
+        val btnCopy = dialogView.findViewById<Button>(R.id.btn_license_copy)
+        val btnLogout = dialogView.findViewById<Button>(R.id.btn_license_logout)
+        val btnWa = dialogView.findViewById<Button>(R.id.btn_license_wa)
+
+        rootLayout.background = shapeBg(
+            fillColor = Color.parseColor("#061830"),
+            radiusDp = 18f,
+            strokeColor = Color.parseColor("#0EA5E9"),
+            strokeWidthDp = 2
+        )
+        tvBadge.background = shapeBg(
+            fillColor = Color.parseColor("#33F43F5E"),
+            radiusDp = 999f
+        )
+        metaLayout.background = shapeBg(
+            fillColor = Color.parseColor("#0B2344"),
+            radiusDp = 12f,
+            strokeColor = Color.parseColor("#1E3A5F"),
+            strokeWidthDp = 1
+        )
+        cardQris.background = shapeBg(
+            fillColor = Color.WHITE,
+            radiusDp = 12f
+        )
+        btnWa.background = shapeBg(
+            fillColor = Color.parseColor("#22D3EE"),
+            radiusDp = 10f
+        )
 
         tvBadge.text = status.reason.ifBlank { "LICENSE_LOCKED" }
         tvTitle.text = status.popup.title
