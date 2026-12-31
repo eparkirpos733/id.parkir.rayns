@@ -5,7 +5,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.PackageManager
 import android.graphics.Color
 import android.hardware.usb.UsbManager
 import android.os.Build
@@ -75,19 +74,25 @@ class PrinterConfigActivity : BaseActivity() {
             }
         }
 
-    private val usbPermissionReceiver = object : BroadcastReceiver() {
+    private val usbReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action != ACTION_USB_PERMISSION) return
-            val granted = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
-            val pending = controller.uiState.value.pendingUsbDevice
-            if (granted && pending != null) {
-                controller.selectDevice(pending.copy(isPaired = true))
-            } else {
-                Toast.makeText(
-                    this@PrinterConfigActivity,
-                    controller.currentFailureLabel(PrintFailureReason.IZIN_DITOLAK),
-                    Toast.LENGTH_SHORT
-                ).show()
+            when (intent?.action) {
+                ACTION_USB_PERMISSION -> {
+                    val granted = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
+                    val pending = controller.uiState.value.pendingUsbDevice
+                    if (granted && pending != null) {
+                        controller.selectDevice(pending.copy(isPaired = true))
+                    } else {
+                        Toast.makeText(
+                            this@PrinterConfigActivity,
+                            controller.currentFailureLabel(PrintFailureReason.IZIN_DITOLAK),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+                UsbManager.ACTION_USB_DEVICE_ATTACHED -> {
+                    controller.autoDetectUsbIfNeeded(ACTION_USB_PERMISSION)
+                }
             }
         }
     }
@@ -110,6 +115,10 @@ class PrinterConfigActivity : BaseActivity() {
         wireListeners()
         observeState()
 
+        if (controller.uiState.value.config.mode == PrinterConnectionMode.USB) {
+            controller.autoDetectUsbIfNeeded(ACTION_USB_PERMISSION)
+        }
+
         val baseUrl = intent.getStringExtra(EXTRA_WORKER_BASE_URL).orEmpty()
         val token = intent.getStringExtra(EXTRA_SESSION_TOKEN)
         if (baseUrl.isNotBlank()) {
@@ -122,20 +131,26 @@ class PrinterConfigActivity : BaseActivity() {
     override fun onResume() {
         super.onResume()
         if (!isUsbReceiverRegistered) {
-            val filter = IntentFilter(ACTION_USB_PERMISSION)
+            val filter = IntentFilter().apply {
+                addAction(ACTION_USB_PERMISSION)
+                addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED)
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                registerReceiver(usbPermissionReceiver, filter, RECEIVER_NOT_EXPORTED)
+                registerReceiver(usbReceiver, filter, RECEIVER_NOT_EXPORTED)
             } else {
                 @Suppress("DEPRECATION")
-                registerReceiver(usbPermissionReceiver, filter)
+                registerReceiver(usbReceiver, filter)
             }
             isUsbReceiverRegistered = true
+        }
+        if (controller.uiState.value.config.mode == PrinterConnectionMode.USB) {
+            controller.autoDetectUsbIfNeeded(ACTION_USB_PERMISSION)
         }
     }
 
     override fun onPause() {
         if (isUsbReceiverRegistered) {
-            runCatching { unregisterReceiver(usbPermissionReceiver) }
+            runCatching { unregisterReceiver(usbReceiver) }
             isUsbReceiverRegistered = false
         }
         super.onPause()
@@ -202,7 +217,7 @@ class PrinterConfigActivity : BaseActivity() {
                 R.id.rbModeUsb -> PrinterConnectionMode.USB
                 else -> PrinterConnectionMode.BLUETOOTH
             }
-            controller.selectMode(mode)
+            controller.selectMode(mode, ACTION_USB_PERMISSION)
         }
 
         etPosLabel.addTextChangedListener(SimpleWatcher {
@@ -376,7 +391,7 @@ class PrinterConfigActivity : BaseActivity() {
     private fun hasBtPermission(): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
         return ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) ==
-            PackageManager.PERMISSION_GRANTED
+            android.content.pm.PackageManager.PERMISSION_GRANTED
     }
 
     private class SimpleWatcher(private val onChanged: (String) -> Unit) : TextWatcher {
